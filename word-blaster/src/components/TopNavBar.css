@@ -1,0 +1,257 @@
+/* ==========================================================================
+   Unified Typing.com Sticky Top Navigation Bar
+   Matches Clavier Français & LexiType Quest
+   ========================================================================== */
+
+.tp-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(23, 38, 60, 0.04);
+}
+
+.tp-topbar-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 10px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tp-topbar.is-compact .tp-topbar-inner {
+  max-width: 100%;
+  padding: 8px 18px;
+}
+
+/* 3D Keycap Brand Mark */
+.tp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  text-align: left;
+  transition: transform var(--transition-fast);
+}
+
+.tp-brand:hover {
+  transform: translateY(-1px);
+}
+
+.tp-brand-keycap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f7fe 100%);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 3px 0 #c7d9ee, 0 5px 12px rgba(28, 136, 245, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tp-brand-keycap-letter {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: -0.04em;
+  color: var(--blue-600);
+  line-height: 1;
+  margin-bottom: 3px;
+}
+
+.tp-brand-accent-bar {
+  display: block;
+  width: 22px;
+  height: 3.5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #1c88f5 0%, #0ea5a4 55%, #12a16b 100%);
+}
+
+.tp-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.tp-brand-title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+  line-height: 1.15;
+}
+
+.tp-brand-accent {
+  color: var(--blue-500);
+}
+
+.tp-brand-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* Segmented Nav Pills */
+.tp-main-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+
+.tp-nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: all var(--transition-fast);
+}
+
+.tp-nav-tab:hover {
+  color: var(--ink-primary);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.tp-nav-tab.is-active {
+  background: var(--surface);
+  color: var(--blue-600);
+  box-shadow: 0 2px 6px rgba(23, 38, 60, 0.08);
+}
+
+/* Right Controls */
+.tp-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tp-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tp-icon-chip:hover {
+  border-color: #9ecbff;
+  background: var(--blue-50);
+  color: var(--blue-600);
+}
+
+.tp-icon-chip.is-on {
+  background: var(--blue-100);
+  border-color: #9ecbff;
+  color: var(--blue-700);
+}
+
+.tp-icon-chip.is-muted {
+  color: var(--red-500);
+  background: var(--red-100);
+  border-color: #fecaca;
+}
+
+.tp-learner-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--blue-50);
+  border: 1px solid #cfe5fc;
+}
+
+.tp-learner-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--blue-500);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tp-learner-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tp-logout-btn:hover {
+  background: var(--red-100);
+  border-color: #fecaca;
+  color: var(--red-600);
+}
+
+@media (max-width: 960px) {
+  .tp-topbar-inner {
+    flex-wrap: wrap;
+    padding: 8px 14px;
+  }
+
+  .tp-main-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    overflow-x: auto;
+  }
+
+  .tp-chip-label,
+  .tp-learner-name {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .tp-brand-sub {
+    display: none;
+  }
+
+  .tp-nav-tab {
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+}

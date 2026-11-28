@@ -1,6 +1,6 @@
 {
   "name": "word-blaster-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Word Blaster standalone desktop app for Windows 11 (independent of Microsoft Edge for Family Safety compatibility)",
   "main": "main.js",
   "private": true,

@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { useGame } from '../context/GameContext'
 import { authApi } from '../utils/api'
+import { EXTERNAL_COMPANION_APPS } from '../data/curriculum'
+import { MATHS_CHAPTERS, CE_MATHS_QUESTIONS } from '../data/ceMathsCurriculum'
 import { getLocalDateString } from '../components/admin/adminFormatters'
 import DailyTestLogView from '../components/admin/DailyTestLogView'
 import AttemptedQuestionsView from '../components/admin/AttemptedQuestionsView'
@@ -21,17 +23,18 @@ const NAV_GROUPS = [
   {
     group: 'Student Monitoring',
     items: [
-      { id: 'daily-log', label: 'Daily Test Log', desc: 'Tests by day, time, duration & answers' },
-      { id: 'attempts', label: 'Question Attempts', desc: 'Every question attempted & outcome' },
+      { id: 'daily-log', label: 'Daily Test Log', desc: 'Tests by day, time, duration & answers (Maths, English, French & CAT4)' },
+      { id: 'attempts', label: 'Question Attempts', desc: 'Every question attempted, given answer & outcome' },
       { id: 'students', label: 'Students & Weak Spots', desc: 'Student accounts, goals & missed items' },
       { id: 'earnings', label: 'Focus Earnings', desc: 'Verified focus rewards & payouts' }
     ]
   },
   {
-    group: 'Content & Bank',
+    group: 'Curriculum & Bank',
     items: [
-      { id: 'questions', label: 'Question Bank', desc: 'Manage quiz questions & answers' },
-      { id: 'passages', label: 'Reading Passages', desc: 'Comprehension texts & questions' },
+      { id: 'curriculum', label: 'Curriculum & Live Apps', desc: 'Galore Park CE 13+ Maths chapters (240 Qs) & embedded English/French apps' },
+      { id: 'questions', label: 'Question Bank', desc: 'Manage CE 13+ Maths, CAT4 & custom quiz questions' },
+      { id: 'passages', label: 'Reading Passages', desc: 'Stored comprehension texts & questions' },
       { id: 'diagrams', label: 'Diagrams', desc: 'Labeled image challenges' },
       { id: 'writing', label: 'Writing Review', desc: 'Handwriting submissions & prompts' },
       { id: 'import', label: 'Import / Export', desc: 'Excel, CSV & JSON bulk tools' }
@@ -40,6 +43,104 @@ const NAV_GROUPS = [
 ]
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
+
+function CurriculumOverviewView({ onOpenBank }) {
+  const companionList = Object.values(EXTERNAL_COMPANION_APPS)
+  const coreCount = CE_MATHS_QUESTIONS.filter(q => q.difficulty === 'Core').length
+  const stretchCount = CE_MATHS_QUESTIONS.filter(q => q.difficulty === 'Stretch').length
+  const scholarCount = CE_MATHS_QUESTIONS.filter(q => q.difficulty === 'Scholarship').length
+
+  return (
+    <div className="adm-curriculum-wrap">
+      {/* Embedded Live Companion Apps */}
+      <section className="adm-card">
+        <div className="adm-card-head">
+          <div>
+            <h2>Connected Companion Apps (Direct Load)</h2>
+            <p className="adm-muted">
+              English and French load directly into these live Typing.com web apps inside both the browser and the Windows Desktop app, while active study time and focus rewards sync automatically here.
+            </p>
+          </div>
+        </div>
+
+        <div className="adm-companion-grid">
+          {companionList.map(app => (
+            <div key={app.id} className="adm-companion-card">
+              <div className="adm-companion-top">
+                <span className="adm-companion-badge">{app.badge}</span>
+                <span className="adm-companion-subject">{app.subject}</span>
+              </div>
+              <h3>{app.appName}</h3>
+              <p className="adm-muted">{app.subtitle}</p>
+              <div className="adm-companion-meta">
+                <code>{app.url}</code>
+                <span className="adm-companion-repo">Repo: {app.repo}</span>
+              </div>
+              <div className="adm-companion-actions">
+                <a
+                  href={app.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="adm-btn-secondary"
+                >
+                  Open Live Site ↗
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Galore Park CE 13+ Maths Breakdown */}
+      <section className="adm-card">
+        <div className="adm-card-head">
+          <div>
+            <h2>Galore Park CE 13+ Mathematics Curriculum ({CE_MATHS_QUESTIONS.length} Exam Questions)</h2>
+            <p className="adm-muted">
+              Sourced from David E. Hanson&apos;s Common Entrance 13+ Mathematics Exam Practice book — {coreCount} Core, {stretchCount} Stretch, and {scholarCount} Scholarship questions.
+            </p>
+          </div>
+          <button type="button" className="adm-btn-primary" onClick={onOpenBank}>
+            Browse All {CE_MATHS_QUESTIONS.length} in Bank
+          </button>
+        </div>
+
+        <div className="adm-chapter-table-wrap">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Chapter</th>
+                <th>Title &amp; Coverage</th>
+                <th>Questions</th>
+                <th>Core</th>
+                <th>Stretch</th>
+                <th>Scholarship</th>
+              </tr>
+            </thead>
+            <tbody>
+              {MATHS_CHAPTERS.map(ch => {
+                const qs = CE_MATHS_QUESTIONS.filter(q => q.chapterId === ch.id)
+                return (
+                  <tr key={ch.id}>
+                    <td><strong className="mono-num">Ch. {ch.number}</strong></td>
+                    <td>
+                      <strong>{ch.shortTitle}</strong>
+                      <div className="adm-muted" style={{ fontSize: '0.78rem' }}>{ch.subtitle}</div>
+                    </td>
+                    <td><strong className="mono-num">{qs.length}</strong></td>
+                    <td className="mono-num">{qs.filter(q => q.difficulty === 'Core').length}</td>
+                    <td className="mono-num">{qs.filter(q => q.difficulty === 'Stretch').length}</td>
+                    <td className="mono-num">{qs.filter(q => q.difficulty === 'Scholarship').length}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  )
+}
 
 function AdminPage() {
   const navigate = useNavigate()
@@ -117,9 +218,9 @@ function AdminPage() {
       {/* Left Sidebar Navigation */}
       <aside className="adm-sidebar">
         <div className="adm-brand">
-          <div className="adm-brand-mark">SO</div>
+          <div className="adm-brand-mark">WB</div>
           <div>
-            <strong>Observatory Admin</strong>
+            <strong>Word Blaster Admin</strong>
             <span>Parent &amp; Teacher Console</span>
           </div>
         </div>
@@ -138,6 +239,9 @@ function AdminPage() {
                   <span className="adm-nav-item-label">{item.label}</span>
                   {item.id === 'questions' && (
                     <span className="adm-nav-count mono-num">{questions.length}</span>
+                  )}
+                  {item.id === 'curriculum' && (
+                    <span className="adm-nav-count mono-num">{CE_MATHS_QUESTIONS.length}</span>
                   )}
                 </button>
               ))}
@@ -164,7 +268,7 @@ function AdminPage() {
           </div>
           <div className="adm-topbar-actions">
             <button type="button" className="adm-btn-secondary" onClick={() => navigate('/')}>
-              Preview Game
+              Open Study Hub
             </button>
             <button type="button" className="adm-btn-danger-outline" onClick={handleLogout}>
               Logout
@@ -225,6 +329,10 @@ function AdminPage() {
             <EarningsView showNotification={showNotification} />
           )}
 
+          {activeTab === 'curriculum' && (
+            <CurriculumOverviewView onOpenBank={() => setActiveTab('questions')} />
+          )}
+
           {activeTab === 'questions' && (
             <QuestionsView
               questions={questions}
@@ -250,11 +358,8 @@ function AdminPage() {
 
           {activeTab === 'import' && (
             <ImportExportView
-              questions={questions}
-              onImportComplete={async (count) => {
-                await refreshQuestions()
-                showNotification(`Successfully imported ${count} questions!`)
-              }}
+              showNotification={showNotification}
+              onImported={refreshQuestions}
             />
           )}
         </main>

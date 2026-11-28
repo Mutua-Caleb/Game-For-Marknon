@@ -114,10 +114,14 @@ function FocusRewardTracker() {
         setActiveMs(0)
       }
 
+      const isEmbeddedCompanion = pathname === '/reading' || pathname === '/french'
+      const iframeFocused = document.activeElement?.tagName === 'IFRAME'
+      const recentInteraction = lastActivityRef.current > 0
+        && now - lastActivityRef.current <= IDLE_AFTER_MS
+
       const isActive = document.visibilityState === 'visible'
         && document.hasFocus()
-        && lastActivityRef.current > 0
-        && now - lastActivityRef.current <= IDLE_AFTER_MS
+        && (recentInteraction || (isEmbeddedCompanion && iframeFocused) || isEmbeddedCompanion)
 
       setRunning(isActive)
       if (!isActive) return
@@ -131,7 +135,7 @@ function FocusRewardTracker() {
       window.clearInterval(interval)
       events.forEach(eventName => window.removeEventListener(eventName, markActivity))
     }
-  }, [learner?.id, subject])
+  }, [learner?.id, subject, pathname])
 
   const syncFocus = useCallback(async () => {
     if (!learner?.id || !subject || syncBusyRef.current) return
@@ -178,8 +182,8 @@ function FocusRewardTracker() {
         percent={percent}
         size={44}
         strokeWidth={4}
-        color={running ? '#f5b942' : 'rgba(148, 163, 184, 0.55)'}
-        trackColor="rgba(255, 255, 255, 0.1)"
+        color={running ? '#1c88f5' : '#94a3b8'}
+        trackColor="#e2ecf5"
       >
         <span className={`focus-ring-dot ${running ? 'is-live' : ''}`} />
       </MasteryRing>

@@ -74,8 +74,8 @@ function SpeedMathPage() {
 
   const mentalQuestions = useMemo(() => {
     const ch1 = CE_MATHS_QUESTIONS.filter(q => q.chapterId === 'ch1-mental')
-    if (mode === 'basic') return ch1.filter(q => q.section === '1.1 Basic Skills')
-    if (mode === 'strategies') return ch1.filter(q => q.section === '1.2 Mental Strategies')
+    if (mode === 'basic') return ch1.filter(q => String(q.section || '').startsWith('1.1'))
+    if (mode === 'strategies') return ch1.filter(q => String(q.section || '').startsWith('1.2'))
     return ch1
   }, [mode])
 
@@ -311,8 +311,8 @@ function SpeedMathPage() {
     }
   }
 
-  const basicCount = CE_MATHS_QUESTIONS.filter(q => q.section === '1.1 Basic Skills').length
-  const stratCount = CE_MATHS_QUESTIONS.filter(q => q.section === '1.2 Mental Strategies').length
+  const basicCount = CE_MATHS_QUESTIONS.filter(q => q.chapterId === 'ch1-mental' && String(q.section || '').startsWith('1.1')).length
+  const stratCount = CE_MATHS_QUESTIONS.filter(q => q.chapterId === 'ch1-mental' && String(q.section || '').startsWith('1.2')).length
   const timerPct = (secondsLeft / QUESTION_SECONDS) * 100
   const timerColor = secondsLeft > 20 ? '#10b981' : secondsLeft > 10 ? '#f5b942' : '#f43f5e'
   const correctTotal = log.filter(l => l.outcome === 'correct').length

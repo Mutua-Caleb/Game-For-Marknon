@@ -14,92 +14,117 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: #f4f7ff;
-      background: radial-gradient(circle at top, #3b2d99 0%, #1a1a2e 60%, #111122 100%);
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #17263c;
+      background: linear-gradient(180deg, #e6f1fc 0%, #eef5fc 40%, #f4f8fc 100%);
     }
     .card {
       width: 100%;
       max-width: 520px;
       padding: 36px 34px;
-      border-radius: 22px;
-      background: rgba(24, 28, 54, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border-radius: 24px;
+      background: #ffffff;
+      border: 1.5px solid #dce7f3;
+      box-shadow: 0 2px 6px rgba(23, 38, 60, 0.05), 0 12px 30px rgba(28, 136, 245, 0.08);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .keycap {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #ffffff 0%, #e8f4ff 100%);
+      border: 1.5px solid #c2d6ec;
+      box-shadow: 0 3px 0 #c7d9ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #0e84e0;
     }
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
+      padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(108, 92, 231, 0.24);
-      border: 1px solid rgba(162, 155, 254, 0.45);
-      color: #dcd6ff;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
+      background: #e3f2fd;
+      color: #0c58ad;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
     }
     h1 {
-      margin: 14px 0 8px;
-      font-size: 28px;
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
       line-height: 1.2;
-      color: #ffffff;
+      color: #17263c;
     }
     .subtitle {
-      margin: 0 0 24px;
-      color: #b8c2e0;
+      margin: 0 0 22px;
+      color: #4a607a;
       font-size: 14px;
       line-height: 1.55;
     }
     label {
       display: block;
-      margin-bottom: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffeaa7;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #4a607a;
     }
     input[type="url"],
     input[type="text"] {
       width: 100%;
       padding: 13px 15px;
       border-radius: 12px;
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      background: rgba(12, 14, 30, 0.85);
-      color: #ffffff;
+      border: 1.5px solid #c2d6ec;
+      background: #f7fafd;
+      color: #17263c;
       font-size: 15px;
+      font-weight: 600;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
     input:focus {
-      border-color: #6c5ce7;
-      box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.3);
+      border-color: #1c88f5;
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(28, 136, 245, 0.14);
     }
     .hint {
       margin: 8px 0 20px;
-      font-size: 12px;
-      color: #96a2c7;
+      font-size: 12.5px;
+      color: #64748b;
       line-height: 1.45;
     }
     .status {
       display: none;
       margin-bottom: 18px;
       padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 13px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 600;
       line-height: 1.45;
     }
     .status.show { display: block; }
     .status.error {
-      background: rgba(231, 76, 60, 0.16);
-      border: 1px solid rgba(231, 76, 60, 0.45);
-      color: #ffb8b1;
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
     }
     .status.ok {
-      background: rgba(0, 184, 148, 0.16);
-      border: 1px solid rgba(85, 239, 196, 0.45);
-      color: #aef7e0;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #0d8255;
     }
     .actions {
       display: flex;
@@ -111,135 +136,156 @@
       min-width: 140px;
       padding: 13px 18px;
       border-radius: 12px;
-      border: none;
-      font-size: 15px;
-      font-weight: 800;
+      font-size: 14.5px;
+      font-weight: 700;
       cursor: pointer;
-      transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+      transition: transform 0.12s ease, background 0.12s ease, opacity 0.12s ease;
     }
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: wait;
     }
     .btn-primary {
-      background: linear-gradient(135deg, #6c5ce7, #8c7ae6);
+      background: #1c88f5;
       color: #ffffff;
+      border: 1.5px solid #0e84e0;
+      box-shadow: 0 3px 0 #0c58ad;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #2792fc;
+      transform: translateY(-1px);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0c58ad;
     }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
-      color: #e6ecff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #ffffff;
+      color: #17263c;
+      border: 1.5px solid #c2d6ec;
+      box-shadow: 0 2px 0 #dce7f3;
     }
-    button:not(:disabled):hover {
-      transform: translateY(-1px);
-      filter: brightness(1.06);
+    .btn-secondary:hover:not(:disabled) {
+      background: #f2f8ff;
+      border-color: #9ecbff;
     }
     .footnote {
       margin-top: 22px;
       padding-top: 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 12px;
-      color: #8f9bc0;
+      border-top: 1px solid #dce7f3;
+      font-size: 12.5px;
+      color: #64748b;
       line-height: 1.5;
     }
     code {
       padding: 2px 6px;
       border-radius: 6px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffeaa7;
+      background: #edf3fa;
+      color: #0c58ad;
       font-family: Consolas, monospace;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
   <main class="card">
-    <span class="badge">Windows Desktop Setup</span>
-    <h1>Connect Word Blaster</h1>
+    <div class="brand-row">
+      <div class="keycap">WB</div>
+      <span class="badge">Word Blaster Desktop · Parent Setup</span>
+    </div>
+    <h1>Connect your Study Hub</h1>
     <p class="subtitle">
-      Enter your hosted Word Blaster web address once. After connecting online, the app caches all lessons and games so your child can study even when offline or when Microsoft Edge is blocked.
+      Enter your Word Blaster server address once. After connecting, CE 13+ Maths chapters, live English (LexiType Quest), live French (Clavier Français), and parent tracking load automatically inside this locked window.
     </p>
 
     <form id="setupForm">
-      <label for="serverUrl">Hosted Word Blaster URL</label>
+      <label for="serverUrl">Word Blaster Server URL</label>
       <input
         id="serverUrl"
-        type="text"
+        type="url"
         placeholder="https://your-word-blaster.onrender.com"
         autocomplete="off"
-        spellcheck="false"
         required
       />
       <p class="hint">
-        This is saved on this PC. All future UI updates and new questions you add online will sync automatically.
+        Use the same address you open in the browser (for example, your Render or local network URL).
       </p>
 
-      <div id="statusBox" class="status" role="alert"></div>
+      <div id="statusBox" class="status" role="status" aria-live="polite"></div>
 
       <div class="actions">
-        <button type="submit" id="connectBtn" class="btn-primary">Test &amp; Connect</button>
-        <button type="button" id="saveDirectBtn" class="btn-secondary">Save Anyway</button>
+        <button type="button" id="testBtn" class="btn-secondary">Test Connection</button>
+        <button type="submit" id="saveBtn" class="btn-primary">Save &amp; Launch</button>
       </div>
     </form>
 
-    <div class="footnote">
-      Parent tip: You can reopen this screen anytime later by pressing <code>Ctrl + Shift + Alt + P</code>.
-    </div>
+    <p class="footnote">
+      Parent tip: You can reopen this screen anytime inside Word Blaster by pressing
+      <code>Ctrl + Shift + Alt + P</code>.
+    </p>
   </main>
 
   <script>
-    const input = document.getElementById('serverUrl')
-    const statusBox = document.getElementById('statusBox')
-    const connectBtn = document.getElementById('connectBtn')
-    const saveDirectBtn = document.getElementById('saveDirectBtn')
     const form = document.getElementById('setupForm')
+    const urlInput = document.getElementById('serverUrl')
+    const statusBox = document.getElementById('statusBox')
+    const testBtn = document.getElementById('testBtn')
+    const saveBtn = document.getElementById('saveBtn')
 
-    function showStatus(message, type) {
+    function showStatus(kind, message) {
+      statusBox.className = `status show ${kind}`
       statusBox.textContent = message
-      statusBox.className = `status show ${type}`
     }
 
     function setBusy(busy) {
-      connectBtn.disabled = busy
-      saveDirectBtn.disabled = busy
-      connectBtn.textContent = busy ? 'Checking server…' : 'Test & Connect'
+      testBtn.disabled = busy
+      saveBtn.disabled = busy
     }
 
     window.wordBlasterDesktop.getConfig().then((cfg) => {
       if (cfg && cfg.serverUrl) {
-        input.value = cfg.serverUrl
+        urlInput.value = cfg.serverUrl
       }
-      input.focus()
+      urlInput.focus()
+    })
+
+    testBtn.addEventListener('click', async () => {
+      const raw = urlInput.value.trim()
+      if (!raw) {
+        showStatus('error', 'Please type your Word Blaster server address first.')
+        return
+      }
+      setBusy(true)
+      showStatus('ok', 'Testing connection to Word Blaster server…')
+      const result = await window.wordBlasterDesktop.testServerUrl(raw)
+      setBusy(false)
+      if (result.ok) {
+        urlInput.value = result.url
+        showStatus('ok', `Connected successfully to ${result.url}! Click "Save & Launch" to start.`)
+      } else {
+        showStatus('error', result.error || 'Could not connect to that server.')
+      }
     })
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
-      const raw = input.value.trim()
+      const raw = urlInput.value.trim()
       if (!raw) {
-        showStatus('Please enter your Word Blaster server URL.', 'error')
+        showStatus('error', 'Please enter a valid server URL.')
         return
       }
-
       setBusy(true)
-      showStatus('Connecting to your Word Blaster server…', 'ok')
-      const result = await window.wordBlasterDesktop.testServerUrl(raw)
-      if (result.ok) {
-        showStatus('Connected! Opening Word Blaster…', 'ok')
-        await window.wordBlasterDesktop.saveServerUrl(result.url)
-      } else {
+      showStatus('ok', 'Checking server and launching Word Blaster…')
+      const test = await window.wordBlasterDesktop.testServerUrl(raw)
+      if (!test.ok) {
         setBusy(false)
-        showStatus(result.error || 'Could not verify the server.', 'error')
-      }
-    })
-
-    saveDirectBtn.addEventListener('click', async () => {
-      const raw = input.value.trim()
-      if (!raw) {
-        showStatus('Please enter a URL first.', 'error')
+        showStatus('error', test.error || 'Could not reach server. Double-check the URL.')
         return
       }
-      const res = await window.wordBlasterDesktop.saveServerUrl(raw)
-      if (!res.ok) {
-        showStatus(res.error || 'Please enter a valid URL starting with https://', 'error')
+      const saved = await window.wordBlasterDesktop.saveServerUrl(test.url)
+      if (!saved.ok) {
+        setBusy(false)
+        showStatus('error', saved.error || 'Could not save server address.')
       }
     })
   </script>

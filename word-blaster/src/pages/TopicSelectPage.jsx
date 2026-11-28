@@ -12,7 +12,7 @@ import {
   getRealmById,
   getRealmBySubject
 } from '../data/curriculum'
-import AmbientBackdrop from '../components/AmbientBackdrop'
+import TopNavBar from '../components/TopNavBar'
 import { MasteryRing, ObservatoryIcon, RealmCrest } from '../components/RealmIcons'
 import './TopicSelectPage.css'
 
@@ -34,7 +34,6 @@ function TopicSelectPage() {
     setSelectedSubject,
     setSelectedTopics,
     questions,
-    passages,
     gameSettings,
     setGameSettings
   } = useGame()
@@ -46,6 +45,15 @@ function TopicSelectPage() {
     if (fromContext) return fromContext
     return ACTIVE_REALMS[0]
   }, [searchParams, selectedSubject])
+
+  // Directly route English and French into their live Typing.com companion apps
+  useEffect(() => {
+    if (activeRealm.id === 'english') {
+      navigate('/reading', { replace: true })
+    } else if (activeRealm.id === 'french') {
+      navigate('/french', { replace: true })
+    }
+  }, [activeRealm.id, navigate])
 
   const [selectedByRealm, setSelectedByRealm] = useState({})
   const [topicMastery, setTopicMastery] = useState({})
@@ -64,7 +72,6 @@ function TopicSelectPage() {
     })
   }, [activeRealm.id])
 
-  // Fetch mastery data on mount
   useEffect(() => {
     async function fetchMastery() {
       try {
@@ -87,7 +94,6 @@ function TopicSelectPage() {
     return topicMastery[`${subject}:${topic}`] || { mastery_percentage: 0, locked: false }
   }, [topicMastery])
 
-  // Merge configured realm topics with any extra DB topics for that subject
   const realmTopics = useMemo(() => {
     const dbTopics = questions
       .filter(q => q.subject === activeRealm.subject)
@@ -99,9 +105,17 @@ function TopicSelectPage() {
     return merged
   }, [activeRealm, questions])
 
-  const handleRealmSwitch = (realmId) => {
+  const handleRealmSwitch = (realm) => {
     playSound('click')
-    setSearchParams({ realm: realmId }, { replace: true })
+    if (realm.id === 'english') {
+      navigate('/reading')
+      return
+    }
+    if (realm.id === 'french') {
+      navigate('/french')
+      return
+    }
+    setSearchParams({ realm: realm.id }, { replace: true })
   }
 
   const handleTopicToggle = (topic) => {
@@ -135,10 +149,6 @@ function TopicSelectPage() {
     ).length
   }, [questions, activeRealm.subject, effectiveTopics])
 
-  const availablePassagesCount = useMemo(() => {
-    return passages.filter(p => p.subject === activeRealm.subject).length
-  }, [passages, activeRealm.subject])
-
   const handleStartGame = () => {
     if (availableQuestionsCount === 0) return
     playSound('gameStart')
@@ -147,154 +157,128 @@ function TopicSelectPage() {
     navigate('/play')
   }
 
+  if (activeRealm.id === 'english' || activeRealm.id === 'french') {
+    return null
+  }
+
   return (
     <div className="topic-select-page" data-realm={activeRealm.id}>
-      <AmbientBackdrop realm={activeRealm.id} />
+      <TopNavBar />
 
       <div className="topic-shell">
-        {/* Top Navigation Row */}
-        <header className="topic-topbar">
+        {/* Realm Switcher Bar */}
+        <div className="topic-subnav">
           <button
             type="button"
-            className="btn-ghost"
+            className="tp-btn-secondary"
             onClick={() => {
               playSound('click')
               navigate('/')
             }}
           >
-            <ObservatoryIcon name="arrow-left" size={16} />
-            <span>Command Center</span>
+            <ObservatoryIcon name="arrow-left" size={15} />
+            <span>Back to Home</span>
           </button>
 
-          {/* Realm Switcher Tabs */}
-          <nav className="realm-switcher" aria-label="Switch active prep realm">
+          <div className="topic-realm-pills">
             {ACTIVE_REALMS.map(realm => (
               <button
                 key={realm.id}
                 type="button"
-                className={`realm-tab ${realm.id === activeRealm.id ? 'is-active' : ''}`}
-                data-realm={realm.id}
-                onClick={() => handleRealmSwitch(realm.id)}
+                className={`topic-realm-pill ${realm.id === activeRealm.id ? 'is-active' : ''}`}
+                onClick={() => handleRealmSwitch(realm)}
               >
-                <RealmCrest realmId={realm.id} size={18} />
+                <RealmCrest realmId={realm.id} size={16} />
                 <span>{realm.shortTitle}</span>
               </button>
             ))}
-          </nav>
-        </header>
+          </div>
+        </div>
 
-        {/* Active Realm Hero Banner */}
+        {/* Hero Banner */}
         <Motion.section
           key={activeRealm.id}
-          className="realm-banner obs-panel"
-          initial={{ opacity: 0, y: 12 }}
+          className="topic-hero-banner"
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
+          transition={{ duration: 0.28 }}
         >
-          <div className="realm-banner-left">
-            <div className="banner-crest">
-              <RealmCrest realmId={activeRealm.id} size={36} />
+          <div className="topic-hero-left">
+            <div className="topic-hero-icon">
+              <RealmCrest realmId={activeRealm.id} size={32} />
             </div>
             <div>
-              <span className="banner-kicker">{activeRealm.kicker}</span>
-              <h1 className="banner-title">{activeRealm.title}</h1>
-              <p className="banner-desc">{activeRealm.description}</p>
+              <span className="topic-hero-kicker">{activeRealm.kicker}</span>
+              <h1 className="topic-hero-title">{activeRealm.title}</h1>
+              <p className="topic-hero-desc">{activeRealm.description}</p>
             </div>
           </div>
 
-          {activeRealm.id === 'english' && (
-            <button
-              type="button"
-              className="btn-tactile"
-              onClick={() => {
-                playSound('click')
-                navigate('/reading')
-              }}
-            >
-              <ObservatoryIcon name="sparkles" size={16} />
-              <span>Open Reading &amp; Vocab Studio</span>
-            </button>
-          )}
-
-          {activeRealm.id === 'cat4' && (
-            <button
-              type="button"
-              className="btn-tactile"
-              onClick={() => {
-                playSound('click')
-                navigate('/cat4')
-              }}
-            >
-              <ObservatoryIcon name="target" size={16} />
-              <span>Open CAT4 Visual Reasoning Lab</span>
-            </button>
-          )}
-
-          {activeRealm.id === 'maths' && (
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn-tactile"
-                onClick={() => {
-                  playSound('click')
-                  navigate('/maths-forge')
-                }}
-              >
-                <ObservatoryIcon name="sparkles" size={16} />
-                <span>Open Maths Chapters (Ch. 1–7)</span>
-              </button>
-              {FEATURE_FLAGS.showSoroMathWarmup && (
+          <div className="topic-hero-actions">
+            {activeRealm.id === 'maths' && (
+              <>
                 <button
                   type="button"
-                  className="btn-ghost warmup-banner-btn"
+                  className="tp-btn-primary"
                   onClick={() => {
                     playSound('click')
-                    navigate('/math')
+                    navigate('/maths-forge')
                   }}
                 >
-                  <ObservatoryIcon name="bolt" size={16} />
-                  <span>Mental Arithmetic Exam (Ch. 1)</span>
+                  <ObservatoryIcon name="sparkles" size={16} />
+                  <span>Chapter-by-Chapter CE 13+</span>
                 </button>
-              )}
-            </div>
-          )}
+                {FEATURE_FLAGS.showSoroMathWarmup && (
+                  <button
+                    type="button"
+                    className="tp-btn-secondary"
+                    onClick={() => {
+                      playSound('click')
+                      navigate('/math')
+                    }}
+                  >
+                    <ObservatoryIcon name="bolt" size={16} />
+                    <span>Mental Exam (Ch. 1)</span>
+                  </button>
+                )}
+              </>
+            )}
 
-          {activeRealm.id === 'french' && (
-            <button
-              type="button"
-              className="btn-tactile"
-              onClick={() => {
-                playSound('click')
-                navigate('/french')
-              }}
-            >
-              <ObservatoryIcon name="sparkles" size={16} />
-              <span>Open French Atelier &amp; Atlas</span>
-            </button>
-          )}
+            {activeRealm.id === 'cat4' && (
+              <button
+                type="button"
+                className="tp-btn-primary"
+                onClick={() => {
+                  playSound('click')
+                  navigate('/cat4')
+                }}
+              >
+                <ObservatoryIcon name="target" size={16} />
+                <span>Open CAT4 Visual Lab</span>
+              </button>
+            )}
+          </div>
         </Motion.section>
 
-        {/* Skill Path Nodes */}
-        <section className="skill-map-section obs-panel">
-          <div className="section-header">
+        {/* Topics Grid */}
+        <section className="topic-section tp-card">
+          <div className="topic-section-head">
             <div>
-              <span className="section-eyebrow">Skill Constellation</span>
-              <h2 className="section-title">Select Focus Nodes</h2>
-              <p className="section-hint">
-                Pick specific topics to target, or leave all unselected to train across the entire wing.
-              </p>
+              <span className="topic-eyebrow">Timed Focus Drill Topics</span>
+              <h2>Select Topics to Practise</h2>
+              <p>Choose specific topics below, or leave all unselected to practise across the entire subject.</p>
             </div>
-            <div className="section-actions">
-              <button type="button" className="btn-ghost action-pill" onClick={handleSelectAll}>
+            <div className="topic-head-actions">
+              <button type="button" className="tp-btn-secondary" onClick={handleSelectAll}>
                 Select All
               </button>
-              <button type="button" className="btn-ghost action-pill" onClick={handleClearAll}>
+              <button type="button" className="tp-btn-secondary" onClick={handleClearAll}>
                 Clear
               </button>
             </div>
           </div>
 
-          <div className="skill-nodes-grid">
+          <div className="topic-nodes-grid">
             {realmTopics.map((topic, idx) => {
               const mastery = getTopicMastery(activeRealm.subject, topic)
               const pct = Math.round(mastery.mastery_percentage || 0)
@@ -306,71 +290,63 @@ function TopicSelectPage() {
               ).length
 
               return (
-                <Motion.button
+                <button
                   key={topic}
                   type="button"
-                  className={`skill-node ${isSelected ? 'is-selected' : ''} ${isLocked ? 'is-locked' : ''}`}
+                  className={`topic-node-card ${isSelected ? 'is-selected' : ''} ${isLocked ? 'is-locked' : ''}`}
                   onClick={() => handleTopicToggle(topic)}
-                  whileHover={!isLocked ? { y: -3 } : {}}
-                  whileTap={!isLocked ? { scale: 0.98 } : {}}
                   title={isLocked ? mastery.lockReason : `Select ${topic}`}
                 >
-                  <div className="node-top-row">
-                    <span className="node-index mono-num">0{idx + 1}</span>
-                    <span
-                      className="node-tier-pill"
-                      style={{ color: tier.color, borderColor: `${tier.color}55` }}
-                    >
-                      {tier.id === 'crown' && <ObservatoryIcon name="crown" size={12} />}
+                  <div className="topic-node-top">
+                    <span className="topic-node-num mono-num">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="topic-node-tier" style={{ color: tier.color }}>
                       {tier.label}
                     </span>
                   </div>
 
-                  <div className="node-body">
+                  <div className="topic-node-body">
                     <MasteryRing
                       percent={pct}
-                      size={56}
+                      size={50}
                       strokeWidth={4.5}
-                      color={isLocked ? '#64748b' : activeRealm.accent}
+                      color={isLocked ? '#94a3b8' : activeRealm.accent}
+                      trackColor="#e2ecf5"
                     >
                       {isLocked ? (
-                        <ObservatoryIcon name="lock" size={18} />
+                        <ObservatoryIcon name="lock" size={16} />
                       ) : (
-                        <span className="node-pct mono-num">{pct}%</span>
+                        <span className="topic-node-pct mono-num">{pct}%</span>
                       )}
                     </MasteryRing>
 
-                    <div className="node-copy">
-                      <span className="node-title">{topic}</span>
-                      <span className="node-count mono-num">
-                        {topicCount} {topicCount === 1 ? 'drill' : 'drills'}
+                    <div className="topic-node-copy">
+                      <span className="topic-node-title">{topic}</span>
+                      <span className="topic-node-count mono-num">
+                        {topicCount} {topicCount === 1 ? 'question' : 'questions'}
                       </span>
                     </div>
                   </div>
 
-                  {isLocked && mastery.lockReason && (
-                    <span className="node-lock-reason">{mastery.lockReason}</span>
-                  )}
-
                   {isSelected && !isLocked && (
-                    <span className="node-selected-check" aria-label="Selected">
-                      <ObservatoryIcon name="check" size={14} />
+                    <span className="topic-selected-check" aria-label="Selected">
+                      <ObservatoryIcon name="check" size={13} />
                     </span>
                   )}
-                </Motion.button>
+                </button>
               )
             })}
           </div>
         </section>
 
-        {/* Training Pace Selector */}
-        <section className="pace-section obs-panel">
-          <div className="pace-header">
+        {/* Pace Selector */}
+        <section className="topic-section tp-card">
+          <div className="topic-section-head">
             <div>
-              <span className="section-eyebrow">Tempo Control</span>
-              <h2 className="section-title">Training Pace</h2>
+              <span className="topic-eyebrow">Timer Setting</span>
+              <h2>Question Time Limit</h2>
             </div>
-            <span className="pace-caption">Choose deep analytical thinking or exam speed</span>
           </div>
 
           <div className="pace-grid">
@@ -397,28 +373,25 @@ function TopicSelectPage() {
           </div>
         </section>
 
-        {/* Launch Session Bar */}
-        <div className="launch-bar obs-panel">
-          <div className="launch-summary">
-            <span className="launch-summary-title">
+        {/* Launch Bar */}
+        <div className="topic-launch-bar tp-card">
+          <div>
+            <strong className="launch-title">
               {selectedTopicsLocal.length > 0
-                ? `${selectedTopicsLocal.length} focus ${selectedTopicsLocal.length === 1 ? 'node' : 'nodes'} selected`
-                : `Full ${activeRealm.shortTitle} Wing`}
-            </span>
-            <span className="launch-summary-meta mono-num">
-              {availableQuestionsCount} drills ready
-              {availablePassagesCount > 0 ? ` · ${availablePassagesCount} reading passages included` : ''}
-            </span>
+                ? `${selectedTopicsLocal.length} ${selectedTopicsLocal.length === 1 ? 'topic' : 'topics'} selected`
+                : `All ${activeRealm.shortTitle} Topics`}
+            </strong>
+            <p className="launch-meta mono-num">{availableQuestionsCount} exam questions ready</p>
           </div>
 
           <button
             type="button"
-            className="btn-tactile launch-btn"
+            className="tp-btn-primary launch-cta"
             onClick={handleStartGame}
             disabled={availableQuestionsCount === 0}
           >
-            <ObservatoryIcon name="play" size={17} />
-            <span>Launch Session</span>
+            <ObservatoryIcon name="play" size={16} />
+            <span>Start Timed Session</span>
           </button>
         </div>
       </div>

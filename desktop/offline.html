@@ -14,50 +14,52 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: #f4f7ff;
-      background: radial-gradient(circle at top, #3b2d99 0%, #1a1a2e 60%, #111122 100%);
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #17263c;
+      background: linear-gradient(180deg, #e6f1fc 0%, #eef5fc 40%, #f4f8fc 100%);
     }
     .card {
       width: 100%;
       max-width: 500px;
       padding: 36px 34px;
-      border-radius: 22px;
-      background: rgba(24, 28, 54, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border-radius: 24px;
+      background: #ffffff;
+      border: 1.5px solid #dce7f3;
+      box-shadow: 0 2px 6px rgba(23, 38, 60, 0.05), 0 12px 30px rgba(28, 136, 245, 0.08);
       text-align: center;
     }
     .pill {
       display: inline-block;
-      padding: 6px 14px;
+      padding: 5px 14px;
       border-radius: 999px;
-      background: rgba(243, 156, 18, 0.2);
-      border: 1px solid rgba(253, 203, 110, 0.45);
-      color: #ffeaa7;
-      font-size: 12px;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      color: #b45309;
+      font-size: 11.5px;
       font-weight: 800;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
     }
     h1 {
-      margin: 16px 0 10px;
-      font-size: 26px;
-      color: #ffffff;
+      margin: 14px 0 10px;
+      font-size: 25px;
+      font-weight: 800;
+      color: #17263c;
     }
     p {
       margin: 0 0 18px;
-      color: #c2cbe6;
+      color: #4a607a;
       font-size: 14px;
       line-height: 1.55;
     }
     .detail {
       margin: 0 0 24px;
-      padding: 10px 12px;
+      padding: 10px 14px;
       border-radius: 10px;
-      background: rgba(0, 0, 0, 0.28);
-      color: #9ba8cc;
-      font-size: 12px;
+      background: #f7fafd;
+      border: 1px solid #dce7f3;
+      color: #64748b;
+      font-size: 12.5px;
       word-break: break-word;
     }
     .actions {
@@ -69,31 +71,37 @@
     button {
       padding: 12px 22px;
       border-radius: 12px;
-      border: none;
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
-      transition: transform 0.12s ease, filter 0.12s ease;
+      transition: transform 0.12s ease, background 0.12s ease;
     }
     .btn-primary {
-      background: linear-gradient(135deg, #00b894, #00cec9);
-      color: #0e2622;
+      background: #1c88f5;
+      color: #ffffff;
+      border: 1.5px solid #0e84e0;
+      box-shadow: 0 3px 0 #0c58ad;
+    }
+    .btn-primary:hover {
+      background: #2792fc;
+      transform: translateY(-1px);
     }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
-      color: #e6ecff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #ffffff;
+      color: #17263c;
+      border: 1.5px solid #c2d6ec;
+      box-shadow: 0 2px 0 #dce7f3;
     }
-    button:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.06);
+    .btn-secondary:hover {
+      background: #f2f8ff;
+      border-color: #9ecbff;
     }
   </style>
 </head>
 <body>
   <main class="card">
     <span class="pill">Unable to Connect</span>
-    <h1>Word Blaster needs a first sync</h1>
+    <h1>Word Blaster needs a sync</h1>
     <p>
       We couldn't reach your Word Blaster server yet. Connect to the internet once so Word Blaster can download all lessons for offline study (or wait a few seconds if your server is waking up).
     </p>

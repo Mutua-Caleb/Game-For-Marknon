@@ -1,6 +1,10 @@
 /**
- * Central curriculum configuration and feature flags for the 4-month British Prep sprint.
- * Focus areas: English & Analytical Reading, CAT4 Prep, Year 7 Maths, and French.
+ * Central curriculum configuration, companion app endpoints, and feature flags.
+ * Focus areas:
+ *   - Maths: Full 240-question Galore Park CE 13+ Curriculum (Chapters 1–7)
+ *   - English: Direct embedded LexiType Quest (Comprehension-Learning)
+ *   - French: Direct embedded Clavier Français (French-learning-Game)
+ *   - CAT4: Visual Reasoning, Matrices, Spatial Folding, Verbal & Quantitative Prep
  */
 
 export const FEATURE_FLAGS = {
@@ -12,37 +16,111 @@ export const FEATURE_FLAGS = {
   showSoroMathWarmup: true
 }
 
+export const EXTERNAL_COMPANION_APPS = {
+  english: {
+    id: 'english',
+    subject: 'English',
+    appName: 'LexiType Quest',
+    subtitle: 'Touch Typing · Tier-2 Vocabulary · Reading Comprehension',
+    url: 'https://mutua-caleb.github.io/Comprehension-Learning/',
+    repo: 'Mutua-Caleb/Comprehension-Learning',
+    route: '/reading',
+    accent: '#1b9cfc',
+    badge: 'Live English App'
+  },
+  french: {
+    id: 'french',
+    subject: 'French',
+    appName: 'Clavier Français',
+    subtitle: 'Type to Learn French · Native Audio · Verbs & Grammar',
+    url: 'https://mutua-caleb.github.io/French-learning-Game/',
+    repo: 'Mutua-Caleb/French-learning-Game',
+    route: '/french',
+    accent: '#0ea5a4',
+    badge: 'Live French App'
+  }
+}
+
 export const ACTIVE_REALMS = [
+  {
+    id: 'maths',
+    subject: 'Maths',
+    title: 'CE 13+ & Year 7 Maths',
+    shortTitle: 'Maths',
+    kicker: 'Galore Park Chapters 1–7 · 240 Exam Questions',
+    description: 'Rigorous non-calculator arithmetic, Fractions/Decimals/%, Ratio, Algebra, Simultaneous Equations, Area/Volume & Geometry.',
+    accent: '#1c88f5',
+    accentSoft: '#e3f1ff',
+    accentGlow: 'rgba(28, 136, 245, 0.18)',
+    secondary: '#0ea5a4',
+    directRoute: '/maths-forge',
+    topics: [
+      'Basic Skills & Mental',
+      'Number & Fraction Ops',
+      'Fractions, Decimals & %',
+      'Ratio, Rounding & Std Form',
+      'Algebra & Equations',
+      'Sequences & Simultaneous',
+      'Measurement, Area & Vol',
+      'Geometry & Angles',
+      'Stats, Prob & Puzzles'
+    ],
+    dailyGoalLabel: 'Complete 15+ Galore Park CE 13+ exam questions'
+  },
   {
     id: 'english',
     subject: 'English',
-    title: 'English & Reading Lab',
+    title: 'English · LexiType Quest',
     shortTitle: 'English',
-    kicker: 'British Year 6–7 Prep',
-    description: 'Tier-2 vocabulary, inference, author’s craft, and precision SPaG.',
-    accent: '#10b981',
-    accentSoft: 'rgba(16, 185, 129, 0.16)',
-    accentGlow: 'rgba(16, 185, 129, 0.35)',
-    secondary: '#f3e7cf',
+    kicker: 'Live Companion App · Comprehension & Vocab',
+    description: 'Loads directly into LexiType Quest for touch-typing Tier-2 vocabulary, neural audio passages, and deep reading comprehension.',
+    accent: '#12a16b',
+    accentSoft: '#e3f9ef',
+    accentGlow: 'rgba(18, 161, 107, 0.18)',
+    secondary: '#1b9cfc',
+    directRoute: '/reading',
+    externalUrl: EXTERNAL_COMPANION_APPS.english.url,
     topics: [
-      'Vocabulary',
-      'Reading',
-      'Inference & Analysis',
-      'Grammar'
+      'Vocab Dojo',
+      'Comprehension Quest',
+      'Power Words',
+      'Touch Typing'
     ],
-    dailyGoalLabel: '10 vocab or analytical English questions'
+    dailyGoalLabel: '10+ min focused practice in LexiType Quest'
+  },
+  {
+    id: 'french',
+    subject: 'French',
+    title: 'French · Clavier Français',
+    shortTitle: 'French',
+    kicker: 'Live Companion App · Typing & Native Voices',
+    description: 'Loads directly into Clavier Français for native French voice dictation, 20 essential verbs, paragraphs, and typing fluency.',
+    accent: '#0ea5a4',
+    accentSoft: '#dff7f6',
+    accentGlow: 'rgba(14, 165, 164, 0.18)',
+    secondary: '#1c88f5',
+    directRoute: '/french',
+    externalUrl: EXTERNAL_COMPANION_APPS.french.url,
+    topics: [
+      'French Lessons',
+      '20 Essential Verbs',
+      'Paragraph Typing',
+      'Phrasebook & Grammar'
+    ],
+    dailyGoalLabel: '10+ min focused practice in Clavier Français'
   },
   {
     id: 'cat4',
     subject: 'CAT4',
     title: 'CAT4 Reasoning Vault',
     shortTitle: 'CAT4',
-    kicker: 'Cognitive Abilities Test',
-    description: 'Verbal analogies, number series, logic patterns, and spatial thinking.',
+    kicker: 'Cognitive Abilities Test Prep',
+    description: 'Verbal analogies, number series, SVG 3×3 figure matrices, and spatial paper-folding symmetry puzzles.',
     accent: '#6366f1',
-    accentSoft: 'rgba(99, 102, 241, 0.18)',
-    accentGlow: 'rgba(99, 102, 241, 0.38)',
-    secondary: '#22d3ee',
+    accentSoft: '#eef2ff',
+    accentGlow: 'rgba(99, 102, 241, 0.18)',
+    secondary: '#1c88f5',
+    directRoute: '/topics?realm=cat4',
     topics: [
       'Verbal Reasoning',
       'Quantitative Reasoning',
@@ -50,46 +128,6 @@ export const ACTIVE_REALMS = [
       'Spatial Ability'
     ],
     dailyGoalLabel: '10 CAT4 reasoning puzzles'
-  },
-  {
-    id: 'maths',
-    subject: 'Maths',
-    title: 'CE 13+ & Year 7 Maths',
-    shortTitle: 'Maths',
-    kicker: 'Galore Park Chapters 1–7',
-    description: 'Chapter-by-chapter Number, Algebra, Area & Perimeter, Geometry, Stats & ISEB Mental Arithmetic.',
-    accent: '#f59e0b',
-    accentSoft: 'rgba(245, 158, 11, 0.16)',
-    accentGlow: 'rgba(245, 158, 11, 0.36)',
-    secondary: '#fbbf24',
-    topics: [
-      'Mental Arithmetic',
-      'Number',
-      'Algebra',
-      'Area, Perimeter & Units',
-      'Geometry',
-      'Probability & Stats'
-    ],
-    dailyGoalLabel: '1 Galore Park chapter or Mental test'
-  },
-  {
-    id: 'french',
-    subject: 'French',
-    title: 'French Atelier',
-    shortTitle: 'French',
-    kicker: 'Year 6–7 Immersion',
-    description: 'Essential vocabulary, present-tense verbs, gender accuracy, and phrases.',
-    accent: '#3b82f6',
-    accentSoft: 'rgba(59, 130, 246, 0.18)',
-    accentGlow: 'rgba(59, 130, 246, 0.38)',
-    secondary: '#f97316',
-    topics: [
-      'Core Vocabulary',
-      'Verbs & Tenses',
-      'Grammar & Gender',
-      'Everyday Phrases'
-    ],
-    dailyGoalLabel: '10 French vocabulary & phrase cards'
   }
 ]
 
@@ -128,21 +166,21 @@ export const ALL_ADMIN_TOPICS = {
 export const PACE_MODES = [
   {
     id: 'standard',
-    label: '1-Min Focus (Standard)',
+    label: '1-Min Exam Pace',
     seconds: 60,
-    description: 'Full-screen 60s per question — auto-advances on timeout'
+    description: 'Full-screen 60s per question — builds true exam composure'
   },
   {
     id: 'deep',
-    label: 'Extended Analysis',
+    label: 'Extended Working (90s)',
     seconds: 90,
-    description: 'Extra thinking room for multi-step problems'
+    description: 'Extra thinking & working time for multi-step CE 13+ problems'
   },
   {
     id: 'exam',
-    label: 'Rapid Drill',
+    label: 'Rapid Recall (30s)',
     seconds: 30,
-    description: 'High-tempo recall speed'
+    description: 'High-tempo mental arithmetic and instant recall speed'
   }
 ]
 
@@ -161,18 +199,18 @@ export function getRealmBySubject(subject) {
 
 export function getMasteryTier(percentage = 0) {
   const pct = Math.max(0, Math.min(100, Math.round(percentage)))
-  if (pct >= 90) return { id: 'crown', label: 'Mastered', color: '#fbbf24' }
-  if (pct >= 70) return { id: 'gold', label: 'Gold', color: '#f59e0b' }
-  if (pct >= 45) return { id: 'silver', label: 'Silver', color: '#94a3b8' }
-  if (pct > 0) return { id: 'bronze', label: 'Bronze', color: '#cd7f32' }
-  return { id: 'unstarted', label: 'Ready', color: '#64748b' }
+  if (pct >= 90) return { id: 'crown', label: 'Mastered', color: '#d97706' }
+  if (pct >= 75) return { id: 'gold', label: 'Strong', color: '#12a16b' }
+  if (pct >= 45) return { id: 'silver', label: 'Building', color: '#1c88f5' }
+  if (pct > 0) return { id: 'bronze', label: 'Started', color: '#64748b' }
+  return { id: 'unstarted', label: 'Not Started', color: '#94a3b8' }
 }
 
 export function getScholarRank(avgMastery = 0, sessionsCount = 0) {
   const score = avgMastery + Math.min(25, sessionsCount * 2)
   if (score >= 95) return { title: 'Grand Scholar', tier: 5 }
   if (score >= 75) return { title: 'Senior Fellow', tier: 4 }
-  if (score >= 50) return { title: 'Observatory Adept', tier: 3 }
+  if (score >= 50) return { title: 'Honours Scholar', tier: 3 }
   if (score >= 25) return { title: 'Rising Scholar', tier: 2 }
   return { title: 'Apprentice Scholar', tier: 1 }
 }
@@ -194,13 +232,13 @@ export function readDailyQuestProgress(learnerId) {
   }
 }
 
-export function recordDailyQuestAnswer(learnerId, subject) {
+export function recordDailyQuestAnswer(learnerId, subject, count = 1) {
   const realm = getRealmBySubject(subject)
   if (!realm) return
   try {
     const key = getDailyQuestStorageKey(learnerId)
     const current = readDailyQuestProgress(learnerId)
-    current[realm.id] = (Number(current[realm.id]) || 0) + 1
+    current[realm.id] = (Number(current[realm.id]) || 0) + count
     localStorage.setItem(key, JSON.stringify(current))
   } catch {
     // Ignore storage errors in restricted environments

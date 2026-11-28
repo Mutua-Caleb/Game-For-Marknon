@@ -96,12 +96,13 @@ export function formatMs(ms) {
 
 export function formatGameMode(mode) {
   const map = {
-    quiz: 'Topic Quiz',
-    'maths-forge': 'CE 13+ Maths',
-    math: 'Mental Arithmetic',
-    reading: 'Reading Studio',
-    cat4: 'CAT4 Reasoning',
-    french: 'French Atelier',
+    quiz: 'Timed Topic Drill',
+    'maths-forge': 'CE 13+ Maths Chapter',
+    'embedded-app': 'Live Companion App',
+    math: 'ISEB Mental Exam',
+    reading: 'LexiType Quest (English)',
+    cat4: 'CAT4 Visual Lab',
+    french: 'Clavier Français (French)',
     mistakes: 'Mistake Forge',
     sequence: 'Sequence',
     diagram: 'Diagram',

@@ -10,7 +10,8 @@ import {
   getScholarRank,
   readDailyQuestProgress
 } from '../data/curriculum'
-import AmbientBackdrop from '../components/AmbientBackdrop'
+import { CE_MATHS_QUESTIONS, readMathsChapterProgress } from '../data/ceMathsCurriculum'
+import TopNavBar from '../components/TopNavBar'
 import { MasteryRing, ObservatoryIcon, RealmCrest } from '../components/RealmIcons'
 import './HomePage.css'
 
@@ -31,8 +32,8 @@ function getLearnerTrackingId(account) {
 
 function HomePage() {
   const navigate = useNavigate()
-  const { playSound, isMuted, toggleMute, isMusicPlaying, toggleAmbience } = useSound()
-  const { questions, passages, getActiveFailedQuestions, setSelectedSubject, setSelectedTopics } = useGame()
+  const { playSound } = useSound()
+  const { questions, getActiveFailedQuestions, setSelectedSubject, setSelectedTopics } = useGame()
 
   const learnerAccount = useMemo(() => readLearnerAccount(), [])
   const trackingId = getLearnerTrackingId(learnerAccount)
@@ -41,6 +42,7 @@ function HomePage() {
   const [earnings, setEarnings] = useState(null)
   const [masteryTopics, setMasteryTopics] = useState([])
   const [dailyQuests, setDailyQuests] = useState(() => readDailyQuestProgress(trackingId))
+  const [mathsProgress, setMathsProgress] = useState(() => readMathsChapterProgress())
 
   useEffect(() => {
     if (!learnerAccount?.id) return undefined
@@ -56,6 +58,7 @@ function HomePage() {
         .then(data => setMasteryTopics(Array.isArray(data?.topics) ? data.topics : []))
         .catch(console.error)
       setDailyQuests(readDailyQuestProgress(trackingId))
+      setMathsProgress(readMathsChapterProgress())
     }
 
     refreshLearnerData()
@@ -63,27 +66,62 @@ function HomePage() {
     return () => window.removeEventListener('wordblaster:synced', refreshLearnerData)
   }, [learnerAccount?.id, trackingId])
 
-  // Aggregate mastery per active realm
+  // Real Maths mastery computed strictly from unique mastered CE 13+ questions out of 240
+  const mathsMasterySummary = useMemo(() => {
+    const total = CE_MATHS_QUESTIONS.length
+    let mastered = 0
+    for (const ch of Object.values(mathsProgress || {})) {
+      if (Array.isArray(ch?.masteredIds)) {
+        mastered += ch.masteredIds.length
+      } else if (Number.isFinite(ch?.bestCorrect)) {
+        mastered += ch.bestCorrect
+      }
+    }
+    const clamped = Math.min(total, mastered)
+    return {
+      mastered: clamped,
+      total,
+      percent: total > 0 ? Math.round((clamped / total) * 100) : 0
+    }
+  }, [mathsProgress])
+
+  // Aggregate metrics per active realm
   const realmMetrics = useMemo(() => {
     const metrics = {}
     for (const realm of ACTIVE_REALMS) {
-      const realmMasteries = masteryTopics.filter(t => t.subject === realm.subject)
-      const avgMastery = realmMasteries.length > 0
-        ? Math.round(realmMasteries.reduce((sum, t) => sum + (Number(t.mastery_percentage) || 0), 0) / realmMasteries.length)
-        : 0
-      const qCount = questions.filter(q => q.subject === realm.subject).length
-      const pCount = passages.filter(p => p.subject === realm.subject).length
       const todayCount = Number(dailyQuests[realm.id]) || 0
-      metrics[realm.id] = {
-        mastery: avgMastery,
-        questionCount: qCount,
-        passageCount: pCount,
-        todayCount,
-        questDone: todayCount >= DAILY_QUEST_TARGET
+      if (realm.id === 'maths') {
+        metrics[realm.id] = {
+          mastery: mathsMasterySummary.percent,
+          questionCount: mathsMasterySummary.total,
+          masteredCount: mathsMasterySummary.mastered,
+          todayCount,
+          questDone: todayCount >= DAILY_QUEST_TARGET
+        }
+      } else if (realm.externalUrl) {
+        const todayPct = Math.min(100, Math.round((todayCount / DAILY_QUEST_TARGET) * 100))
+        metrics[realm.id] = {
+          mastery: todayPct,
+          questionCount: 0,
+          todayCount,
+          questDone: todayCount >= DAILY_QUEST_TARGET
+        }
+      } else {
+        const realmMasteries = masteryTopics.filter(t => t.subject === realm.subject)
+        const avgMastery = realmMasteries.length > 0
+          ? Math.round(realmMasteries.reduce((sum, t) => sum + (Number(t.mastery_percentage) || 0), 0) / realmMasteries.length)
+          : 0
+        const qCount = questions.filter(q => q.subject === realm.subject).length
+        metrics[realm.id] = {
+          mastery: avgMastery,
+          questionCount: qCount,
+          todayCount,
+          questDone: todayCount >= DAILY_QUEST_TARGET
+        }
       }
     }
     return metrics
-  }, [masteryTopics, questions, passages, dailyQuests])
+  }, [masteryTopics, questions, dailyQuests, mathsMasterySummary])
 
   const overallMastery = useMemo(() => {
     const values = Object.values(realmMetrics).map(m => m.mastery)
@@ -104,11 +142,21 @@ function HomePage() {
     ? Math.min(100, Math.round((dailyStatus.minutesCompleted / dailyStatus.minutesRequired) * 100))
     : 0
 
-  const learnerInitial = (learnerAccount?.name || 'S').trim().charAt(0).toUpperCase()
-
-  const handleEnterRealm = (realmId) => {
+  const handleEnterRealm = (realm) => {
     playSound('click')
-    navigate(`/topics?realm=${realmId}`)
+    if (realm.id === 'english') {
+      navigate('/reading')
+      return
+    }
+    if (realm.id === 'french') {
+      navigate('/french')
+      return
+    }
+    if (realm.id === 'maths') {
+      navigate('/maths-forge')
+      return
+    }
+    navigate(`/topics?realm=${realm.id}`)
   }
 
   const handleLaunchMistakeForge = () => {
@@ -118,384 +166,306 @@ function HomePage() {
     navigate('/play?mode=mistakes')
   }
 
-  const handleMentalWarmup = (e) => {
-    e.stopPropagation()
-    playSound('click')
-    navigate('/math')
-  }
-
-  const handleLogout = () => {
-    playSound('click')
-    localStorage.removeItem('learnerAccount')
-    localStorage.removeItem('learnerId')
-    navigate('/login')
-  }
-
   return (
     <div className="home-page">
-      <AmbientBackdrop realm={nextRecommendedRealm.id} />
+      <TopNavBar />
 
-      {/* Top Command Bar */}
-      <header className="command-topbar">
-        <div className="topbar-inner">
-          <div className="brand-cluster">
-            <div className="scholar-avatar" aria-hidden="true">{learnerInitial}</div>
-            <div className="scholar-identity">
-              <div className="scholar-name-row">
-                <span className="scholar-name">{learnerAccount?.name || 'Scholar'}</span>
-                <span className="scholar-rank-pill">
-                  <ObservatoryIcon name="crown" size={13} />
-                  {scholarRank.title}
-                </span>
-              </div>
-              <span className="brand-sub">Scholar&apos;s Observatory &middot; 4-Month Prep Sprint</span>
-            </div>
-          </div>
-
-          <div className="topbar-controls">
-            <button
-              type="button"
-              className={`hud-icon-btn ${isMusicPlaying ? 'is-active' : ''}`}
-              onClick={() => {
-                toggleAmbience()
-                playSound('click')
-              }}
-              title={isMusicPlaying ? 'Turn off focus rain ambience' : 'Turn on focus rain ambience'}
-            >
-              <ObservatoryIcon name="ambience" size={18} />
-              <span className="hud-btn-label">Focus Rain</span>
-            </button>
-
-            <button
-              type="button"
-              className={`hud-icon-btn ${isMuted ? 'is-muted' : ''}`}
-              onClick={toggleMute}
-              title={isMuted ? 'Unmute audio' : 'Mute audio'}
-            >
-              <ObservatoryIcon name={isMuted ? 'sound-off' : 'sound-on'} size={18} />
-            </button>
-
-            <button type="button" className="btn-ghost logout-btn" onClick={handleLogout}>
-              <ObservatoryIcon name="logout" size={16} />
-              <span>Log out</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="command-main">
-        {/* Hero Strip: Daily Prep Mission + KSh Focus Vault */}
-        <section className="hero-grid">
+      <main className="home-shell">
+        {/* Typing.com-Style Hero Banner */}
+        <section className="home-hero-grid">
           <Motion.div
-            className="mission-panel obs-panel"
-            data-realm={nextRecommendedRealm.id}
-            initial={{ opacity: 0, y: 16 }}
+            className="home-hero-banner"
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
+            transition={{ duration: 0.3 }}
           >
-            <div className="mission-header">
+            <div className="home-hero-top">
               <div>
-                <span className="panel-eyebrow">Today&apos;s Prep Mission</span>
-                <h1 className="mission-title">
+                <span className="home-eyebrow">
+                  {scholarRank.title} &middot; Daily Study Mission
+                </span>
+                <h1 className="home-hero-title">
                   {dailyStatus?.quotaMet
-                    ? 'Daily target complete — push for mastery!'
-                    : 'Your British Prep Command Deck'}
+                    ? `Great work, ${learnerAccount?.name || 'Scholar'} — daily goal complete!`
+                    : `Welcome back, ${learnerAccount?.name || 'Scholar'}`}
                 </h1>
+                <p className="home-hero-sub">
+                  Work through real Galore Park CE 13+ Maths chapters, practise English in LexiType Quest, build French fluency in Clavier Français, and sharpen CAT4 reasoning.
+                </p>
               </div>
 
               <MasteryRing
                 percent={progressPercent}
                 size={76}
                 strokeWidth={6}
-                color={dailyStatus?.quotaMet ? '#10b981' : '#f5b942'}
+                color={dailyStatus?.quotaMet ? '#12a16b' : '#1c88f5'}
+                trackColor="#dce7f3"
               >
-                <div className="quota-ring-label">
+                <div className="home-quota-ring">
                   <strong className="mono-num">{progressPercent}%</strong>
                   <span>quota</span>
                 </div>
               </MasteryRing>
             </div>
 
-            <div className="mission-time-meta">
-              <span className="mono-num">
-                {dailyStatus ? `${dailyStatus.minutesCompleted} / ${dailyStatus.minutesRequired} min` : 'Active focus tracking ready'}
-              </span>
-              <span className="meta-dot">&middot;</span>
-              <span>{completedQuestsCount} of {ACTIVE_REALMS.length} realms trained today</span>
+            {/* Daily Quota Bar */}
+            <div className="home-quota-bar-wrap">
+              <div className="home-quota-meta">
+                <span className="mono-num">
+                  {dailyStatus
+                    ? `${Math.round(dailyStatus.minutesCompleted)} / ${dailyStatus.minutesRequired} min completed today`
+                    : 'Active focus tracking ready'}
+                </span>
+                <span>{completedQuestsCount} of {ACTIVE_REALMS.length} subjects trained today</span>
+              </div>
+              <div className="tp-progress-track">
+                <div className="tp-progress-fill" style={{ width: `${progressPercent}%` }} />
+              </div>
             </div>
 
-            <div className="daily-quest-list">
+            {/* Mission Checklist */}
+            <div className="home-quest-list">
               {ACTIVE_REALMS.map(realm => {
                 const stat = realmMetrics[realm.id] || { todayCount: 0, questDone: false }
                 return (
                   <button
                     key={realm.id}
                     type="button"
-                    className={`quest-row ${stat.questDone ? 'is-complete' : ''}`}
-                    data-realm={realm.id}
-                    onClick={() => handleEnterRealm(realm.id)}
+                    className={`home-quest-row ${stat.questDone ? 'is-complete' : ''}`}
+                    onClick={() => handleEnterRealm(realm)}
                   >
-                    <span className="quest-check">
+                    <span className="home-quest-check">
                       {stat.questDone
-                        ? <ObservatoryIcon name="check" size={14} />
-                        : <span className="quest-dot" />}
+                        ? <ObservatoryIcon name="check" size={13} />
+                        : <span className="home-quest-dot" style={{ background: realm.accent }} />}
                     </span>
-                    <span className="quest-realm-name">{realm.shortTitle}</span>
-                    <span className="quest-goal-desc">{realm.dailyGoalLabel}</span>
-                    <span className="quest-count mono-num">
-                      {Math.min(stat.todayCount, DAILY_QUEST_TARGET)}/{DAILY_QUEST_TARGET}
+                    <span className="home-quest-name">{realm.shortTitle}</span>
+                    <span className="home-quest-desc">{realm.dailyGoalLabel}</span>
+                    <span className="home-quest-count mono-num">
+                      {realm.externalUrl
+                        ? `${Math.min(stat.todayCount, DAILY_QUEST_TARGET)}/${DAILY_QUEST_TARGET}m`
+                        : `${Math.min(stat.todayCount, DAILY_QUEST_TARGET)}/${DAILY_QUEST_TARGET}`}
                     </span>
                   </button>
                 )
               })}
             </div>
 
-            <div className="mission-cta-row">
+            <div className="home-hero-actions">
               <button
                 type="button"
-                className="btn-tactile"
-                onClick={() => handleEnterRealm(nextRecommendedRealm.id)}
+                className="tp-btn-primary"
+                onClick={() => handleEnterRealm(nextRecommendedRealm)}
               >
                 <span>Continue {nextRecommendedRealm.shortTitle}</span>
-                <ObservatoryIcon name="arrow-right" size={18} />
+                <ObservatoryIcon name="arrow-right" size={17} />
+              </button>
+              <button
+                type="button"
+                className="tp-btn-secondary"
+                onClick={() => {
+                  playSound('click')
+                  navigate('/topics?realm=maths')
+                }}
+              >
+                <span>Timed Maths Drill</span>
               </button>
             </div>
           </Motion.div>
 
-          {/* KSh Focus Vault */}
-          <Motion.div
-            className="vault-panel obs-panel"
-            initial={{ opacity: 0, y: 16 }}
+          {/* Right Panel: Focus Reward Vault & CE 13+ Progress */}
+          <Motion.aside
+            className="home-vault-card tp-card"
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08 }}
+            transition={{ duration: 0.3, delay: 0.06 }}
           >
-            <div className="vault-header">
-              <div className="vault-icon-badge">
-                <ObservatoryIcon name="vault" size={22} />
-              </div>
-              <div>
-                <span className="panel-eyebrow">Reward Vault</span>
-                <h2 className="vault-title">Focus Earnings</h2>
-              </div>
+            <div className="vault-head">
+              <span className="tp-pill is-amber">Focus Reward Vault</span>
+              <span className="vault-rate">KSh 20 / 10-min block</span>
             </div>
 
-            <div className="vault-balance-block">
+            <div className="vault-balance-box">
               <span className="vault-balance-label">Unpaid Balance</span>
-              <div className="vault-balance-value mono-num">
+              <div className="vault-balance-amount mono-num">
                 KSh {earnings ? earnings.unpaidTotal.toFixed(2) : '0.00'}
               </div>
             </div>
 
-            <div className="vault-substats">
-              <div className="vault-substat">
-                <span className="vault-substat-label">Earned Today</span>
+            <div className="vault-mini-grid">
+              <div className="vault-mini-stat">
+                <span className="vault-mini-lbl">Today</span>
                 <strong className="mono-num">
-                  KSh {earnings ? earnings.todayEarnings.toFixed(2) : '0.00'}
+                  KSh {earnings ? earnings.todayEarnings.toFixed(0) : '0'}
                 </strong>
-                <small>{earnings?.todayFocusBlocks || 0} focus blocks</small>
+                <small>{earnings?.todayFocusBlocks || 0} blocks</small>
               </div>
-              <div className="vault-divider" />
-              <div className="vault-substat">
-                <span className="vault-substat-label">This Week</span>
+              <div className="vault-mini-stat">
+                <span className="vault-mini-lbl">This Week</span>
                 <strong className="mono-num">
-                  KSh {earnings ? earnings.weekEarnings.toFixed(2) : '0.00'}
+                  KSh {earnings ? earnings.weekEarnings.toFixed(0) : '0'}
                 </strong>
-                <small>KSh 20 / 10-min block</small>
+                <small>Verified time</small>
               </div>
             </div>
 
-            <div className="vault-mastery-footer">
-              <div className="vault-mastery-row">
-                <span>Overall Sprint Mastery</span>
-                <strong className="mono-num">{overallMastery}%</strong>
+            <div className="vault-maths-progress">
+              <div className="vault-progress-row">
+                <span>CE 13+ Maths Mastered</span>
+                <strong className="mono-num">
+                  {mathsMasterySummary.mastered} / {mathsMasterySummary.total}
+                </strong>
               </div>
-              <div className="vault-mastery-bar">
-                <div className="vault-mastery-fill" style={{ width: `${overallMastery}%` }} />
+              <div className="tp-progress-track">
+                <div
+                  className="tp-progress-fill"
+                  style={{ width: `${mathsMasterySummary.percent}%` }}
+                />
               </div>
+              <p className="vault-progress-note">
+                Real mastery requires answering unique Galore Park exam questions accurately.
+              </p>
             </div>
-          </Motion.div>
+          </Motion.aside>
         </section>
 
-        {/* Mistake Forge Boss Rematch (only when weak spots exist) */}
+        {/* Mistake Forge Rematch Banner */}
         {failedQuestions.length > 0 && (
-          <Motion.section
-            className="mistake-forge-banner obs-panel"
-            data-realm="mistakes"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.14 }}
-          >
-            <div className="forge-left">
-              <div className="forge-crest">
-                <RealmCrest realmId="mistakes" size={30} />
-              </div>
+          <section className="home-mistake-banner tp-card">
+            <div className="mistake-banner-left">
+              <span className="tp-pill is-red">Weak-Spot Rematch</span>
               <div>
-                <span className="forge-eyebrow">Weak-Spot Boss Rematch</span>
-                <h2 className="forge-title">
-                  Mistake Forge &middot; {failedQuestions.length} {failedQuestions.length === 1 ? 'question' : 'questions'} to conquer
+                <h2>
+                  Mistake Forge &middot; {failedQuestions.length}{' '}
+                  {failedQuestions.length === 1 ? 'question' : 'questions'} to fix
                 </h2>
-                <p className="forge-desc">
-                  Turn your missed answers into permanent mastery with a focused rematch.
-                </p>
+                <p>Re-attempt missed questions until you get them right consistently.</p>
               </div>
             </div>
             <button
               type="button"
-              className="btn-tactile forge-cta"
+              className="tp-btn-primary mistake-btn"
               onClick={handleLaunchMistakeForge}
             >
-              <ObservatoryIcon name="bolt" size={17} />
-              <span>Challenge Forge</span>
+              <ObservatoryIcon name="bolt" size={16} />
+              <span>Practice Missed Questions</span>
             </button>
-          </Motion.section>
+          </section>
         )}
 
-        {/* The 4 Realms Grid */}
-        <section className="realms-section">
-          <div className="section-heading-row">
+        {/* 4 Active Subject Cards (Typing.com Curriculum Grid) */}
+        <section className="home-subjects-section">
+          <div className="home-section-head">
             <div>
-              <span className="panel-eyebrow">Active Study Realms</span>
-              <h2 className="realms-heading">Choose Your Wing</h2>
+              <h2>Choose Your Subject</h2>
+              <p>Maths runs full CE 13+ chapters; English &amp; French launch directly into your live typing apps.</p>
             </div>
-            <span className="realms-caption">4 focused pillars &middot; zero clutter</span>
           </div>
 
-          <div className="realms-grid">
-            {ACTIVE_REALMS.map((realm, index) => {
-              const stat = realmMetrics[realm.id] || { mastery: 0, questionCount: 0, passageCount: 0 }
+          <div className="home-subjects-grid">
+            {ACTIVE_REALMS.map((realm) => {
+              const stat = realmMetrics[realm.id] || { mastery: 0, questionCount: 0, masteredCount: 0 }
               return (
-                <Motion.article
+                <article
                   key={realm.id}
-                  className="realm-card obs-panel"
-                  data-realm={realm.id}
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.1 + index * 0.06 }}
-                  whileHover={{ y: -4 }}
-                  onClick={() => handleEnterRealm(realm.id)}
+                  className="subject-card tp-card"
+                  style={{ '--card-accent': realm.accent, '--card-soft': realm.accentSoft }}
+                  onClick={() => handleEnterRealm(realm)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      handleEnterRealm(realm.id)
+                      handleEnterRealm(realm)
                     }
                   }}
                 >
-                  <div className="realm-card-glow" aria-hidden="true" />
-
-                  <div className="realm-card-top">
-                    <div className="realm-crest-box">
-                      <RealmCrest realmId={realm.id} size={30} />
+                  <div className="subject-card-top">
+                    <div className="subject-icon-box">
+                      <RealmCrest realmId={realm.id} size={26} />
                     </div>
-                    <MasteryRing
-                      percent={stat.mastery}
-                      size={52}
-                      strokeWidth={4}
-                      color={realm.accent}
-                    >
-                      <span className="realm-ring-pct mono-num">{stat.mastery}%</span>
-                    </MasteryRing>
+                    <span className="subject-badge">
+                      {realm.externalUrl ? 'Direct Live App' : `${stat.mastery}% Mastered`}
+                    </span>
                   </div>
 
-                  <span className="realm-kicker">{realm.kicker}</span>
-                  <h3 className="realm-title">{realm.title}</h3>
-                  <p className="realm-desc">{realm.description}</p>
+                  <span className="subject-kicker">{realm.kicker}</span>
+                  <h3 className="subject-title">{realm.title}</h3>
+                  <p className="subject-desc">{realm.description}</p>
 
-                  <div className="realm-topic-pills">
-                    {realm.topics.slice(0, 3).map(topic => (
-                      <span key={topic} className="realm-topic-pill">{topic}</span>
+                  <div className="subject-pills">
+                    {realm.topics.slice(0, 4).map(topic => (
+                      <span key={topic} className="subject-topic-pill">{topic}</span>
                     ))}
-                    {realm.topics.length > 3 && (
-                      <span className="realm-topic-pill">+{realm.topics.length - 3}</span>
+                    {realm.topics.length > 4 && (
+                      <span className="subject-topic-pill">+{realm.topics.length - 4} more</span>
                     )}
                   </div>
 
-                  <div className="realm-card-footer">
-                    <span className="realm-count mono-num">
-                      {stat.questionCount} drills
-                      {stat.passageCount > 0 ? ` · ${stat.passageCount} passages` : ''}
-                    </span>
-
-                    <div className="realm-footer-actions">
-                      {realm.id === 'english' && (
-                        <button
-                          type="button"
-                          className="warmup-chip english-studio-chip"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            playSound('click')
-                            navigate('/reading')
-                          }}
-                          title="Open Analytical Reading & PEEL Studio"
-                        >
-                          <ObservatoryIcon name="sparkles" size={13} />
-                          <span>Reading Studio</span>
-                        </button>
+                  <div className="subject-card-footer">
+                    <div className="subject-sub-actions">
+                      {realm.id === 'maths' && (
+                        <>
+                          <button
+                            type="button"
+                            className="subject-mini-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              playSound('click')
+                              navigate('/topics?realm=maths')
+                            }}
+                          >
+                            Timed Drill
+                          </button>
+                          {FEATURE_FLAGS.showSoroMathWarmup && (
+                            <button
+                              type="button"
+                              className="subject-mini-btn"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                playSound('click')
+                                navigate('/math')
+                              }}
+                            >
+                              Mental Exam
+                            </button>
+                          )}
+                        </>
                       )}
+
                       {realm.id === 'cat4' && (
                         <button
                           type="button"
-                          className="warmup-chip cat4-studio-chip"
+                          className="subject-mini-btn"
                           onClick={(e) => {
                             e.stopPropagation()
                             playSound('click')
                             navigate('/cat4')
                           }}
-                          title="Open CAT4 Visual Matrices & Spatial Folding Lab"
                         >
-                          <ObservatoryIcon name="target" size={13} />
-                          <span>Visual Lab</span>
+                          Visual Matrices Lab
                         </button>
                       )}
+
                       {realm.id === 'maths' && (
-                        <button
-                          type="button"
-                          className="warmup-chip"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            playSound('click')
-                            navigate('/maths-forge')
-                          }}
-                          title="Open Galore Park Chapters 1–7"
-                        >
-                          <ObservatoryIcon name="sparkles" size={13} />
-                          <span>Chapters 1–7</span>
-                        </button>
+                        <span className="subject-count mono-num">
+                          {stat.masteredCount}/{stat.questionCount} solved
+                        </span>
                       )}
-                      {realm.id === 'maths' && FEATURE_FLAGS.showSoroMathWarmup && (
-                        <button
-                          type="button"
-                          className="warmup-chip"
-                          onClick={handleMentalWarmup}
-                          title="Open Galore Park Chapter 1 ISEB Mental Arithmetic Exam"
-                        >
-                          <ObservatoryIcon name="bolt" size={13} />
-                          <span>Mental Exam</span>
-                        </button>
+
+                      {realm.externalUrl && (
+                        <span className="subject-count">
+                          Opens directly inside Word Blaster
+                        </span>
                       )}
-                      {realm.id === 'french' && (
-                        <button
-                          type="button"
-                          className="warmup-chip french-studio-chip"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            playSound('click')
-                            navigate('/french')
-                          }}
-                          title="Open La Francophonie Atlas, Audio Deck & Sentence Builder"
-                        >
-                          <ObservatoryIcon name="sparkles" size={13} />
-                          <span>French Atelier</span>
-                        </button>
-                      )}
-                      <span className="realm-enter-link">
-                        Enter
-                        <ObservatoryIcon name="arrow-right" size={15} />
-                      </span>
                     </div>
+
+                    <span className="subject-enter-cta">
+                      {realm.externalUrl ? 'Launch App' : 'Open'}
+                      <ObservatoryIcon name="arrow-right" size={15} />
+                    </span>
                   </div>
-                </Motion.article>
+                </article>
               )
             })}
           </div>

@@ -9,13 +9,12 @@ function mergeWithStarterQuestions(fetchedQuestions) {
   const safeFetched = Array.isArray(fetchedQuestions) ? fetchedQuestions : []
   const existingIds = new Set(safeFetched.map(q => q.id))
   const subjectsWithDbQuestions = new Set(safeFetched.map(q => q.subject))
-
-  // For any active prep realm with no custom questions in DB yet, supply the British prep starter pack.
-  // Also ensure any missing topic in the 4 active realms gets starter questions if empty.
   const topicKeysPresent = new Set(safeFetched.map(q => `${q.subject}::${q.topic}`))
 
   const additions = defaultQuestions.filter(q => {
     if (existingIds.has(q.id)) return false
+    // Always merge the full Galore Park CE 13+ Maths bank so students get complete chapter coverage
+    if (q.source === 'galore-park-ce13') return true
     if (!subjectsWithDbQuestions.has(q.subject)) return true
     if (!topicKeysPresent.has(`${q.subject}::${q.topic}`)) return true
     return false

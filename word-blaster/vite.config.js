@@ -17,15 +17,15 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'Word Blaster - Fun Learning Game!',
+        name: 'Word Blaster — Study & Mastery Hub',
         short_name: 'Word Blaster',
-        description: 'Learn Chemistry, English, Latin, Math, and writing — works online and offline!',
+        description: 'CE 13+ Maths, LexiType Quest English, Clavier Français, and CAT4 Prep — works online and offline!',
         start_url: '/',
         scope: '/',
         display: 'standalone',
         display_override: ['window-controls-overlay', 'standalone'],
-        background_color: '#1a1a2e',
-        theme_color: '#6c5ce7',
+        background_color: '#F4F8FC',
+        theme_color: '#1C88F5',
         categories: ['education', 'games', 'kids'],
         icons: [
           {

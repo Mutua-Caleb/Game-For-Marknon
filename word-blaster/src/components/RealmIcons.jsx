@@ -263,7 +263,7 @@ export function MasteryRing({
   size = 56,
   strokeWidth = 4.5,
   color = 'var(--realm-accent)',
-  trackColor = 'rgba(255, 255, 255, 0.1)',
+  trackColor = '#e2ecf5',
   children
 }) {
   const clamped = Math.max(0, Math.min(100, Number(percent) || 0))

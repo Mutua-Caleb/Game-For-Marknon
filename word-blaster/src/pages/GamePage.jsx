@@ -6,6 +6,7 @@ import { useSound } from '../context/SoundContext'
 import { quizSessionApi, learningApi, learnerApi } from '../utils/api'
 import { speakQuestionAnswer, cancelSpeech } from '../utils/voiceover'
 import { FEATURE_FLAGS, getRealmBySubject, recordDailyQuestAnswer } from '../data/curriculum'
+import { isMathsAnswerCorrect } from '../data/ceMathsCurriculum'
 import AmbientBackdrop from '../components/AmbientBackdrop'
 import { MasteryRing, ObservatoryIcon } from '../components/RealmIcons'
 import ScoreDisplay from '../components/ScoreDisplay'
@@ -383,7 +384,11 @@ function GamePage() {
     if (!normalizedGiven) return
 
     const correctAnswer = normalizeAnswerText(currentQuestion.answer)
-    const isCorrect = normalizedGiven === correctAnswer || (
+    const isCorrect = (
+      currentQuestion.subject === 'Maths' || Array.isArray(currentQuestion.acceptedAnswers)
+        ? isMathsAnswerCorrect(rawAnswer, currentQuestion)
+        : false
+    ) || normalizedGiven === correctAnswer || (
       Array.isArray(currentQuestion.options) &&
       currentQuestion.options.some(
         opt => normalizeAnswerText(opt) === normalizedGiven && normalizeAnswerText(opt) === correctAnswer

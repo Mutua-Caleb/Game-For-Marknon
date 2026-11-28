@@ -1,107 +1,56 @@
-.offline-sync-dock {
+.offline-sync-banner {
   position: fixed;
-  z-index: 1090;
-  right: 16px;
+  left: 16px;
   bottom: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  max-width: calc(100vw - 32px);
-  font-family: var(--font-body);
-}
-
-.offline-sync-pill {
+  z-index: 55;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
+  gap: 10px;
+  padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(14, 21, 39, 0.88);
-  color: var(--obs-text-primary);
-  border: 1px solid var(--obs-border);
-  box-shadow: 0 8px 24px rgba(4, 8, 20, 0.42);
-  backdrop-filter: blur(12px);
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.2;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-card);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.offline-sync-banner.is-offline {
+  background: var(--amber-100);
+  border-color: #fde68a;
+  color: var(--amber-600);
+}
+
+.offline-sync-banner.is-syncing {
+  background: var(--blue-50);
+  border-color: #9ecbff;
+  color: var(--blue-700);
+}
+
+.offline-sync-banner.is-error {
+  background: var(--red-100);
+  border-color: #fecaca;
+  color: var(--red-600);
 }
 
 .offline-sync-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  background: currentColor;
   flex-shrink: 0;
-  background: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
 }
 
-.offline-sync-pill.is-offline {
-  background: rgba(54, 34, 16, 0.92);
-  border-color: rgba(245, 185, 66, 0.42);
-  color: #fef3c7;
-}
-
-.offline-sync-pill.is-offline .offline-sync-dot {
-  background: #f59e0b;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
-}
-
-.offline-sync-pill.is-syncing .offline-sync-dot,
-.offline-sync-pill.is-pending .offline-sync-dot {
-  background: #38bdf8;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
-  animation: offline-dot-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes offline-dot-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.85); }
-}
-
-.offline-sync-label {
-  white-space: nowrap;
-}
-
-.offline-sync-action {
-  padding: 3px 9px;
+.offline-sync-btn {
+  padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--blue-500);
   color: #ffffff;
-  font-size: 0.7rem;
+  font-size: 11.5px;
   font-weight: 700;
-  cursor: pointer;
 }
 
-.offline-sync-action:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.offline-update-btn,
-.offline-install-btn {
-  padding: 7px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 8px 22px rgba(4, 8, 20, 0.42);
-}
-
-.offline-update-btn {
-  background: linear-gradient(135deg, #10b981, #059669);
-  color: #ffffff;
-}
-
-.offline-install-btn {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
-  color: #ffffff;
-}
-
-.offline-update-btn:hover,
-.offline-install-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
+.offline-sync-btn:hover {
+  background: var(--blue-600);
 }

@@ -104,14 +104,14 @@ function createWindow() {
   const bounds = config.windowBounds || {}
 
   mainWindow = new BrowserWindow({
-    title: 'Word Blaster',
+    title: 'Word Blaster — Study & Mastery Hub',
     width: bounds.width || 1280,
     height: bounds.height || 820,
     x: typeof bounds.x === 'number' ? bounds.x : undefined,
     y: typeof bounds.y === 'number' ? bounds.y : undefined,
     minWidth: 900,
     minHeight: 640,
-    backgroundColor: '#1a1a2e',
+    backgroundColor: '#F4F8FC',
     icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true,
     show: false,
@@ -137,7 +137,7 @@ function createWindow() {
     if (mainWindow) mainWindow.show()
   })
 
-  // Kid-proof: block all popups and external browser launches (e.g., SoroMath Discord/GitHub links)
+  // Kid-proof: block all popups and external browser launches
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   // Kid-proof: prevent attaching <webview> tags
@@ -145,25 +145,36 @@ function createWindow() {
     event.preventDefault()
   })
 
-  // Kid-proof: lock main-frame navigation strictly to configured Word Blaster origin or internal file:// screens
-  const enforceOriginLock = (event, targetUrl) => {
-    if (!targetUrl) return
-    if (targetUrl.startsWith('file://')) return
+  // Approved companion web apps (English: LexiType Quest & French: Clavier Français)
+  const ALLOWED_COMPANION_ORIGINS = new Set(['https://mutua-caleb.github.io'])
 
+  const isApprovedOrigin = (targetUrl) => {
+    if (!targetUrl) return false
+    if (targetUrl.startsWith('file://')) return true
     const currentConfig = readConfig()
     const allowedOrigin = getAllowedOrigin(currentConfig.serverUrl)
     try {
       const targetOrigin = new URL(targetUrl).origin
-      if (allowedOrigin && targetOrigin === allowedOrigin) {
-        return
-      }
+      if (allowedOrigin && targetOrigin === allowedOrigin) return true
+      if (ALLOWED_COMPANION_ORIGINS.has(targetOrigin)) return true
     } catch {
-      // Invalid URL — block it
+      return false
     }
+    return false
+  }
+
+  // Kid-proof: lock navigation strictly to Word Blaster server, approved English/French companion apps, or internal file:// screens
+  const enforceOriginLock = (event, targetUrl) => {
+    if (isApprovedOrigin(targetUrl)) return
     event.preventDefault()
   }
 
   mainWindow.webContents.on('will-navigate', enforceOriginLock)
+  mainWindow.webContents.on('will-frame-navigate', (event) => {
+    if (!isApprovedOrigin(event.url)) {
+      event.preventDefault()
+    }
+  })
   mainWindow.webContents.on('will-redirect', (event, targetUrl, _isInPlace, isMainFrame) => {
     if (isMainFrame) {
       enforceOriginLock(event, targetUrl)
@@ -246,13 +257,15 @@ if (!gotLock) {
   })
 
   app.whenReady().then(() => {
-    // Allow audio/speech/clipboard permissions only for our configured app origin
-    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    // Allow audio/speech/clipboard permissions for our app origin and embedded English/French companion apps
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
       const allowedPermissions = new Set(['media', 'audioCapture', 'clipboard-read', 'clipboard-sanitized-write'])
       const config = readConfig()
       const allowedOrigin = getAllowedOrigin(config.serverUrl)
-      const requestingUrl = webContents.getURL() || ''
-      const isAllowedOrigin = allowedOrigin && requestingUrl.startsWith(allowedOrigin)
+      const requestingUrl = details?.requestingUrl || webContents.getURL() || ''
+      const isAllowedOrigin =
+        (allowedOrigin && requestingUrl.startsWith(allowedOrigin)) ||
+        requestingUrl.startsWith('https://mutua-caleb.github.io')
       callback(Boolean(isAllowedOrigin && allowedPermissions.has(permission)))
     })
 

@@ -1,9 +1,14 @@
 import { Router } from 'express'
 import { getPool } from '../db.js'
+import {
+  FOCUS_BLOCK_REAL_MS,
+  FOCUS_DISPLAY_DIVISOR,
+  FOCUS_REWARD_KSH,
+  getDailyFocusProgress,
+  getOrCreateDailySubjects
+} from '../utils/dailySubjects.js'
 
 const router = Router()
-const FOCUS_BLOCK_REAL_MS = 20 * 60 * 1000
-const FOCUS_REWARD_KSH = 20
 const HEARTBEAT_GRACE_MS = 1500
 const MAX_HEARTBEAT_DELTA_MS = 2 * 60 * 1000
 
@@ -107,7 +112,8 @@ router.get('/daily-status/:learnerId', async (req, res) => {
     const minutesCompleted = timeResult.rows.length > 0 ? parseFloat(timeResult.rows[0].minutes_completed) : 0
     const sessionsCount = timeResult.rows.length > 0 ? parseInt(timeResult.rows[0].sessions_count) : 0
     const minutesRequired = learner.daily_required_minutes
-    const quotaMet = minutesCompleted >= minutesRequired
+    const dailyFocus = await getDailyFocusProgress(pool, parseInt(learnerId))
+    const quotaMet = dailyFocus.bothSubjectsComplete
 
     res.json({
       learnerId: parseInt(learnerId),
@@ -115,7 +121,8 @@ router.get('/daily-status/:learnerId', async (req, res) => {
       quotaMet,
       minutesCompleted: Math.round(minutesCompleted * 10) / 10,
       minutesRequired,
-      sessionsCount
+      sessionsCount,
+      ...dailyFocus
     })
   } catch (err) {
     console.error('Daily status error:', err)
@@ -163,7 +170,7 @@ router.post('/record-earning', (req, res) => {
   res.status(410).json({ error: 'Answer-based earnings have been replaced by focus-time earnings' })
 })
 
-// POST /api/learners/record-focus - Verify active time and award completed focus blocks
+// POST /api/learners/record-focus - Verify active time and award focus blocks ONLY when BOTH daily subjects are complete
 router.post('/record-focus', async (req, res) => {
   const learnerId = Number(req.body.learnerId)
   const subject = String(req.body.subject || '').trim().slice(0, 80)
@@ -186,6 +193,10 @@ router.post('/record-focus', async (req, res) => {
       await client.query('ROLLBACK')
       return res.status(404).json({ error: 'Learner not found' })
     }
+
+    // Lock / retrieve today's 2 randomly assigned subjects for this learner
+    const assigned = await getOrCreateDailySubjects(client, learnerId)
+    const isAssignedToday = assigned.subjects.includes(subject)
 
     const isOfflineSync = req.body.offlineSync === true
     const maxDeltaCap = isOfflineSync ? 2 * 60 * 60 * 1000 : MAX_HEARTBEAT_DELTA_MS
@@ -235,21 +246,62 @@ router.post('/record-focus', async (req, res) => {
       ))
     }
 
+    const previousClientMs = Number(focusRow.client_active_ms) || 0
+    const nextClientMs = Math.max(previousClientMs, reportedActiveMs)
     const verifiedActiveMs = (Number(focusRow.verified_active_ms) || 0) + acceptedDeltaMs
-    const previousBlocks = Number(focusRow.rewarded_blocks) || 0
-    const totalBlocks = Math.floor(verifiedActiveMs / FOCUS_BLOCK_REAL_MS)
-    const newlyEarnedBlocks = Math.max(0, totalBlocks - previousBlocks)
+    const totalBlocksForSubject = Math.floor(verifiedActiveMs / FOCUS_BLOCK_REAL_MS)
 
     await client.query(
       `UPDATE learner_focus_daily
        SET client_active_ms = $3,
            verified_active_ms = $4,
-           rewarded_blocks = $5,
            last_heartbeat_at = NOW(),
            last_updated = NOW()
        WHERE learner_id = $1 AND focus_date = CURRENT_DATE AND subject = $2`,
-      [learnerId, subject, reportedActiveMs, verifiedActiveMs, totalBlocks]
+      [learnerId, subject, nextClientMs, verifiedActiveMs]
     )
+
+    // Evaluate all-or-nothing payout across BOTH of today's randomly assigned subjects.
+    // Neither subject earns money until BOTH have at least 1 full 30-min real focus session.
+    let newlyEarnedBlocks = 0
+    if (isAssignedToday) {
+      const assignedRowsRes = await client.query(
+        `SELECT subject, verified_active_ms, rewarded_blocks
+         FROM learner_focus_daily
+         WHERE learner_id = $1 AND focus_date = CURRENT_DATE AND subject = ANY($2::text[])
+         ORDER BY subject ASC
+         FOR UPDATE`,
+        [learnerId, assigned.subjects]
+      )
+
+      const bySubject = new Map(assignedRowsRes.rows.map(r => [r.subject, r]))
+      const subjectBlockStats = assigned.subjects.map(subj => {
+        const row = bySubject.get(subj)
+        const vMs = Number(row?.verified_active_ms) || 0
+        const blocks = Math.floor(vMs / FOCUS_BLOCK_REAL_MS)
+        const prevRewarded = Number(row?.rewarded_blocks) || 0
+        return { subject: subj, blocks, prevRewarded }
+      })
+
+      const bothComplete = subjectBlockStats.length === 2
+        && subjectBlockStats.every(s => s.blocks >= 1)
+
+      if (bothComplete) {
+        for (const stat of subjectBlockStats) {
+          const deltaBlocks = Math.max(0, stat.blocks - stat.prevRewarded)
+          if (deltaBlocks > 0) {
+            await client.query(
+              `UPDATE learner_focus_daily
+               SET rewarded_blocks = $3,
+                   last_updated = NOW()
+               WHERE learner_id = $1 AND focus_date = CURRENT_DATE AND subject = $2`,
+              [learnerId, stat.subject, stat.blocks]
+            )
+            newlyEarnedBlocks += deltaBlocks
+          }
+        }
+      }
+    }
 
     if (newlyEarnedBlocks > 0) {
       const rewardAmount = newlyEarnedBlocks * FOCUS_REWARD_KSH
@@ -275,17 +327,21 @@ router.post('/record-focus', async (req, res) => {
        FROM learner_earnings WHERE learner_id = $1 AND earning_date = CURRENT_DATE`,
       [learnerId]
     )
+    const dailyFocus = await getDailyFocusProgress(client, learnerId, assigned)
     await client.query('COMMIT')
 
     res.json({
       subject,
+      isAssignedToday,
       acceptedDeltaMs,
       verifiedActiveMs,
-      creditedMs: Math.floor(verifiedActiveMs / 2),
-      completedBlocks: totalBlocks,
+      clientActiveMs: nextClientMs,
+      creditedMs: Math.floor(verifiedActiveMs / FOCUS_DISPLAY_DIVISOR),
+      completedBlocks: totalBlocksForSubject,
       newlyEarnedBlocks,
       awardKsh: newlyEarnedBlocks * FOCUS_REWARD_KSH,
-      todayEarnings: Math.round(Number(earningsResult.rows[0]?.amount_ksh || 0) * 100) / 100
+      todayEarnings: Math.round(Number(earningsResult.rows[0]?.amount_ksh || 0) * 100) / 100,
+      ...dailyFocus
     })
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {})
@@ -296,7 +352,7 @@ router.post('/record-focus', async (req, res) => {
   }
 })
 
-// GET /api/learners/earnings/:learnerId - Get earnings summary
+// GET /api/learners/earnings/:learnerId - Get earnings summary + today's 2-subject focus status
 router.get('/earnings/:learnerId', async (req, res) => {
   try {
     const { learnerId } = req.params
@@ -348,6 +404,15 @@ router.get('/earnings/:learnerId', async (req, res) => {
     const unpaidTotal = parseFloat(unpaidResult.rows[0].unpaid_total)
     const unpaidCorrect = parseInt(unpaidResult.rows[0].unpaid_correct)
 
+    let dailyFocus = {}
+    const parsedId = Number(learnerId)
+    if (Number.isInteger(parsedId)) {
+      const exists = await pool.query('SELECT id FROM learner_accounts WHERE id = $1', [parsedId])
+      if (exists.rows.length > 0) {
+        dailyFocus = await getDailyFocusProgress(pool, parsedId)
+      }
+    }
+
     res.json({
       todayEarnings: Math.round(todayEarnings * 100) / 100,
       todayCorrect,
@@ -362,7 +427,8 @@ router.get('/earnings/:learnerId', async (req, res) => {
       weekFocusMinutes,
       weekFocusBlocks,
       unpaidTotal: Math.round(unpaidTotal * 100) / 100,
-      unpaidCorrect
+      unpaidCorrect,
+      ...dailyFocus
     })
   } catch (err) {
     console.error('Get earnings error:', err)

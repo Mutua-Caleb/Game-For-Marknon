@@ -72,7 +72,7 @@ function ExternalAppStage({ appConfig }) {
       subject,
       topics: [appName],
       gameMode: 'embedded-app',
-      minTimeRequired: 10 * 60
+      minTimeRequired: 30 * 60
     }).then(res => {
       if (!cancelled) {
         sessionIdRef.current = res?.sessionId || null
@@ -114,16 +114,16 @@ function ExternalAppStage({ appConfig }) {
     }
   }, [subject, appName])
 
-  // Active study timer & daily quest minute ticker
+  // Active study timer & daily quest minute ticker (displayed 10:00 = 30:00 real active time)
   useEffect(() => {
     const trackingId = getTrackingId()
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible' && document.hasFocus()) {
         activeSecRef.current += 1
         setElapsedSec(activeSecRef.current)
-        const wholeMinutes = Math.floor(activeSecRef.current / 60)
-        if (wholeMinutes > lastQuestMinuteRef.current && wholeMinutes <= 10) {
-          lastQuestMinuteRef.current = wholeMinutes
+        const displayedMinutes = Math.floor(activeSecRef.current / 180)
+        if (displayedMinutes > lastQuestMinuteRef.current && displayedMinutes <= 10) {
+          lastQuestMinuteRef.current = displayedMinutes
           recordDailyQuestAnswer(trackingId, subject, 1)
         }
       }
@@ -146,8 +146,8 @@ function ExternalAppStage({ appConfig }) {
               <span className="ext-live-dot" />
               <span>{badge}</span>
             </span>
-            <span className="ext-timer-pill mono-num" title="Active session time logged for parent dashboard">
-              {formatClock(elapsedSec)}
+            <span className="ext-timer-pill mono-num" title="Active focus session timer">
+              {formatClock(Math.floor(elapsedSec / 3))}
             </span>
             <button
               type="button"

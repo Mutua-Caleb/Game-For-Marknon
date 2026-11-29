@@ -5,13 +5,13 @@ import { useGame } from '../context/GameContext'
 import { useSound } from '../context/SoundContext'
 import { learningApi } from '../utils/api'
 import {
-  ACTIVE_REALMS,
   FEATURE_FLAGS,
   PACE_MODES,
   getMasteryTier,
   getRealmById,
   getRealmBySubject
 } from '../data/curriculum'
+import { useDailySubjects } from '../utils/dailySubjects'
 import TopNavBar from '../components/TopNavBar'
 import { MasteryRing, ObservatoryIcon, RealmCrest } from '../components/RealmIcons'
 import './TopicSelectPage.css'
@@ -37,23 +37,33 @@ function TopicSelectPage() {
     gameSettings,
     setGameSettings
   } = useGame()
+  const dailyMission = useDailySubjects()
+  const todayRealms = dailyMission.realms
+  const allowedRealmIds = useMemo(() => new Set(dailyMission.realmIds || []), [dailyMission.realmIds])
 
-  const activeRealm = useMemo(() => {
+  const requestedRealm = useMemo(() => {
     const fromQuery = getRealmById(searchParams.get('realm'))
     if (fromQuery) return fromQuery
     const fromContext = getRealmBySubject(selectedSubject)
     if (fromContext) return fromContext
-    return ACTIVE_REALMS[0]
-  }, [searchParams, selectedSubject])
+    return todayRealms[0]
+  }, [searchParams, selectedSubject, todayRealms])
 
-  // Directly route English and French into their live Typing.com companion apps
+  const isRequestedAllowed = requestedRealm && allowedRealmIds.has(requestedRealm.id)
+  const activeRealm = isRequestedAllowed ? requestedRealm : todayRealms[0]
+
+  // Block unassigned subjects and directly route English/French into their live companion apps
   useEffect(() => {
+    if (!isRequestedAllowed) {
+      navigate('/', { replace: true })
+      return
+    }
     if (activeRealm.id === 'english') {
       navigate('/reading', { replace: true })
     } else if (activeRealm.id === 'french') {
       navigate('/french', { replace: true })
     }
-  }, [activeRealm.id, navigate])
+  }, [isRequestedAllowed, activeRealm.id, navigate])
 
   const [selectedByRealm, setSelectedByRealm] = useState({})
   const [topicMastery, setTopicMastery] = useState({})
@@ -157,7 +167,7 @@ function TopicSelectPage() {
     navigate('/play')
   }
 
-  if (activeRealm.id === 'english' || activeRealm.id === 'french') {
+  if (!isRequestedAllowed || activeRealm.id === 'english' || activeRealm.id === 'french') {
     return null
   }
 
@@ -166,7 +176,7 @@ function TopicSelectPage() {
       <TopNavBar />
 
       <div className="topic-shell">
-        {/* Realm Switcher Bar */}
+        {/* Realm Switcher Bar (today's 2 randomly assigned subjects only) */}
         <div className="topic-subnav">
           <button
             type="button"
@@ -181,7 +191,7 @@ function TopicSelectPage() {
           </button>
 
           <div className="topic-realm-pills">
-            {ACTIVE_REALMS.map(realm => (
+            {todayRealms.map(realm => (
               <button
                 key={realm.id}
                 type="button"

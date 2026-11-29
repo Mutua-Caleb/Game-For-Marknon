@@ -193,7 +193,7 @@ function StudentsAnalyticsView({ failedQuestions, onResetStats, showNotification
                     )}
                   </div>
 
-                  {/* Today's Quota Progress */}
+                  {/* Today's Quota & 2-Subject Mission Progress */}
                   <div className="adm-quota-block">
                     <div className="adm-quota-labels">
                       <span>Today&apos;s Study Goal</span>
@@ -206,8 +206,27 @@ function StudentsAnalyticsView({ failedQuestions, onResetStats, showNotification
                     </div>
                     {student.todayVerifiedMinutes > 0 && (
                       <span className="adm-quota-sub mono-num">
-                        {student.todayVerifiedMinutes} min server-verified focus today
+                        {student.todayVerifiedMinutes} real min server-verified focus today
                       </span>
+                    )}
+                    {student.todayDailyMission?.subjectProgress?.length > 0 && (
+                      <div className="adm-student-subjects" style={{ marginTop: '8px' }}>
+                        {student.todayDailyMission.subjectProgress.map(sp => {
+                          const realMin = Math.floor((Number(sp.verifiedActiveMs) || 0) / 60000)
+                          return (
+                            <span
+                              key={sp.subject}
+                              className={`adm-tiny-tag tone-${getSubjectTone(sp.subject)}`}
+                              title={`Assigned today: ${realMin}/30 real minutes verified`}
+                            >
+                              {sp.subject}: {realMin}/30m {sp.isComplete ? '✓' : ''}
+                            </span>
+                          )
+                        })}
+                        <span className={`adm-tiny-tag ${student.todayDailyMission.bothSubjectsComplete ? 'tone-good' : 'tone-mid'}`}>
+                          {student.todayDailyMission.bothSubjectsComplete ? 'KSh 40 Unlocked' : 'Locked (0 KSh)'}
+                        </span>
+                      </div>
                     )}
                   </div>
 

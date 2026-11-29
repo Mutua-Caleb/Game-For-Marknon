@@ -85,6 +85,51 @@
   color: var(--ink-primary);
 }
 
+.focus-reward-tracker.is-subject-done {
+  border-color: #86efac;
+  background: rgba(240, 253, 244, 0.97);
+}
+
+.focus-ring-dot.is-done {
+  background: var(--green-500);
+  box-shadow: 0 0 0 4px rgba(18, 161, 107, 0.22);
+}
+
+.focus-reward-heading strong.is-unlocked {
+  background: var(--green-100);
+  color: var(--green-600);
+}
+
+.focus-reward-hint {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-top: 1px;
+}
+
+.focus-reward-hint.is-unlocked {
+  color: var(--green-600);
+}
+
+.focus-next-subject-btn {
+  margin-top: 3px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid #86efac;
+  background: var(--green-500);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.focus-next-subject-btn:hover {
+  background: var(--green-600);
+  transform: translateY(-1px);
+}
+
 .focus-reward-award {
   position: absolute;
   right: 12px;

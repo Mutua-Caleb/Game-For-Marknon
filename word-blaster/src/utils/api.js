@@ -15,6 +15,7 @@ import {
   updateCachedDailyMinutes,
   verifyOfflineLearnerLogin
 } from './offlineStore'
+import { saveDailySubjectsFromServer } from './dailySubjects'
 
 export const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
@@ -668,10 +669,12 @@ export const learnerApi = {
   },
 
   async getDailyStatus(learnerId) {
-    return cachedGet(
+    const data = await cachedGet(
       `${API_BASE}/learners/daily-status/${learnerId}`,
       `learner:daily:${learnerId}`
     )
+    if (data) saveDailySubjectsFromServer(learnerId, data)
+    return data
   },
 
   async recordTime(learnerId, minutes) {
@@ -726,11 +729,17 @@ export const learnerApi = {
         body: JSON.stringify({ learnerId, subject, activeMs })
       })
       const result = await handleResponse(res)
+      saveDailySubjectsFromServer(learnerId, result)
       const cachedEarnings = await getCached(`learner:earnings:${learnerId}`)
       if (cachedEarnings && typeof result.todayEarnings === 'number') {
         await setCached(`learner:earnings:${learnerId}`, {
           ...cachedEarnings,
-          todayEarnings: result.todayEarnings
+          todayEarnings: result.todayEarnings,
+          dailySubjects: result.dailySubjects || cachedEarnings.dailySubjects,
+          dailyRealmIds: result.dailyRealmIds || cachedEarnings.dailyRealmIds,
+          subjectProgress: result.subjectProgress || cachedEarnings.subjectProgress,
+          completedSubjectsCount: result.completedSubjectsCount ?? cachedEarnings.completedSubjectsCount,
+          bothSubjectsComplete: result.bothSubjectsComplete ?? cachedEarnings.bothSubjectsComplete
         })
       }
       return result
@@ -755,7 +764,7 @@ export const learnerApi = {
   },
 
   async getEarnings(learnerId) {
-    return cachedGet(
+    const data = await cachedGet(
       `${API_BASE}/learners/earnings/${learnerId}`,
       `learner:earnings:${learnerId}`,
       async () => ({
@@ -766,6 +775,8 @@ export const learnerApi = {
         offline: true
       })
     )
+    if (data && !data.offline) saveDailySubjectsFromServer(learnerId, data)
+    return data
   },
 
   async getEarningsSummary() {

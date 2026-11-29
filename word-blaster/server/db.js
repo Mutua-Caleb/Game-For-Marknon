@@ -227,6 +227,16 @@ export async function initializeDatabase() {
       UNIQUE(learner_id, focus_date, subject)
     );
 
+    CREATE TABLE IF NOT EXISTS learner_daily_subjects (
+      id SERIAL PRIMARY KEY,
+      learner_id INTEGER NOT NULL REFERENCES learner_accounts(id) ON DELETE CASCADE,
+      assignment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      subject_1 TEXT NOT NULL,
+      subject_2 TEXT NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      UNIQUE(learner_id, assignment_date)
+    );
+
     CREATE TABLE IF NOT EXISTS chemistry_progress (
       id SERIAL PRIMARY KEY,
       learner_id INTEGER NOT NULL REFERENCES learner_accounts(id) ON DELETE CASCADE,
@@ -362,6 +372,7 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_learner_earnings_date ON learner_earnings(earning_date);
     CREATE INDEX IF NOT EXISTS idx_learner_earnings_unpaid ON learner_earnings(learner_id, paid);
     CREATE INDEX IF NOT EXISTS idx_learner_focus_daily_learner ON learner_focus_daily(learner_id, focus_date);
+    CREATE INDEX IF NOT EXISTS idx_learner_daily_subjects_lookup ON learner_daily_subjects(learner_id, assignment_date);
     CREATE INDEX IF NOT EXISTS idx_chemistry_progress_learner ON chemistry_progress(learner_id);
     CREATE INDEX IF NOT EXISTS idx_chemistry_attempts_learner ON chemistry_attempts(learner_id, started_at DESC);
     CREATE INDEX IF NOT EXISTS idx_chemistry_answers_attempt ON chemistry_attempt_answers(attempt_id);

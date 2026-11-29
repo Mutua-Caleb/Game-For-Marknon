@@ -131,8 +131,8 @@ export function useActiveFocusTimer({
   return {
     activeMs: timer.activeMs,
     attempts: timer.attempts,
-    focusText: formatFocusTime((timer.activeMs * 0.5) % goalMs),
-    focusPercent: (((timer.activeMs * 0.5) % goalMs) / goalMs) * 100,
+    focusText: formatFocusTime(Math.floor(timer.activeMs / 3) % goalMs),
+    focusPercent: ((Math.floor(timer.activeMs / 3) % goalMs) / goalMs) * 100,
     focusStatus: status,
     focusGoalText: formatFocusTime(goalMs),
     markActivity,

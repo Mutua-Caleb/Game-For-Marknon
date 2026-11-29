@@ -7,7 +7,7 @@ let activeStudy = {
   activeMs: 0,
   lastTick: Date.now(),
   lastActivity: 0,
-  targetMs: 20 * 60 * 1000,
+  targetMs: 30 * 60 * 1000,
   idleGraceMs: 6000,
   running: false,
   solved: 0,
@@ -249,8 +249,8 @@ function activeStudyRender(){
 
   let now = Date.now();
   let idleFor = activeStudy.lastActivity == 0 ? Infinity : now - activeStudy.lastActivity;
-  let creditedMs = Math.floor(activeStudy.activeMs / 2);
-  let creditedTargetMs = activeStudy.targetMs / 2;
+  let creditedMs = Math.floor(activeStudy.activeMs / 3);
+  let creditedTargetMs = activeStudy.targetMs / 3;
   let completedBlocks = Math.floor(activeStudy.activeMs / activeStudy.targetMs);
   let blockProgressMs = creditedMs % creditedTargetMs;
   let percent = Math.min(100, blockProgressMs / creditedTargetMs * 100);

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSound } from '../context/SoundContext'
+import { useDailySubjects } from '../utils/dailySubjects'
 import { ObservatoryIcon } from './RealmIcons'
 import './TopNavBar.css'
 
@@ -12,7 +13,7 @@ function readLearnerAccount() {
   }
 }
 
-const NAV_TABS = [
+const ALL_NAV_TABS = [
   { id: 'home', label: 'Home', path: '/', match: (p) => p === '/' },
   { id: 'maths', label: 'Maths', path: '/maths-forge', match: (p, s) => p === '/maths-forge' || p === '/math' || (p === '/topics' && s.includes('realm=maths')) },
   { id: 'english', label: 'English', path: '/reading', match: (p) => p === '/reading' },
@@ -26,6 +27,26 @@ function TopNavBar({ compact = false, rightSlot = null }) {
   const { playSound, isMuted, toggleMute, isMusicPlaying, toggleAmbience } = useSound()
   const learnerAccount = useMemo(() => readLearnerAccount(), [])
   const learnerInitial = (learnerAccount?.name || 'S').trim().charAt(0).toUpperCase()
+  const dailyMission = useDailySubjects(learnerAccount)
+
+  const visibleTabs = useMemo(() => {
+    const allowedSet = new Set(dailyMission.realmIds || [])
+    const homeTab = ALL_NAV_TABS[0]
+    const subjectTabs = (dailyMission.realmIds || [])
+      .map(id => ALL_NAV_TABS.find(tab => tab.id === id))
+      .filter(Boolean)
+    return subjectTabs.length > 0
+      ? [homeTab, ...subjectTabs]
+      : ALL_NAV_TABS.filter(tab => tab.id === 'home' || allowedSet.has(tab.id))
+  }, [dailyMission.realmIds])
+
+  const completedRealmIds = useMemo(() => {
+    return new Set(
+      (dailyMission.subjectProgress || [])
+        .filter(item => item.isComplete)
+        .map(item => item.realmId)
+    )
+  }, [dailyMission.subjectProgress])
 
   const handleNav = (path) => {
     playSound('click')
@@ -60,9 +81,10 @@ function TopNavBar({ compact = false, rightSlot = null }) {
           </span>
         </button>
 
-        <nav className="tp-main-nav" aria-label="Primary Subjects">
-          {NAV_TABS.map(tab => {
+        <nav className="tp-main-nav" aria-label="Today's Assigned Subjects">
+          {visibleTabs.map(tab => {
             const active = tab.match(location.pathname, location.search)
+            const done = completedRealmIds.has(tab.id)
             return (
               <button
                 key={tab.id}
@@ -70,7 +92,7 @@ function TopNavBar({ compact = false, rightSlot = null }) {
                 className={`tp-nav-tab ${active ? 'is-active' : ''}`}
                 onClick={() => handleNav(tab.path)}
               >
-                <span>{tab.label}</span>
+                <span>{done ? `${tab.label} ✓` : tab.label}</span>
               </button>
             )
           })}

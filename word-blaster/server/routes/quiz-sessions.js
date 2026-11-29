@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { getPool } from '../db.js'
 import { authenticateToken } from '../middleware/auth.js'
+import { getDailyFocusProgress } from '../utils/dailySubjects.js'
 
 const router = Router()
 
@@ -927,8 +928,14 @@ router.get('/learners-overview', authenticateToken, async (req, res) => {
       ORDER BY sess.last_session_at DESC NULLS LAST, la.name ASC
     `)
 
-    res.json(result.rows.map(r => {
+    const enriched = await Promise.all(result.rows.map(async (r) => {
       const attempted = (Number(r.total_correct) || 0) + (Number(r.total_wrong) || 0)
+      let todayDailyMission = null
+      try {
+        todayDailyMission = await getDailyFocusProgress(pool, r.id)
+      } catch (missionErr) {
+        console.warn('Could not load daily mission for learner', r.id, missionErr.message)
+      }
       return {
         id: r.id,
         name: r.name,
@@ -947,9 +954,12 @@ router.get('/learners-overview', authenticateToken, async (req, res) => {
         totalTabSwitches: Number(r.total_tab_switches) || 0,
         lastSessionAt: r.last_session_at,
         subjects: r.subjects || [],
-        unpaidKsh: Math.round((Number(r.unpaid_ksh) || 0) * 100) / 100
+        unpaidKsh: Math.round((Number(r.unpaid_ksh) || 0) * 100) / 100,
+        todayDailyMission
       }
     }))
+
+    res.json(enriched)
   } catch (err) {
     console.error('Learners overview error:', err)
     res.status(500).json({ error: 'Failed to load learners overview' })

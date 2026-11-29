@@ -14,8 +14,8 @@ import DiagramChallenge from '../components/DiagramChallenge'
 import PassageChallenge from '../components/PassageChallenge'
 import './GamePage.css'
 
-const MIN_QUIZ_TIME = 20 * 60
-const DISPLAY_DIVISOR = 2
+const MIN_QUIZ_TIME = 30 * 60
+const DISPLAY_DIVISOR = 3
 const DEFAULT_QUESTION_SECONDS = 60
 
 function normalizeAnswerText(value) {
@@ -109,7 +109,6 @@ function GamePage() {
   const [quizSessionId, setQuizSessionId] = useState(null)
   const [tabSwitchCount, setTabSwitchCount] = useState(0)
   const [showTabWarning, setShowTabWarning] = useState(false)
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [activeSeconds, setActiveSeconds] = useState(0)
   const [minTimeReached, setMinTimeReached] = useState(false)
 
@@ -221,7 +220,6 @@ function GamePage() {
     if (!gameStarted) return undefined
     const timer = window.setInterval(() => {
       if (gameStartTimeRef.current) {
-        setElapsedSeconds(Math.floor((Date.now() - gameStartTimeRef.current) / 1000))
         if (Date.now() - lastInteractionRef.current < IDLE_THRESHOLD) {
           activeSecondsRef.current += 1
           setActiveSeconds(activeSecondsRef.current)
@@ -676,7 +674,7 @@ function GamePage() {
         <div className="header-right-info">
           <div className="quiz-timer mono-num">
             {Math.floor(Math.floor(activeSeconds / DISPLAY_DIVISOR) / 60)}:{String(Math.floor(activeSeconds / DISPLAY_DIVISOR) % 60).padStart(2, '0')}
-            {!minTimeReached && <span className="min-time-note"> / 30:00</span>}
+            {!minTimeReached && <span className="min-time-note"> / 10:00</span>}
           </div>
           <div className="lives-display">
             {[...Array(3)].map((_, i) => (
@@ -928,9 +926,9 @@ function GamePage() {
               ) : (
                 <>
                   <h2>Keep Going!</h2>
-                  <div className="min-time-message">Minimum focus session: 30 minutes</div>
+                  <div className="min-time-message">Minimum focus session: 10 minutes</div>
                   <div className="time-remaining">
-                    {Math.floor(Math.floor(Math.max(0, MIN_QUIZ_TIME - elapsedSeconds) / DISPLAY_DIVISOR) / 60)}:{String(Math.floor(Math.max(0, MIN_QUIZ_TIME - elapsedSeconds) / DISPLAY_DIVISOR) % 60).padStart(2, '0')} remaining
+                    {Math.floor(Math.floor(Math.max(0, MIN_QUIZ_TIME - activeSeconds) / DISPLAY_DIVISOR) / 60)}:{String(Math.floor(Math.max(0, MIN_QUIZ_TIME - activeSeconds) / DISPLAY_DIVISOR) % 60).padStart(2, '0')} remaining
                   </div>
                   <div className="loading-text">Lives restored — next question loading…</div>
                 </>

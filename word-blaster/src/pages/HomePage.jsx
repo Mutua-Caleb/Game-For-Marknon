@@ -5,17 +5,19 @@ import { useSound } from '../context/SoundContext'
 import { useGame } from '../context/GameContext'
 import { learnerApi, learningApi } from '../utils/api'
 import {
-  ACTIVE_REALMS,
   FEATURE_FLAGS,
-  getScholarRank,
-  readDailyQuestProgress
+  getScholarRank
 } from '../data/curriculum'
+import {
+  DAILY_PAIR_REWARD_KSH,
+  FOCUS_DISPLAY_MS,
+  formatFocusClock,
+  useDailySubjects
+} from '../utils/dailySubjects'
 import { CE_MATHS_QUESTIONS, readMathsChapterProgress } from '../data/ceMathsCurriculum'
 import TopNavBar from '../components/TopNavBar'
 import { MasteryRing, ObservatoryIcon, RealmCrest } from '../components/RealmIcons'
 import './HomePage.css'
-
-const DAILY_QUEST_TARGET = 10
 
 function readLearnerAccount() {
   try {
@@ -37,11 +39,12 @@ function HomePage() {
 
   const learnerAccount = useMemo(() => readLearnerAccount(), [])
   const trackingId = getLearnerTrackingId(learnerAccount)
+  const dailyMission = useDailySubjects(learnerAccount)
+  const todayRealms = dailyMission.realms
 
   const [dailyStatus, setDailyStatus] = useState(null)
   const [earnings, setEarnings] = useState(null)
   const [masteryTopics, setMasteryTopics] = useState([])
-  const [dailyQuests, setDailyQuests] = useState(() => readDailyQuestProgress(trackingId))
   const [mathsProgress, setMathsProgress] = useState(() => readMathsChapterProgress())
 
   useEffect(() => {
@@ -57,7 +60,6 @@ function HomePage() {
       learningApi.getMastery(trackingId)
         .then(data => setMasteryTopics(Array.isArray(data?.topics) ? data.topics : []))
         .catch(console.error)
-      setDailyQuests(readDailyQuestProgress(trackingId))
       setMathsProgress(readMathsChapterProgress())
     }
 
@@ -85,26 +87,39 @@ function HomePage() {
     }
   }, [mathsProgress])
 
-  // Aggregate metrics per active realm
+  // Aggregate focus & mastery metrics for today's 2 randomly assigned subjects
   const realmMetrics = useMemo(() => {
+    const progressById = new Map(
+      (dailyMission.subjectProgress || []).map(item => [item.realmId, item])
+    )
     const metrics = {}
-    for (const realm of ACTIVE_REALMS) {
-      const todayCount = Number(dailyQuests[realm.id]) || 0
+    for (const realm of todayRealms) {
+      const focus = progressById.get(realm.id) || {
+        creditedMs: 0,
+        completedBlocks: 0,
+        isComplete: false,
+        progressPercent: 0
+      }
+      const shownFocusMs = focus.isComplete
+        ? FOCUS_DISPLAY_MS
+        : Math.min(FOCUS_DISPLAY_MS - 1000, Number(focus.creditedMs) || 0)
+
       if (realm.id === 'maths') {
         metrics[realm.id] = {
           mastery: mathsMasterySummary.percent,
           questionCount: mathsMasterySummary.total,
           masteredCount: mathsMasterySummary.mastered,
-          todayCount,
-          questDone: todayCount >= DAILY_QUEST_TARGET
+          shownFocusMs,
+          focusPercent: focus.progressPercent,
+          questDone: focus.isComplete
         }
       } else if (realm.externalUrl) {
-        const todayPct = Math.min(100, Math.round((todayCount / DAILY_QUEST_TARGET) * 100))
         metrics[realm.id] = {
-          mastery: todayPct,
+          mastery: focus.progressPercent,
           questionCount: 0,
-          todayCount,
-          questDone: todayCount >= DAILY_QUEST_TARGET
+          shownFocusMs,
+          focusPercent: focus.progressPercent,
+          questDone: focus.isComplete
         }
       } else {
         const realmMasteries = masteryTopics.filter(t => t.subject === realm.subject)
@@ -115,13 +130,14 @@ function HomePage() {
         metrics[realm.id] = {
           mastery: avgMastery,
           questionCount: qCount,
-          todayCount,
-          questDone: todayCount >= DAILY_QUEST_TARGET
+          shownFocusMs,
+          focusPercent: focus.progressPercent,
+          questDone: focus.isComplete
         }
       }
     }
     return metrics
-  }, [masteryTopics, questions, dailyQuests, mathsMasterySummary])
+  }, [todayRealms, dailyMission.subjectProgress, masteryTopics, questions, mathsMasterySummary])
 
   const overallMastery = useMemo(() => {
     const values = Object.values(realmMetrics).map(m => m.mastery)
@@ -130,19 +146,43 @@ function HomePage() {
   }, [realmMetrics])
 
   const scholarRank = getScholarRank(overallMastery, dailyStatus?.sessionsCount || 0)
-  const failedQuestions = useMemo(() => getActiveFailedQuestions(12), [getActiveFailedQuestions])
+
+  // Only surface Mistake Forge questions that belong to today's 2 assigned subjects
+  const todaySubjectSet = useMemo(
+    () => new Set(todayRealms.map(r => r.subject)),
+    [todayRealms]
+  )
+  const failedQuestions = useMemo(
+    () => getActiveFailedQuestions(24).filter(q => todaySubjectSet.has(q.subject)).slice(0, 12),
+    [getActiveFailedQuestions, todaySubjectSet]
+  )
 
   const nextRecommendedRealm = useMemo(() => {
-    return ACTIVE_REALMS.find(r => !realmMetrics[r.id]?.questDone) || ACTIVE_REALMS[0]
-  }, [realmMetrics])
+    return todayRealms.find(r => !realmMetrics[r.id]?.questDone) || todayRealms[0]
+  }, [todayRealms, realmMetrics])
 
-  const completedQuestsCount = ACTIVE_REALMS.filter(r => realmMetrics[r.id]?.questDone).length
+  const secondaryRealm = useMemo(() => {
+    return todayRealms.find(r => r.id !== nextRecommendedRealm?.id) || null
+  }, [todayRealms, nextRecommendedRealm])
 
-  const progressPercent = dailyStatus && dailyStatus.minutesRequired > 0
-    ? Math.min(100, Math.round((dailyStatus.minutesCompleted / dailyStatus.minutesRequired) * 100))
-    : 0
+  const completedQuestsCount = dailyMission.completedSubjectsCount
+  const bothSubjectsComplete = dailyMission.bothSubjectsComplete
+  const totalDisplayedFocusMs = useMemo(() => {
+    return todayRealms.reduce((sum, realm) => {
+      const stat = realmMetrics[realm.id]
+      return sum + (stat ? Math.min(FOCUS_DISPLAY_MS, stat.shownFocusMs) : 0)
+    }, 0)
+  }, [todayRealms, realmMetrics])
+
+  const totalMissionDisplayMs = FOCUS_DISPLAY_MS * todayRealms.length
+  const progressPercent = bothSubjectsComplete
+    ? 100
+    : totalMissionDisplayMs > 0
+      ? Math.min(99, Math.round((totalDisplayedFocusMs / totalMissionDisplayMs) * 100))
+      : 0
 
   const handleEnterRealm = (realm) => {
+    if (!realm) return
     playSound('click')
     if (realm.id === 'english') {
       navigate('/reading')
@@ -161,10 +201,13 @@ function HomePage() {
 
   const handleLaunchMistakeForge = () => {
     playSound('gameStart')
-    setSelectedSubject('Mistake Forge')
+    const primaryMistakeSubject = failedQuestions[0]?.subject || nextRecommendedRealm?.subject || 'Maths'
+    setSelectedSubject(primaryMistakeSubject)
     setSelectedTopics([])
     navigate('/play?mode=mistakes')
   }
+
+  const assignedPairLabel = todayRealms.map(r => r.shortTitle).join(' & ')
 
   return (
     <div className="home-page">
@@ -182,15 +225,15 @@ function HomePage() {
             <div className="home-hero-top">
               <div>
                 <span className="home-eyebrow">
-                  {scholarRank.title} &middot; Daily Study Mission
+                  {scholarRank.title} &middot; Today&apos;s 2 Random Subjects
                 </span>
                 <h1 className="home-hero-title">
-                  {dailyStatus?.quotaMet
-                    ? `Great work, ${learnerAccount?.name || 'Scholar'} — daily goal complete!`
+                  {bothSubjectsComplete
+                    ? `Great work, ${learnerAccount?.name || 'Scholar'} — both subjects complete!`
                     : `Welcome back, ${learnerAccount?.name || 'Scholar'}`}
                 </h1>
                 <p className="home-hero-sub">
-                  Work through real Galore Park CE 13+ Maths chapters, practise English in LexiType Quest, build French fluency in Clavier Français, and sharpen CAT4 reasoning.
+                  Today&apos;s assigned subjects are <strong>{assignedPairLabel}</strong>. Finish a full <strong>10-minute focus session</strong> in <strong>both</strong> subjects to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>.
                 </p>
               </div>
 
@@ -198,35 +241,33 @@ function HomePage() {
                 percent={progressPercent}
                 size={76}
                 strokeWidth={6}
-                color={dailyStatus?.quotaMet ? '#12a16b' : '#1c88f5'}
+                color={bothSubjectsComplete ? '#12a16b' : '#1c88f5'}
                 trackColor="#dce7f3"
               >
                 <div className="home-quota-ring">
                   <strong className="mono-num">{progressPercent}%</strong>
-                  <span>quota</span>
+                  <span>mission</span>
                 </div>
               </MasteryRing>
             </div>
 
-            {/* Daily Quota Bar */}
+            {/* Daily Focus Progress Bar (Displayed 10:00 per subject = 20:00 total) */}
             <div className="home-quota-bar-wrap">
               <div className="home-quota-meta">
                 <span className="mono-num">
-                  {dailyStatus
-                    ? `${Math.round(dailyStatus.minutesCompleted)} / ${dailyStatus.minutesRequired} min completed today`
-                    : 'Active focus tracking ready'}
+                  {formatFocusClock(totalDisplayedFocusMs)} / {formatFocusClock(totalMissionDisplayMs)} focus completed today
                 </span>
-                <span>{completedQuestsCount} of {ACTIVE_REALMS.length} subjects trained today</span>
+                <span>{completedQuestsCount} of {todayRealms.length} subjects finished</span>
               </div>
               <div className="tp-progress-track">
                 <div className="tp-progress-fill" style={{ width: `${progressPercent}%` }} />
               </div>
             </div>
 
-            {/* Mission Checklist */}
+            {/* Today's 2-Subject Mission Checklist */}
             <div className="home-quest-list">
-              {ACTIVE_REALMS.map(realm => {
-                const stat = realmMetrics[realm.id] || { todayCount: 0, questDone: false }
+              {todayRealms.map(realm => {
+                const stat = realmMetrics[realm.id] || { shownFocusMs: 0, questDone: false }
                 return (
                   <button
                     key={realm.id}
@@ -240,11 +281,13 @@ function HomePage() {
                         : <span className="home-quest-dot" style={{ background: realm.accent }} />}
                     </span>
                     <span className="home-quest-name">{realm.shortTitle}</span>
-                    <span className="home-quest-desc">{realm.dailyGoalLabel}</span>
+                    <span className="home-quest-desc">
+                      {stat.questDone ? '10:00 focus session complete!' : realm.dailyGoalLabel}
+                    </span>
                     <span className="home-quest-count mono-num">
-                      {realm.externalUrl
-                        ? `${Math.min(stat.todayCount, DAILY_QUEST_TARGET)}/${DAILY_QUEST_TARGET}m`
-                        : `${Math.min(stat.todayCount, DAILY_QUEST_TARGET)}/${DAILY_QUEST_TARGET}`}
+                      {stat.questDone
+                        ? '10:00 / 10:00 ✓'
+                        : `${formatFocusClock(stat.shownFocusMs)} / 10:00`}
                     </span>
                   </button>
                 )
@@ -252,24 +295,29 @@ function HomePage() {
             </div>
 
             <div className="home-hero-actions">
-              <button
-                type="button"
-                className="tp-btn-primary"
-                onClick={() => handleEnterRealm(nextRecommendedRealm)}
-              >
-                <span>Continue {nextRecommendedRealm.shortTitle}</span>
-                <ObservatoryIcon name="arrow-right" size={17} />
-              </button>
-              <button
-                type="button"
-                className="tp-btn-secondary"
-                onClick={() => {
-                  playSound('click')
-                  navigate('/topics?realm=maths')
-                }}
-              >
-                <span>Timed Maths Drill</span>
-              </button>
+              {nextRecommendedRealm && (
+                <button
+                  type="button"
+                  className="tp-btn-primary"
+                  onClick={() => handleEnterRealm(nextRecommendedRealm)}
+                >
+                  <span>
+                    {realmMetrics[nextRecommendedRealm.id]?.questDone
+                      ? `Review ${nextRecommendedRealm.shortTitle}`
+                      : `Start ${nextRecommendedRealm.shortTitle}`}
+                  </span>
+                  <ObservatoryIcon name="arrow-right" size={17} />
+                </button>
+              )}
+              {secondaryRealm && (
+                <button
+                  type="button"
+                  className="tp-btn-secondary"
+                  onClick={() => handleEnterRealm(secondaryRealm)}
+                >
+                  <span>Open {secondaryRealm.shortTitle}</span>
+                </button>
+              )}
             </div>
           </Motion.div>
 
@@ -282,7 +330,7 @@ function HomePage() {
           >
             <div className="vault-head">
               <span className="tp-pill is-amber">Focus Reward Vault</span>
-              <span className="vault-rate">KSh 20 / 10-min block</span>
+              <span className="vault-rate">KSh {DAILY_PAIR_REWARD_KSH} · Both subjects</span>
             </div>
 
             <div className="vault-balance-box">
@@ -298,38 +346,53 @@ function HomePage() {
                 <strong className="mono-num">
                   KSh {earnings ? earnings.todayEarnings.toFixed(0) : '0'}
                 </strong>
-                <small>{earnings?.todayFocusBlocks || 0} blocks</small>
+                <small>
+                  {bothSubjectsComplete
+                    ? '2/2 subjects unlocked'
+                    : `${completedQuestsCount}/2 done · locked`}
+                </small>
               </div>
               <div className="vault-mini-stat">
                 <span className="vault-mini-lbl">This Week</span>
                 <strong className="mono-num">
                   KSh {earnings ? earnings.weekEarnings.toFixed(0) : '0'}
                 </strong>
-                <small>Verified time</small>
+                <small>Verified sessions</small>
               </div>
             </div>
 
-            <div className="vault-maths-progress">
-              <div className="vault-progress-row">
-                <span>CE 13+ Maths Mastered</span>
-                <strong className="mono-num">
-                  {mathsMasterySummary.mastered} / {mathsMasterySummary.total}
-                </strong>
-              </div>
-              <div className="tp-progress-track">
-                <div
-                  className="tp-progress-fill"
-                  style={{ width: `${mathsMasterySummary.percent}%` }}
-                />
-              </div>
-              <p className="vault-progress-note">
-                Real mastery requires answering unique Galore Park exam questions accurately.
-              </p>
+            <div className={`vault-rule-box ${bothSubjectsComplete ? 'is-unlocked' : ''}`}>
+              {bothSubjectsComplete ? (
+                <span>
+                  Both subjects finished! Today&apos;s <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong> reward is unlocked.
+                </span>
+              ) : (
+                <span>
+                  Complete a full <strong>10:00</strong> focus session in <strong>both</strong> subjects to earn <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>. Stopping early or finishing only 1 subject earns <strong>KSh 0</strong>.
+                </span>
+              )}
             </div>
+
+            {todaySubjectSet.has('Maths') && (
+              <div className="vault-maths-progress">
+                <div className="vault-progress-row">
+                  <span>CE 13+ Maths Mastered</span>
+                  <strong className="mono-num">
+                    {mathsMasterySummary.mastered} / {mathsMasterySummary.total}
+                  </strong>
+                </div>
+                <div className="tp-progress-track">
+                  <div
+                    className="tp-progress-fill"
+                    style={{ width: `${mathsMasterySummary.percent}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </Motion.aside>
         </section>
 
-        {/* Mistake Forge Rematch Banner */}
+        {/* Mistake Forge Rematch Banner (scoped to today's 2 subjects) */}
         {failedQuestions.length > 0 && (
           <section className="home-mistake-banner tp-card">
             <div className="mistake-banner-left">
@@ -339,7 +402,7 @@ function HomePage() {
                   Mistake Forge &middot; {failedQuestions.length}{' '}
                   {failedQuestions.length === 1 ? 'question' : 'questions'} to fix
                 </h2>
-                <p>Re-attempt missed questions until you get them right consistently.</p>
+                <p>Re-attempt missed questions from today&apos;s subjects until you get them right.</p>
               </div>
             </div>
             <button
@@ -353,22 +416,30 @@ function HomePage() {
           </section>
         )}
 
-        {/* 4 Active Subject Cards (Typing.com Curriculum Grid) */}
+        {/* Today's 2 Randomly Assigned Subject Cards */}
         <section className="home-subjects-section">
           <div className="home-section-head">
             <div>
-              <h2>Choose Your Subject</h2>
-              <p>Maths runs full CE 13+ chapters; English &amp; French launch directly into your live typing apps.</p>
+              <h2>Today&apos;s 2 Assigned Subjects</h2>
+              <p>
+                Two random subjects are picked every day. Complete the full 10-minute focus session in both to earn KSh {DAILY_PAIR_REWARD_KSH}.
+              </p>
             </div>
           </div>
 
           <div className="home-subjects-grid">
-            {ACTIVE_REALMS.map((realm) => {
-              const stat = realmMetrics[realm.id] || { mastery: 0, questionCount: 0, masteredCount: 0 }
+            {todayRealms.map((realm) => {
+              const stat = realmMetrics[realm.id] || {
+                mastery: 0,
+                questionCount: 0,
+                masteredCount: 0,
+                shownFocusMs: 0,
+                questDone: false
+              }
               return (
                 <article
                   key={realm.id}
-                  className="subject-card tp-card"
+                  className={`subject-card tp-card ${stat.questDone ? 'is-complete' : ''}`}
                   style={{ '--card-accent': realm.accent, '--card-soft': realm.accentSoft }}
                   onClick={() => handleEnterRealm(realm)}
                   role="button"
@@ -384,8 +455,10 @@ function HomePage() {
                     <div className="subject-icon-box">
                       <RealmCrest realmId={realm.id} size={26} />
                     </div>
-                    <span className="subject-badge">
-                      {realm.externalUrl ? 'Direct Live App' : `${stat.mastery}% Mastered`}
+                    <span className={`subject-badge mono-num ${stat.questDone ? 'is-complete' : ''}`}>
+                      {stat.questDone
+                        ? '✓ 10:00 Focus Done'
+                        : `${formatFocusClock(stat.shownFocusMs)} / 10:00 Focus`}
                     </span>
                   </div>
 
@@ -461,7 +534,7 @@ function HomePage() {
                     </div>
 
                     <span className="subject-enter-cta">
-                      {realm.externalUrl ? 'Launch App' : 'Open'}
+                      {stat.questDone ? 'Completed' : realm.externalUrl ? 'Launch App' : 'Open'}
                       <ObservatoryIcon name="arrow-right" size={15} />
                     </span>
                   </div>

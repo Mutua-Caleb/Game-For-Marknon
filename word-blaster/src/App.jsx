@@ -19,6 +19,7 @@ import MathsForgePage from './pages/MathsForgePage'
 import FocusRewardTracker from './components/FocusRewardTracker'
 import OfflineSyncBanner from './components/OfflineSyncBanner'
 import { FEATURE_FLAGS } from './data/curriculum'
+import { useDailySubjects } from './utils/dailySubjects'
 import './App.css'
 
 // Check if learner is logged in
@@ -26,6 +27,15 @@ function RequireLearner({ children }) {
   const learnerAccount = localStorage.getItem('learnerAccount')
   if (!learnerAccount) {
     return <Navigate to="/login" replace />
+  }
+  return children
+}
+
+// Enforce today's 2 randomly assigned subjects so learners cannot bypass to unassigned subjects
+function RequireTodaySubject({ realmId, children }) {
+  const dailyMission = useDailySubjects()
+  if (!dailyMission.realmIds.includes(realmId)) {
+    return <Navigate to="/" replace />
   }
   return children
 }
@@ -46,10 +56,46 @@ function App() {
         <Route path="/login" element={<LearnerLoginPage />} />
         <Route path="/" element={<RequireLearner><HomePage /></RequireLearner>} />
         <Route path="/topics" element={<RequireLearner><TopicSelectPage /></RequireLearner>} />
-        <Route path="/reading" element={<RequireLearner><ReadingStudioPage /></RequireLearner>} />
-        <Route path="/cat4" element={<RequireLearner><Cat4LabPage /></RequireLearner>} />
-        <Route path="/french" element={<RequireLearner><FrenchAtelierPage /></RequireLearner>} />
-        <Route path="/maths-forge" element={<RequireLearner><MathsForgePage /></RequireLearner>} />
+        <Route
+          path="/reading"
+          element={
+            <RequireLearner>
+              <RequireTodaySubject realmId="english">
+                <ReadingStudioPage />
+              </RequireTodaySubject>
+            </RequireLearner>
+          }
+        />
+        <Route
+          path="/cat4"
+          element={
+            <RequireLearner>
+              <RequireTodaySubject realmId="cat4">
+                <Cat4LabPage />
+              </RequireTodaySubject>
+            </RequireLearner>
+          }
+        />
+        <Route
+          path="/french"
+          element={
+            <RequireLearner>
+              <RequireTodaySubject realmId="french">
+                <FrenchAtelierPage />
+              </RequireTodaySubject>
+            </RequireLearner>
+          }
+        />
+        <Route
+          path="/maths-forge"
+          element={
+            <RequireLearner>
+              <RequireTodaySubject realmId="maths">
+                <MathsForgePage />
+              </RequireTodaySubject>
+            </RequireLearner>
+          }
+        />
         <Route path="/play" element={<RequireLearner><GamePage /></RequireLearner>} />
         <Route
           path="/play/sequence"
@@ -96,7 +142,9 @@ function App() {
           element={
             <RequireLearner>
               <FeatureGate enabled={FEATURE_FLAGS.showSoroMathWarmup}>
-                <SpeedMathPage />
+                <RequireTodaySubject realmId="maths">
+                  <SpeedMathPage />
+                </RequireTodaySubject>
               </FeatureGate>
             </RequireLearner>
           }

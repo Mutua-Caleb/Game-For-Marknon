@@ -65,7 +65,7 @@ export const ACTIVE_REALMS = [
       'Geometry & Angles',
       'Stats, Prob & Puzzles'
     ],
-    dailyGoalLabel: 'Complete 15+ Galore Park CE 13+ exam questions'
+    dailyGoalLabel: 'Complete 10-min focus session in CE 13+ Maths'
   },
   {
     id: 'english',
@@ -86,7 +86,7 @@ export const ACTIVE_REALMS = [
       'Power Words',
       'Touch Typing'
     ],
-    dailyGoalLabel: '10+ min focused practice in LexiType Quest'
+    dailyGoalLabel: 'Complete 10-min focus session in LexiType Quest'
   },
   {
     id: 'french',
@@ -107,7 +107,7 @@ export const ACTIVE_REALMS = [
       'Paragraph Typing',
       'Phrasebook & Grammar'
     ],
-    dailyGoalLabel: '10+ min focused practice in Clavier Français'
+    dailyGoalLabel: 'Complete 10-min focus session in Clavier Français'
   },
   {
     id: 'cat4',
@@ -127,7 +127,7 @@ export const ACTIVE_REALMS = [
       'Non-Verbal Reasoning',
       'Spatial Ability'
     ],
-    dailyGoalLabel: '10 CAT4 reasoning puzzles'
+    dailyGoalLabel: 'Complete 10-min focus session in CAT4 Reasoning'
   }
 ]
 

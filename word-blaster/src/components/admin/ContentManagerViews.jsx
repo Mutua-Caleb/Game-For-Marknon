@@ -557,8 +557,8 @@ export function EarningsView({ showNotification }) {
         </div>
         <div className="adm-kpi-card">
           <span className="adm-kpi-label">Reward Rate</span>
-          <strong className="adm-kpi-value mono-num">KSh 20.00</strong>
-          <span className="adm-kpi-sub">Per 20-min verified block</span>
+          <strong className="adm-kpi-value mono-num">KSh 20 / 30m</strong>
+          <span className="adm-kpi-sub">Shown as 10m · Both daily subjects required (KSh 40)</span>
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import { useSound } from '../context/SoundContext'
 import { useGame } from '../context/GameContext'
 import { learnerApi, learningApi } from '../utils/api'
 import {
+  ACTIVE_REALMS,
   FEATURE_FLAGS,
   getScholarRank
 } from '../data/curriculum'
@@ -14,7 +15,9 @@ import {
   formatFocusClock,
   useDailySubjects
 } from '../utils/dailySubjects'
+import { disableAdminPreviewMode, useAdminPreviewMode } from '../utils/adminPreview'
 import { CE_MATHS_QUESTIONS, readMathsChapterProgress } from '../data/ceMathsCurriculum'
+import { computeEnglishMasterySummary, readEnglishProgress } from '../data/englishPassages'
 import TopNavBar from '../components/TopNavBar'
 import { MasteryRing, ObservatoryIcon, RealmCrest } from '../components/RealmIcons'
 import './HomePage.css'
@@ -37,15 +40,19 @@ function HomePage() {
   const { playSound } = useSound()
   const { questions, getActiveFailedQuestions, setSelectedSubject, setSelectedTopics } = useGame()
 
+  const isAdminStaging = useAdminPreviewMode()
   const learnerAccount = useMemo(() => readLearnerAccount(), [])
   const trackingId = getLearnerTrackingId(learnerAccount)
   const dailyMission = useDailySubjects(learnerAccount)
   const todayRealms = dailyMission.realms
+  const todayRealmIdSet = useMemo(() => new Set(todayRealms.map(r => r.id)), [todayRealms])
+  const visibleRealms = isAdminStaging ? ACTIVE_REALMS : todayRealms
 
   const [dailyStatus, setDailyStatus] = useState(null)
   const [earnings, setEarnings] = useState(null)
   const [masteryTopics, setMasteryTopics] = useState([])
   const [mathsProgress, setMathsProgress] = useState(() => readMathsChapterProgress())
+  const [englishProgress, setEnglishProgress] = useState(() => readEnglishProgress())
 
   useEffect(() => {
     if (!learnerAccount?.id) return undefined
@@ -61,6 +68,7 @@ function HomePage() {
         .then(data => setMasteryTopics(Array.isArray(data?.topics) ? data.topics : []))
         .catch(console.error)
       setMathsProgress(readMathsChapterProgress())
+      setEnglishProgress(readEnglishProgress())
     }
 
     refreshLearnerData()
@@ -87,13 +95,18 @@ function HomePage() {
     }
   }, [mathsProgress])
 
-  // Aggregate focus & mastery metrics for today's 2 randomly assigned subjects
+  const englishMasterySummary = useMemo(
+    () => computeEnglishMasterySummary(englishProgress),
+    [englishProgress]
+  )
+
+  // Aggregate focus & mastery metrics for visible subjects (2 for learners, all 4 in Admin Staging)
   const realmMetrics = useMemo(() => {
     const progressById = new Map(
       (dailyMission.subjectProgress || []).map(item => [item.realmId, item])
     )
     const metrics = {}
-    for (const realm of todayRealms) {
+    for (const realm of visibleRealms) {
       const focus = progressById.get(realm.id) || {
         creditedMs: 0,
         completedBlocks: 0,
@@ -109,6 +122,17 @@ function HomePage() {
           mastery: mathsMasterySummary.percent,
           questionCount: mathsMasterySummary.total,
           masteredCount: mathsMasterySummary.mastered,
+          shownFocusMs,
+          focusPercent: focus.progressPercent,
+          questDone: focus.isComplete
+        }
+      } else if (realm.id === 'english') {
+        metrics[realm.id] = {
+          mastery: englishMasterySummary.percent,
+          questionCount: englishMasterySummary.totalVocab,
+          masteredCount: englishMasterySummary.vocabMcqMastered,
+          passagesRead: englishMasterySummary.passagesRead,
+          totalPassages: englishMasterySummary.totalPassages,
           shownFocusMs,
           focusPercent: focus.progressPercent,
           questDone: focus.isComplete
@@ -137,7 +161,7 @@ function HomePage() {
       }
     }
     return metrics
-  }, [todayRealms, dailyMission.subjectProgress, masteryTopics, questions, mathsMasterySummary])
+  }, [visibleRealms, dailyMission.subjectProgress, masteryTopics, questions, mathsMasterySummary, englishMasterySummary])
 
   const overallMastery = useMemo(() => {
     const values = Object.values(realmMetrics).map(m => m.mastery)
@@ -416,19 +440,55 @@ function HomePage() {
           </section>
         )}
 
-        {/* Today's 2 Randomly Assigned Subject Cards */}
+        {/* Admin Staging Banner (only visible when launched from Admin Dashboard) */}
+        {isAdminStaging && (
+          <section className="home-admin-staging-banner tp-card">
+            <div className="staging-banner-copy">
+              <span className="tp-pill is-amber">Admin Staging &amp; Test Mode</span>
+              <div>
+                <h2>All 4 Subjects Unlocked for Testing</h2>
+                <p>
+                  You can freely play and test <strong>Maths, English, French, and CAT4</strong> anytime without affecting learner focus rewards or daily logs. Learners today are assigned <strong>{assignedPairLabel}</strong>.
+                </p>
+              </div>
+            </div>
+            <div className="staging-banner-actions">
+              <button
+                type="button"
+                className="tp-btn-primary"
+                onClick={() => navigate('/admin-dashboard')}
+              >
+                &larr; Admin Dashboard
+              </button>
+              <button
+                type="button"
+                className="tp-btn-secondary"
+                onClick={() => {
+                  disableAdminPreviewMode()
+                  navigate('/admin-dashboard')
+                }}
+              >
+                Exit Staging
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Subject Cards (Today's 2 for Learners, All 4 in Admin Staging) */}
         <section className="home-subjects-section">
           <div className="home-section-head">
             <div>
-              <h2>Today&apos;s 2 Assigned Subjects</h2>
+              <h2>{isAdminStaging ? 'All 4 Subjects (Admin Staging Sandbox)' : "Today's 2 Assigned Subjects"}</h2>
               <p>
-                Two random subjects are picked every day. Complete the full 10-minute focus session in both to earn KSh {DAILY_PAIR_REWARD_KSH}.
+                {isAdminStaging
+                  ? `Jump into any subject below to test changes. Today's random learner pair is ${assignedPairLabel}.`
+                  : `Two random subjects are picked every day. Complete the full 10-minute focus session in both to earn KSh ${DAILY_PAIR_REWARD_KSH}.`}
               </p>
             </div>
           </div>
 
           <div className="home-subjects-grid">
-            {todayRealms.map((realm) => {
+            {visibleRealms.map((realm) => {
               const stat = realmMetrics[realm.id] || {
                 mastery: 0,
                 questionCount: 0,
@@ -436,6 +496,7 @@ function HomePage() {
                 shownFocusMs: 0,
                 questDone: false
               }
+              const isAssignedToday = todayRealmIdSet.has(realm.id)
               return (
                 <article
                   key={realm.id}
@@ -456,9 +517,11 @@ function HomePage() {
                       <RealmCrest realmId={realm.id} size={26} />
                     </div>
                     <span className={`subject-badge mono-num ${stat.questDone ? 'is-complete' : ''}`}>
-                      {stat.questDone
-                        ? '✓ 10:00 Focus Done'
-                        : `${formatFocusClock(stat.shownFocusMs)} / 10:00 Focus`}
+                      {isAdminStaging
+                        ? (isAssignedToday ? "Today's Pair · Test" : 'Admin Unlocked')
+                        : stat.questDone
+                          ? '✓ 10:00 Focus Done'
+                          : `${formatFocusClock(stat.shownFocusMs)} / 10:00 Focus`}
                     </span>
                   </div>
 
@@ -523,6 +586,12 @@ function HomePage() {
                       {realm.id === 'maths' && (
                         <span className="subject-count mono-num">
                           {stat.masteredCount}/{stat.questionCount} solved
+                        </span>
+                      )}
+
+                      {realm.id === 'english' && (
+                        <span className="subject-count mono-num">
+                          {stat.passagesRead || 0}/{stat.totalPassages || 5} read &middot; {stat.masteredCount || 0}/{stat.questionCount || 50} words
                         </span>
                       )}
 

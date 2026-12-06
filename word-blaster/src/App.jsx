@@ -20,21 +20,24 @@ import FocusRewardTracker from './components/FocusRewardTracker'
 import OfflineSyncBanner from './components/OfflineSyncBanner'
 import { FEATURE_FLAGS } from './data/curriculum'
 import { useDailySubjects } from './utils/dailySubjects'
+import { useAdminPreviewMode } from './utils/adminPreview'
 import './App.css'
 
-// Check if learner is logged in
+// Check if learner is logged in (or admin is in Staging/Test mode)
 function RequireLearner({ children }) {
+  const isAdminStaging = useAdminPreviewMode()
   const learnerAccount = localStorage.getItem('learnerAccount')
-  if (!learnerAccount) {
+  if (!learnerAccount && !isAdminStaging) {
     return <Navigate to="/login" replace />
   }
   return children
 }
 
-// Enforce today's 2 randomly assigned subjects so learners cannot bypass to unassigned subjects
+// Enforce today's 2 randomly assigned subjects for learners; Admin Staging unlocks all 4 subjects
 function RequireTodaySubject({ realmId, children }) {
+  const isAdminStaging = useAdminPreviewMode()
   const dailyMission = useDailySubjects()
-  if (!dailyMission.realmIds.includes(realmId)) {
+  if (!isAdminStaging && !dailyMission.realmIds.includes(realmId)) {
     return <Navigate to="/" replace />
   }
   return children

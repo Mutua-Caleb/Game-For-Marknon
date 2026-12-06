@@ -4,6 +4,7 @@ import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { useSound } from '../context/SoundContext'
 import { quizSessionApi, learnerApi } from '../utils/api'
 import { recordDailyQuestAnswer } from '../data/curriculum'
+import { isAdminPreviewMode } from '../utils/adminPreview'
 import {
   CE_MATHS_QUESTIONS,
   MATHS_CHAPTERS,
@@ -210,20 +211,22 @@ function MathsForgePage() {
     completedRef.current = false
     sessionIdRef.current = null
 
-    sessionPromiseRef.current = quizSessionApi.start({
-      learnerId: learner?.id || null,
-      playerName: learner?.name || 'Anonymous',
-      subject: 'Maths',
-      topics: [chapter?.shortTitle || chapterId],
-      gameMode: 'maths-forge',
-      minTimeRequired: 10 * 60
-    }).then(res => {
-      sessionIdRef.current = res?.sessionId || null
-      return sessionIdRef.current
-    }).catch(err => {
-      console.error('Failed to start Maths Forge session:', err)
-      return null
-    })
+    if (!isAdminPreviewMode()) {
+      sessionPromiseRef.current = quizSessionApi.start({
+        learnerId: learner?.id || null,
+        playerName: learner?.name || 'Anonymous',
+        subject: 'Maths',
+        topics: [chapter?.shortTitle || chapterId],
+        gameMode: 'maths-forge',
+        minTimeRequired: 10 * 60
+      }).then(res => {
+        sessionIdRef.current = res?.sessionId || null
+        return sessionIdRef.current
+      }).catch(err => {
+        console.error('Failed to start Maths Forge session:', err)
+        return null
+      })
+    }
 
     window.setTimeout(() => inputRef.current?.focus(), 80)
   }, [chapterProgress, difficultyFilter, flushPartialSession, playSound])

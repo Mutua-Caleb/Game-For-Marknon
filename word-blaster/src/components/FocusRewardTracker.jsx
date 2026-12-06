@@ -15,6 +15,7 @@ import {
   readLocalFocusMs,
   useDailySubjects
 } from '../utils/dailySubjects'
+import { useAdminPreviewMode } from '../utils/adminPreview'
 import { MasteryRing } from './RealmIcons'
 import './FocusRewardTracker.css'
 
@@ -48,8 +49,9 @@ function FocusRewardTracker() {
   const navigate = useNavigate()
   const { selectedSubject } = useGame()
   const { playSound } = useSound()
+  const isAdminStaging = useAdminPreviewMode()
   const learner = useMemo(readLearner, [pathname])
-  const subject = activitySubject(pathname, selectedSubject)
+  const subject = isAdminStaging ? null : activitySubject(pathname, selectedSubject)
   const realm = getRealmBySubject(subject)
   const dailySnapshot = useDailySubjects(learner)
 

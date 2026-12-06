@@ -70,23 +70,22 @@ export const ACTIVE_REALMS = [
   {
     id: 'english',
     subject: 'English',
-    title: 'English · LexiType Quest',
+    title: 'English · Reading & Vocab Studio',
     shortTitle: 'English',
-    kicker: 'Live Companion App · Comprehension & Vocab',
-    description: 'Loads directly into LexiType Quest for touch-typing Tier-2 vocabulary, neural audio passages, and deep reading comprehension.',
+    kicker: 'UK Year 9–10 · Read First · Margin Vocab · Typing & MCQs',
+    description: 'Read full 7–8 paragraph copyright-free passages first with easy-English margin definitions, then practise vocabulary through touch typing and brand-new sentence MCQs.',
     accent: '#12a16b',
     accentSoft: '#e3f9ef',
     accentGlow: 'rgba(18, 161, 107, 0.18)',
     secondary: '#1b9cfc',
     directRoute: '/reading',
-    externalUrl: EXTERNAL_COMPANION_APPS.english.url,
     topics: [
-      'Vocab Dojo',
-      'Comprehension Quest',
-      'Power Words',
-      'Touch Typing'
+      '7–8 Para Passages',
+      'Margin Vocab Clues',
+      'Vocab & Passage Typing',
+      'Context MCQs'
     ],
-    dailyGoalLabel: 'Complete 10-min focus session in LexiType Quest'
+    dailyGoalLabel: 'Complete 10-min focus session in English Studio'
   },
   {
     id: 'french',

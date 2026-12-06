@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { quizSessionApi, learnerApi } from '../utils/api'
 import { recordDailyQuestAnswer } from '../data/curriculum'
+import { isAdminPreviewMode } from '../utils/adminPreview'
 import TopNavBar from './TopNavBar'
 import './ExternalAppStage.css'
 
@@ -55,8 +56,9 @@ function ExternalAppStage({ appConfig }) {
     }
   }, [])
 
-  // Start backend quiz session so Admin Daily Test Log records English & French companion sessions
+  // Start backend quiz session so Admin Daily Test Log records learner companion sessions (skipped in Admin Staging)
   useEffect(() => {
+    if (isAdminPreviewMode()) return undefined
     const learner = readLearnerAccount()
     const now = Date.now()
     sessionStartRef.current = now

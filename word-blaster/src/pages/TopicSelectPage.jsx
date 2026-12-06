@@ -5,6 +5,7 @@ import { useGame } from '../context/GameContext'
 import { useSound } from '../context/SoundContext'
 import { learningApi } from '../utils/api'
 import {
+  ACTIVE_REALMS,
   FEATURE_FLAGS,
   PACE_MODES,
   getMasteryTier,
@@ -12,6 +13,7 @@ import {
   getRealmBySubject
 } from '../data/curriculum'
 import { useDailySubjects } from '../utils/dailySubjects'
+import { useAdminPreviewMode } from '../utils/adminPreview'
 import TopNavBar from '../components/TopNavBar'
 import { MasteryRing, ObservatoryIcon, RealmCrest } from '../components/RealmIcons'
 import './TopicSelectPage.css'
@@ -37,9 +39,13 @@ function TopicSelectPage() {
     gameSettings,
     setGameSettings
   } = useGame()
+  const isAdminStaging = useAdminPreviewMode()
   const dailyMission = useDailySubjects()
-  const todayRealms = dailyMission.realms
-  const allowedRealmIds = useMemo(() => new Set(dailyMission.realmIds || []), [dailyMission.realmIds])
+  const todayRealms = isAdminStaging ? ACTIVE_REALMS : dailyMission.realms
+  const allowedRealmIds = useMemo(
+    () => new Set(isAdminStaging ? ACTIVE_REALMS.map(r => r.id) : (dailyMission.realmIds || [])),
+    [isAdminStaging, dailyMission.realmIds]
+  )
 
   const requestedRealm = useMemo(() => {
     const fromQuery = getRealmById(searchParams.get('realm'))
@@ -52,7 +58,7 @@ function TopicSelectPage() {
   const isRequestedAllowed = requestedRealm && allowedRealmIds.has(requestedRealm.id)
   const activeRealm = isRequestedAllowed ? requestedRealm : todayRealms[0]
 
-  // Block unassigned subjects and directly route English/French into their live companion apps
+  // Block unassigned subjects (for learners) and directly route English/French into their studios
   useEffect(() => {
     if (!isRequestedAllowed) {
       navigate('/', { replace: true })

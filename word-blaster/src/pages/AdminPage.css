@@ -2205,3 +2205,109 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Admin Staging Sandbox & 4-Subject Launcher
+   ========================================================================== */
+.adm-staging-hero {
+  background: linear-gradient(135deg, #fffdf5 0%, #ffffff 65%);
+  border-color: #fde68a;
+}
+
+.adm-staging-pill {
+  display: inline-block;
+  padding: 0.24rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: #fef3c7;
+  color: #b45309;
+  margin-bottom: 0.45rem;
+}
+
+.adm-staging-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.adm-staging-card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.25rem 1.3rem;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px solid var(--border, #dce7f3);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.adm-staging-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--stg-accent, #1c88f5);
+}
+
+.adm-staging-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--stg-accent, #1c88f5);
+  box-shadow: 0 8px 22px rgba(23, 38, 60, 0.08);
+}
+
+.adm-staging-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.adm-staging-subject-pill {
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: var(--stg-soft, #e3f2fd);
+  color: var(--stg-accent, #1c88f5);
+}
+
+.adm-staging-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted, #64748b);
+}
+
+.adm-staging-card h3 {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--ink-primary, #17263c);
+}
+
+.adm-staging-actions {
+  margin-top: auto;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border, #dce7f3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.adm-side-btn.is-staging {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+  font-weight: 800;
+}
+
+.adm-side-btn.is-staging:hover {
+  background: #fde68a;
+}

@@ -540,3 +540,43 @@
     padding: 9px 10px;
   }
 }
+
+/* Admin Staging Sandbox Banner */
+.home-admin-staging-banner {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 70%);
+  border-color: #fcd34d;
+}
+
+.staging-banner-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  max-width: 680px;
+}
+
+.staging-banner-copy h2 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  margin-bottom: 0.15rem;
+}
+
+.staging-banner-copy p {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.staging-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}

@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { useGame } from '../context/GameContext'
 import { authApi } from '../utils/api'
-import { EXTERNAL_COMPANION_APPS } from '../data/curriculum'
+import { ACTIVE_REALMS, EXTERNAL_COMPANION_APPS } from '../data/curriculum'
 import { MATHS_CHAPTERS, CE_MATHS_QUESTIONS } from '../data/ceMathsCurriculum'
+import { ENGLISH_PASSAGES, TOTAL_ENGLISH_VOCAB_COUNT } from '../data/englishPassages'
+import { disableAdminPreviewMode, enableAdminPreviewMode } from '../utils/adminPreview'
 import { getLocalDateString } from '../components/admin/adminFormatters'
 import DailyTestLogView from '../components/admin/DailyTestLogView'
 import AttemptedQuestionsView from '../components/admin/AttemptedQuestionsView'
@@ -21,6 +23,12 @@ import './AdminPage.css'
 
 const NAV_GROUPS = [
   {
+    group: 'Staging & Testing',
+    items: [
+      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — choose Maths, English, French, or CAT4 anytime without the 2-subject learner lock' }
+    ]
+  },
+  {
     group: 'Student Monitoring',
     items: [
       { id: 'daily-log', label: 'Daily Test Log', desc: 'Tests by day, time, duration & answers (Maths, English, French & CAT4)' },
@@ -32,7 +40,7 @@ const NAV_GROUPS = [
   {
     group: 'Curriculum & Bank',
     items: [
-      { id: 'curriculum', label: 'Curriculum & Live Apps', desc: 'Galore Park CE 13+ Maths chapters (240 Qs) & embedded English/French apps' },
+      { id: 'curriculum', label: 'Curriculum & Live Apps', desc: 'Galore Park CE 13+ Maths chapters (240 Qs), English Studio & French companion app' },
       { id: 'questions', label: 'Question Bank', desc: 'Manage CE 13+ Maths, CAT4 & custom quiz questions' },
       { id: 'passages', label: 'Reading Passages', desc: 'Stored comprehension texts & questions' },
       { id: 'diagrams', label: 'Diagrams', desc: 'Labeled image challenges' },
@@ -44,7 +52,97 @@ const NAV_GROUPS = [
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
-function CurriculumOverviewView({ onOpenBank }) {
+function AdminStagingView({ onLaunchRoute }) {
+  return (
+    <div className="adm-curriculum-wrap">
+      <section className="adm-card adm-staging-hero">
+        <div className="adm-card-head">
+          <div>
+            <span className="adm-staging-pill">Admin Staging Sandbox</span>
+            <h2>Pick Any Subject to Play &amp; Test Immediately</h2>
+            <p className="adm-muted">
+              Learners stay strictly locked to their 2 randomly assigned daily subjects, while your Admin Staging session unlocks all 4 subjects right inside Word Blaster. Testing here never credits learner KSh rewards or clutters student logs.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="adm-btn-primary"
+            onClick={() => onLaunchRoute('/')}
+          >
+            Open Full 4-Subject Hub &rarr;
+          </button>
+        </div>
+
+        <div className="adm-staging-grid">
+          {ACTIVE_REALMS.map(realm => (
+            <div
+              key={realm.id}
+              className="adm-staging-card"
+              style={{ '--stg-accent': realm.accent, '--stg-soft': realm.accentSoft }}
+            >
+              <div className="adm-staging-card-top">
+                <span className="adm-staging-subject-pill">{realm.shortTitle}</span>
+                <span className="adm-staging-kicker">
+                  {realm.id === 'english'
+                    ? `${ENGLISH_PASSAGES.length} Passages · ${TOTAL_ENGLISH_VOCAB_COUNT} Words`
+                    : realm.id === 'maths'
+                      ? `${CE_MATHS_QUESTIONS.length} Questions`
+                      : realm.id === 'french'
+                        ? 'Live Companion App'
+                        : '4 Reasoning Batteries'}
+                </span>
+              </div>
+
+              <h3>{realm.title}</h3>
+              <p className="adm-muted">{realm.description}</p>
+
+              <div className="adm-staging-actions">
+                <button
+                  type="button"
+                  className="adm-btn-primary"
+                  onClick={() => onLaunchRoute(realm.directRoute)}
+                >
+                  Test {realm.shortTitle} &rarr;
+                </button>
+
+                {realm.id === 'maths' && (
+                  <>
+                    <button
+                      type="button"
+                      className="adm-btn-secondary"
+                      onClick={() => onLaunchRoute('/math')}
+                    >
+                      Mental Exam
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-btn-secondary"
+                      onClick={() => onLaunchRoute('/topics?realm=maths')}
+                    >
+                      Timed Drill
+                    </button>
+                  </>
+                )}
+
+                {realm.id === 'cat4' && (
+                  <button
+                    type="button"
+                    className="adm-btn-secondary"
+                    onClick={() => onLaunchRoute('/cat4')}
+                  >
+                    Visual Matrices Lab
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function CurriculumOverviewView({ onOpenBank, onLaunchRoute }) {
   const companionList = Object.values(EXTERNAL_COMPANION_APPS)
   const coreCount = CE_MATHS_QUESTIONS.filter(q => q.difficulty === 'Core').length
   const stretchCount = CE_MATHS_QUESTIONS.filter(q => q.difficulty === 'Stretch').length
@@ -52,15 +150,22 @@ function CurriculumOverviewView({ onOpenBank }) {
 
   return (
     <div className="adm-curriculum-wrap">
-      {/* Embedded Live Companion Apps */}
+      {/* Native English Studio & Connected Companion Apps */}
       <section className="adm-card">
         <div className="adm-card-head">
           <div>
-            <h2>Connected Companion Apps (Direct Load)</h2>
+            <h2>English Studio &amp; Connected Companion Apps</h2>
             <p className="adm-muted">
-              English and French load directly into these live Typing.com web apps inside both the browser and the Windows Desktop app, while active study time and focus rewards sync automatically here.
+              English runs natively inside Word Blaster (Read-First 7–8 paragraph UK Year 9–10 passages, illuminated margin vocabulary, touch typing &amp; unrelated-sentence MCQs). French loads Clavier Français directly inside Word Blaster.
             </p>
           </div>
+          <button
+            type="button"
+            className="adm-btn-primary"
+            onClick={() => onLaunchRoute('/reading')}
+          >
+            Test English Studio &rarr;
+          </button>
         </div>
 
         <div className="adm-companion-grid">
@@ -77,6 +182,13 @@ function CurriculumOverviewView({ onOpenBank }) {
                 <span className="adm-companion-repo">Repo: {app.repo}</span>
               </div>
               <div className="adm-companion-actions">
+                <button
+                  type="button"
+                  className="adm-btn-primary"
+                  onClick={() => onLaunchRoute(app.route)}
+                >
+                  Test in Staging &rarr;
+                </button>
                 <a
                   href={app.url}
                   target="_blank"
@@ -179,7 +291,13 @@ function AdminPage() {
     window.setTimeout(() => setNotification(null), 3200)
   }, [])
 
+  const handleLaunchStaging = useCallback((route = '/') => {
+    enableAdminPreviewMode()
+    navigate(route)
+  }, [navigate])
+
   const handleLogout = () => {
+    disableAdminPreviewMode()
     sessionStorage.removeItem('adminToken')
     navigate('/')
   }
@@ -237,6 +355,9 @@ function AdminPage() {
                   onClick={() => setActiveTab(item.id)}
                 >
                   <span className="adm-nav-item-label">{item.label}</span>
+                  {item.id === 'staging' && (
+                    <span className="adm-nav-count mono-num">4</span>
+                  )}
                   {item.id === 'questions' && (
                     <span className="adm-nav-count mono-num">{questions.length}</span>
                   )}
@@ -250,8 +371,8 @@ function AdminPage() {
         </nav>
 
         <div className="adm-sidebar-footer">
-          <button type="button" className="adm-side-btn" onClick={() => navigate('/')}>
-            Open Student App
+          <button type="button" className="adm-side-btn is-staging" onClick={() => handleLaunchStaging('/')}>
+            Staging Hub (All 4 Subjects)
           </button>
           <button type="button" className="adm-side-btn is-logout" onClick={handleLogout}>
             Sign Out
@@ -267,8 +388,8 @@ function AdminPage() {
             <p>{activeMeta.desc}</p>
           </div>
           <div className="adm-topbar-actions">
-            <button type="button" className="adm-btn-secondary" onClick={() => navigate('/')}>
-              Open Study Hub
+            <button type="button" className="adm-btn-primary" onClick={() => handleLaunchStaging('/')}>
+              Staging Mode (All 4) &rarr;
             </button>
             <button type="button" className="adm-btn-danger-outline" onClick={handleLogout}>
               Logout
@@ -291,6 +412,10 @@ function AdminPage() {
         </nav>
 
         <main className="adm-content">
+          {activeTab === 'staging' && (
+            <AdminStagingView onLaunchRoute={handleLaunchStaging} />
+          )}
+
           {activeTab === 'daily-log' && (
             <DailyTestLogView
               selectedDate={selectedDate}
@@ -330,7 +455,10 @@ function AdminPage() {
           )}
 
           {activeTab === 'curriculum' && (
-            <CurriculumOverviewView onOpenBank={() => setActiveTab('questions')} />
+            <CurriculumOverviewView
+              onOpenBank={() => setActiveTab('questions')}
+              onLaunchRoute={handleLaunchStaging}
+            />
           )}
 
           {activeTab === 'questions' && (

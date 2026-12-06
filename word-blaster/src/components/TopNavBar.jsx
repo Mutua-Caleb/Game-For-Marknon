@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSound } from '../context/SoundContext'
 import { useDailySubjects } from '../utils/dailySubjects'
+import { disableAdminPreviewMode, useAdminPreviewMode } from '../utils/adminPreview'
 import { ObservatoryIcon } from './RealmIcons'
 import './TopNavBar.css'
 
@@ -25,11 +26,13 @@ function TopNavBar({ compact = false, rightSlot = null }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { playSound, isMuted, toggleMute, isMusicPlaying, toggleAmbience } = useSound()
+  const isAdminStaging = useAdminPreviewMode()
   const learnerAccount = useMemo(() => readLearnerAccount(), [])
-  const learnerInitial = (learnerAccount?.name || 'S').trim().charAt(0).toUpperCase()
+  const learnerInitial = isAdminStaging ? 'A' : (learnerAccount?.name || 'S').trim().charAt(0).toUpperCase()
   const dailyMission = useDailySubjects(learnerAccount)
 
   const visibleTabs = useMemo(() => {
+    if (isAdminStaging) return ALL_NAV_TABS
     const allowedSet = new Set(dailyMission.realmIds || [])
     const homeTab = ALL_NAV_TABS[0]
     const subjectTabs = (dailyMission.realmIds || [])
@@ -38,7 +41,7 @@ function TopNavBar({ compact = false, rightSlot = null }) {
     return subjectTabs.length > 0
       ? [homeTab, ...subjectTabs]
       : ALL_NAV_TABS.filter(tab => tab.id === 'home' || allowedSet.has(tab.id))
-  }, [dailyMission.realmIds])
+  }, [isAdminStaging, dailyMission.realmIds])
 
   const completedRealmIds = useMemo(() => {
     return new Set(
@@ -55,13 +58,18 @@ function TopNavBar({ compact = false, rightSlot = null }) {
 
   const handleLogout = () => {
     playSound('click')
+    if (isAdminStaging) {
+      disableAdminPreviewMode()
+      navigate('/admin-dashboard')
+      return
+    }
     localStorage.removeItem('learnerAccount')
     localStorage.removeItem('learnerId')
     navigate('/login')
   }
 
   return (
-    <header className={`tp-topbar ${compact ? 'is-compact' : ''}`} role="banner">
+    <header className={`tp-topbar ${compact ? 'is-compact' : ''} ${isAdminStaging ? 'is-admin-staging' : ''}`} role="banner">
       <div className="tp-topbar-inner">
         <button
           type="button"
@@ -77,14 +85,16 @@ function TopNavBar({ compact = false, rightSlot = null }) {
             <span className="tp-brand-title">
               Word <span className="tp-brand-accent">Blaster</span>
             </span>
-            <span className="tp-brand-sub">Study &amp; Mastery Hub</span>
+            <span className="tp-brand-sub">
+              {isAdminStaging ? 'Admin Staging · All 4 Subjects' : 'Study & Mastery Hub'}
+            </span>
           </span>
         </button>
 
-        <nav className="tp-main-nav" aria-label="Today's Assigned Subjects">
+        <nav className="tp-main-nav" aria-label={isAdminStaging ? 'All Subjects (Admin Staging)' : "Today's Assigned Subjects"}>
           {visibleTabs.map(tab => {
             const active = tab.match(location.pathname, location.search)
-            const done = completedRealmIds.has(tab.id)
+            const done = !isAdminStaging && completedRealmIds.has(tab.id)
             return (
               <button
                 key={tab.id}
@@ -100,6 +110,17 @@ function TopNavBar({ compact = false, rightSlot = null }) {
 
         <div className="tp-topbar-right">
           {rightSlot}
+
+          {isAdminStaging && (
+            <button
+              type="button"
+              className="tp-admin-back-btn"
+              onClick={() => handleNav('/admin-dashboard')}
+              title="Return to Admin Dashboard"
+            >
+              <span>&larr; Admin</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -124,10 +145,13 @@ function TopNavBar({ compact = false, rightSlot = null }) {
             <ObservatoryIcon name={isMuted ? 'sound-off' : 'sound-on'} size={16} />
           </button>
 
-          {learnerAccount?.name && (
-            <div className="tp-learner-chip" title={`Signed in as ${learnerAccount.name}`}>
+          {(isAdminStaging || learnerAccount?.name) && (
+            <div
+              className={`tp-learner-chip ${isAdminStaging ? 'is-staging' : ''}`}
+              title={isAdminStaging ? 'Admin Staging Mode (No learner logs recorded)' : `Signed in as ${learnerAccount.name}`}
+            >
               <span className="tp-learner-avatar">{learnerInitial}</span>
-              <span className="tp-learner-name">{learnerAccount.name}</span>
+              <span className="tp-learner-name">{isAdminStaging ? 'Admin Test' : learnerAccount.name}</span>
             </div>
           )}
 
@@ -135,10 +159,10 @@ function TopNavBar({ compact = false, rightSlot = null }) {
             type="button"
             className="tp-logout-btn"
             onClick={handleLogout}
-            title="Log out"
+            title={isAdminStaging ? 'Exit Admin Staging Mode' : 'Log out'}
           >
             <ObservatoryIcon name="logout" size={15} />
-            <span className="tp-chip-label">Log out</span>
+            <span className="tp-chip-label">{isAdminStaging ? 'Exit Test' : 'Log out'}</span>
           </button>
         </div>
       </div>

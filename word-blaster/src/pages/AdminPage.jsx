@@ -25,7 +25,8 @@ const NAV_GROUPS = [
   {
     group: 'Staging & Testing',
     items: [
-      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — choose Maths, English, French, or CAT4 anytime without the 2-subject learner lock' }
+      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — choose Maths, English, French, or CAT4 anytime without the 2-subject learner lock' },
+      { id: 'english-memory-beta', label: 'English Memory Lab', desc: 'Prototype (Admin-only): Vocab definition closeness recall, neural-voice 2-paragraph memory & essay bridge' }
     ]
   },
   {
@@ -52,9 +53,56 @@ const NAV_GROUPS = [
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
+function EnglishMemoryPrototypeCard({ onLaunchRoute }) {
+  return (
+    <section className="adm-card adm-prototype-hero">
+      <div className="adm-card-head">
+        <div>
+          <span className="adm-prototype-pill">New Prototype &middot; Admin Staging Only (Hidden From Students)</span>
+          <h2>English Mastery Memory Lab — Anti-Gaming Recall Prototype</h2>
+          <p className="adm-muted">
+            Replaces passive focus-timer farming and blind MCQ clicking with proof-of-understanding tasks:
+            rewrite vocabulary meanings (like <strong>impermeable</strong>) from memory with fuzzy closeness + meaning grading,
+            listen to 1–2 essay-grade paragraphs in a neural voice and reconstruct them using first-letter hints (punctuation &amp; spacing ignored),
+            then apply the memorized words in a short essay imitation.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="adm-btn-primary"
+          onClick={() => onLaunchRoute('/staging/english-memory')}
+        >
+          Launch English Memory Lab &rarr;
+        </button>
+      </div>
+
+      <div className="adm-prototype-highlights">
+        <div className="adm-proto-chip">
+          <strong>1. Vocab Definition Recall</strong>
+          <span>Study &rarr; Hide &rarr; Rewrite meaning (~85–90% closeness, ignores full stops/commas/typos)</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>2. Neural Voice &amp; 2-Paragraph Recall</strong>
+          <span>Listen sentence-by-sentence &rarr; First-letter word hints &rarr; Word-aligned closeness diff</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>3. Essay Imitation Bridge</strong>
+          <span>Apply 3+ memorized words in an original mini-paragraph with live structure &amp; variety checks</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>Live Tuning Controls</strong>
+          <span>Test 80%–95% pass bars, 1 vs 2 paragraphs, neural voices &amp; existing passages before going live</span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function AdminStagingView({ onLaunchRoute }) {
   return (
     <div className="adm-curriculum-wrap">
+      <EnglishMemoryPrototypeCard onLaunchRoute={onLaunchRoute} />
+
       <section className="adm-card adm-staging-hero">
         <div className="adm-card-head">
           <div>
@@ -104,6 +152,16 @@ function AdminStagingView({ onLaunchRoute }) {
                 >
                   Test {realm.shortTitle} &rarr;
                 </button>
+
+                {realm.id === 'english' && (
+                  <button
+                    type="button"
+                    className="adm-btn-secondary"
+                    onClick={() => onLaunchRoute('/staging/english-memory')}
+                  >
+                    Memory Lab (Beta)
+                  </button>
+                )}
 
                 {realm.id === 'maths' && (
                   <>
@@ -358,6 +416,9 @@ function AdminPage() {
                   {item.id === 'staging' && (
                     <span className="adm-nav-count mono-num">4</span>
                   )}
+                  {item.id === 'english-memory-beta' && (
+                    <span className="adm-nav-count adm-nav-beta">BETA</span>
+                  )}
                   {item.id === 'questions' && (
                     <span className="adm-nav-count mono-num">{questions.length}</span>
                   )}
@@ -414,6 +475,12 @@ function AdminPage() {
         <main className="adm-content">
           {activeTab === 'staging' && (
             <AdminStagingView onLaunchRoute={handleLaunchStaging} />
+          )}
+
+          {activeTab === 'english-memory-beta' && (
+            <div className="adm-curriculum-wrap">
+              <EnglishMemoryPrototypeCard onLaunchRoute={handleLaunchStaging} />
+            </div>
           )}
 
           {activeTab === 'daily-log' && (

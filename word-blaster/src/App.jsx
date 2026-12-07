@@ -13,6 +13,7 @@ import LatinWorldPage from './pages/LatinWorldPage'
 import SpeedMathPage from './pages/SpeedMathPage'
 import ChemistryPage from './pages/ChemistryPage'
 import ReadingStudioPage from './pages/ReadingStudioPage'
+import EnglishMemoryLabPage from './pages/EnglishMemoryLabPage'
 import Cat4LabPage from './pages/Cat4LabPage'
 import FrenchAtelierPage from './pages/FrenchAtelierPage'
 import MathsForgePage from './pages/MathsForgePage'
@@ -20,7 +21,7 @@ import FocusRewardTracker from './components/FocusRewardTracker'
 import OfflineSyncBanner from './components/OfflineSyncBanner'
 import { FEATURE_FLAGS } from './data/curriculum'
 import { useDailySubjects } from './utils/dailySubjects'
-import { useAdminPreviewMode } from './utils/adminPreview'
+import { hasAdminToken, useAdminPreviewMode } from './utils/adminPreview'
 import './App.css'
 
 // Check if learner is logged in (or admin is in Staging/Test mode)
@@ -29,6 +30,14 @@ function RequireLearner({ children }) {
   const learnerAccount = localStorage.getItem('learnerAccount')
   if (!learnerAccount && !isAdminStaging) {
     return <Navigate to="/login" replace />
+  }
+  return children
+}
+
+// Strict Admin-Only guard for experimental staging prototypes (never accessible to learners)
+function RequireAdminStaging({ children }) {
+  if (!hasAdminToken()) {
+    return <Navigate to="/" replace />
   }
   return children
 }
@@ -163,6 +172,14 @@ function App() {
           }
         />
         <Route path="/results" element={<RequireLearner><ResultsPage /></RequireLearner>} />
+        <Route
+          path="/staging/english-memory"
+          element={
+            <RequireAdminStaging>
+              <EnglishMemoryLabPage />
+            </RequireAdminStaging>
+          }
+        />
         <Route path="/admin-portal-x7k9" element={<AdminLogin />} />
         <Route path="/admin-dashboard" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

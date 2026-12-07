@@ -2311,3 +2311,58 @@
 .adm-side-btn.is-staging:hover {
   background: #fde68a;
 }
+
+/* Experimental Prototype Card inside Admin Staging */
+.adm-prototype-hero {
+  background: linear-gradient(135deg, #f0fdf7 0%, #eff6ff 65%, #ffffff 100%);
+  border-color: #6ee7b7;
+}
+
+.adm-prototype-pill {
+  display: inline-block;
+  padding: 0.24rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: #d1fae5;
+  color: #065f46;
+  margin-bottom: 0.45rem;
+}
+
+.adm-prototype-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+
+.adm-proto-chip {
+  padding: 0.8rem 0.95rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.adm-proto-chip strong {
+  font-size: 0.85rem;
+  color: var(--adm-ink);
+}
+
+.adm-proto-chip span {
+  font-size: 0.78rem;
+  color: var(--adm-ink-muted);
+  line-height: 1.4;
+}
+
+.adm-nav-beta {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+

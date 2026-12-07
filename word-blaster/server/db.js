@@ -49,7 +49,7 @@ export async function initializeDatabase() {
     );
 
     CREATE TABLE IF NOT EXISTS question_stats (
-      question_id TEXT PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
+      question_id TEXT PRIMARY KEY,
       correct INTEGER DEFAULT 0,
       wrong INTEGER DEFAULT 0,
       last_attempted TIMESTAMPTZ
@@ -171,7 +171,7 @@ export async function initializeDatabase() {
     CREATE TABLE IF NOT EXISTS learner_progress (
       id SERIAL PRIMARY KEY,
       learner_id TEXT NOT NULL,
-      question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+      question_id TEXT NOT NULL,
       ease_factor REAL DEFAULT 2.5,
       interval_days INTEGER DEFAULT 0,
       repetitions INTEGER DEFAULT 0,
@@ -388,6 +388,10 @@ export async function initializeDatabase() {
   await p.query('ALTER TABLE quiz_session_answers ADD COLUMN IF NOT EXISTS subject TEXT')
   await p.query('ALTER TABLE quiz_session_answers ADD COLUMN IF NOT EXISTS topic TEXT')
   await p.query('ALTER TABLE quiz_session_answers ADD COLUMN IF NOT EXISTS outcome TEXT')
+
+  // Allow client-bundled curriculum questions (CAT4, CE Maths, English) to record spaced-repetition & stats
+  await p.query('ALTER TABLE learner_progress DROP CONSTRAINT IF EXISTS learner_progress_question_id_fkey')
+  await p.query('ALTER TABLE question_stats DROP CONSTRAINT IF EXISTS question_stats_question_id_fkey')
 
   await p.query('ALTER TABLE learner_earnings ADD COLUMN IF NOT EXISTS quiz_correct_answers INTEGER DEFAULT 0')
   await p.query('ALTER TABLE learner_earnings ADD COLUMN IF NOT EXISTS chemistry_correct_answers INTEGER DEFAULT 0')

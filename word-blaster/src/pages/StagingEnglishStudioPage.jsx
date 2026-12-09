@@ -496,14 +496,14 @@ function StagingEnglishStudioPage() {
         <TopNavBar
           activeRealm="english"
           title="English Studio v2 · Staging"
-          subtitle="10 Copyright-Free UK 13+ Passages · Listen & Recall · Gemini AI Comprehension (No MCQs)"
+          subtitle="10 Public Domain Classics (UK Year 7–8 · Age 12–13) · Listen & Recall · Gemini AI Marking"
         />
 
         <main className="eng-library-shell">
           <div className="stg-banner-bar">
             <div>
               <span className="stg-pill">Admin Staging Preview · Hidden From Learners</span>
-              <strong>English Studio v2 (No MCQs)</strong> — 10 passages × 8 paragraphs, illuminated margin vocabulary, audio definition recall from memory, and Gemini-marked written comprehension.
+              <strong>English Studio v2 (UK Year 7–8 · Age 12–13 · No MCQs)</strong> — 10 witty public-domain literary classics (8 paragraphs each from Project Gutenberg), illuminated margin vocabulary, audio definition recall, and Gemini-marked written comprehension.
             </div>
             <button type="button" className="tp-btn-secondary" onClick={() => navigate('/admin-dashboard')}>
               &larr; Back to Admin
@@ -513,14 +513,15 @@ function StagingEnglishStudioPage() {
           <section className="eng-hero-card tp-card">
             <div className="eng-hero-copy">
               <div className="eng-hero-badges">
-                <span className="tp-pill is-blue">UK 13+ · Year 9–10 Calibre</span>
-                <span className="tp-pill is-green">10 Passages · 8 Paragraphs Each</span>
-                <span className="tp-pill is-amber">Copyright-Free Original (CC0)</span>
+                <span className="tp-pill is-blue">UK Year 7–8 · Age 12–13</span>
+                <span className="tp-pill is-green">10 Public Domain Classics · 8 Paragraphs Each</span>
+                <span className="tp-pill is-amber">Witty Classic Literature (Project Gutenberg)</span>
               </div>
-              <h1>Read Deeply, Recall by Ear, Write with Precision</h1>
+              <h1>Laugh-Out-Loud Classics, Sharp Memory, Strong Writing</h1>
               <p className="eng-hero-lead">
-                Every passage keeps our illuminated margin vocabulary reader, then challenges memory
-                through spoken definition recall and open-ended written comprehension marked by Gemini AI.
+                Authentic public-domain comedy and adventure excerpts by Jerome K. Jerome, Saki, Oscar Wilde,
+                Kenneth Grahame, E. Nesbit, Lewis Carroll, Charles Dickens, Mark Twain, Arthur Conan Doyle, and O. Henry —
+                paired with illuminated margin vocabulary, audio recall from memory, and Gemini AI teacher feedback.
               </p>
               <div className="eng-method-strip">
                 <div className="eng-method-step">
@@ -567,7 +568,7 @@ function StagingEnglishStudioPage() {
             </div>
           </section>
 
-          <section className="eng-passage-grid" aria-label="10 UK 13+ Reading Passages">
+          <section className="eng-passage-grid" aria-label="10 Public Domain UK Year 7-8 Passages">
             {STAGING_ENGLISH_PASSAGES.map((passage, index) => {
               const rec = getStagingPassageProgress(progressMap, passage.id)
               const recalledCount = Math.min(passage.vocab.length, (rec.recalledVocabIds || []).length)
@@ -580,12 +581,14 @@ function StagingEnglishStudioPage() {
                   style={{ '--eng-accent': passage.accent, '--eng-soft': passage.accentSoft }}
                 >
                   <div className="eng-card-top">
-                    <span className="eng-genre-pill">#{index + 1} · {passage.genre}</span>
+                    <span className="eng-genre-pill">#{index + 1} · {passage.author}</span>
                     <span className="eng-meta-pill">{passage.paragraphs.length} Paragraphs</span>
                   </div>
 
                   <h2 className="eng-card-title">{passage.title}</h2>
-                  <p className="eng-card-subtitle">{passage.subtitle}</p>
+                  <p className="eng-card-subtitle">
+                    <strong>{passage.sourceBook}</strong> — {passage.subtitle}
+                  </p>
 
                   <div className="eng-card-vocab-preview">
                     {passage.vocab.slice(0, 5).map(v => (
@@ -638,7 +641,7 @@ function StagingEnglishStudioPage() {
       <TopNavBar
         activeRealm="english"
         title={activePassage.title}
-        subtitle={`Staging English v2 · ${activePassage.genre} · 8 Paragraphs`}
+        subtitle={`${activePassage.author} · ${activePassage.sourceBook} · 8 Paragraphs`}
       />
 
       {/* Sticky 3-Stage Stepper Bar (No MCQs) */}

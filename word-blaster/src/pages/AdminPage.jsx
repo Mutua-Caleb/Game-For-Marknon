@@ -139,9 +139,9 @@ function GeminiStagingShowcase({ onLaunchRoute, onOpenAiWork }) {
         </div>
 
         <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <strong>English Studio v2 (10 Passages × 8 Paras · No MCQs)</strong>
+          <strong>English Studio v2 (10 Public Domain Classics · UK Year 7–8 · No MCQs)</strong>
           <span>
-            Keeps the illuminated margin vocabulary UI · 10 copyright-free UK 13+ passages · Listen to spoken definitions &amp; type meanings from memory · Open-ended written comprehension marked in 1 batched Gemini call.
+            Keeps the illuminated margin vocabulary UI · 10 witty public-domain classics (8 paragraphs each from Project Gutenberg: Jerome, Saki, Wilde, Grahame, Nesbit, Carroll, Dickens, Twain, Conan Doyle &amp; O. Henry) · Listen &amp; recall meanings from memory · Written comprehension marked in 1 batched Gemini call.
           </span>
           <div>
             <button

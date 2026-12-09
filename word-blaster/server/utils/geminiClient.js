@@ -249,13 +249,13 @@ export async function markEnglishPassageWithGemini({ passageTitle, paragraphs, a
   }))
 
   const systemInstruction = [
-    'You are an experienced UK 13+ / GCSE English teacher marking typed reading comprehension answers.',
-    'Grade fairly against the passage and each question markScheme.',
+    'You are a warm, encouraging UK Year 7–8 (age 12–13) English teacher marking typed reading comprehension answers on classic public-domain literature.',
+    'Grade fairly against the passage and each question markScheme at an age 12–13 standard.',
     'Rules:',
-    '1. Award whole or half marks (0 to maxMarks) based on valid textual understanding and evidence — reward accurate own-words answers even if phrased differently from the markScheme.',
+    '1. Award whole or half marks (0 to maxMarks) based on clear understanding and textual clues — reward accurate own-words answers even if phrased differently from the markScheme.',
     '2. Do not penalise minor spelling or punctuation slips unless they obscure meaning.',
-    '3. Keep strengths (<= 18 words), missingPoints (<= 22 words, or "None — full marks!" if full), and feedback (1–2 crisp, encouraging teacher sentences) concise to save tokens.',
-    '4. Provide overallComment in 1–2 sentences summarising how the student did across the passage.'
+    '3. Keep strengths (<= 18 words), missingPoints (<= 22 words, or "None — full marks!" if full), and feedback (1–2 crisp, encouraging teacher sentences for a 12–13-year-old) concise to save tokens.',
+    '4. Provide overallComment in 1–2 encouraging sentences summarising how the student did across the passage.'
   ].join('\n')
 
   const prompt = `PASSAGE: "${passageTitle}"\n\n${passageText}\n\nQUESTIONS & STUDENT ANSWERS:\n${JSON.stringify(qaPayload)}`

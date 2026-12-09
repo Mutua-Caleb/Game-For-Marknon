@@ -344,6 +344,39 @@ export async function initializeDatabase() {
       admin_feedback TEXT,
       submitted_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    -- AI Marked Work Submissions (Maths handwritten worksheets + English typed comprehensions)
+    CREATE TABLE IF NOT EXISTS ai_marking_submissions (
+      id TEXT PRIMARY KEY,
+      learner_id TEXT NOT NULL DEFAULT 'admin_staging',
+      learner_name TEXT NOT NULL DEFAULT 'Learner',
+      subject TEXT NOT NULL,
+      reference_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      submission_hash TEXT,
+      model_used TEXT DEFAULT 'local',
+      total_marks_awarded REAL DEFAULT 0,
+      total_marks_possible REAL DEFAULT 0,
+      prompt_tokens INTEGER DEFAULT 0,
+      output_tokens INTEGER DEFAULT 0,
+      ai_calls_used INTEGER DEFAULT 0,
+      stitched_image_url TEXT,
+      results_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+      is_staging BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    -- Daily Gemini API token & call usage tracking
+    CREATE TABLE IF NOT EXISTS ai_usage_daily (
+      usage_date DATE PRIMARY KEY DEFAULT CURRENT_DATE,
+      calls_count INTEGER DEFAULT 0,
+      prompt_tokens INTEGER DEFAULT 0,
+      output_tokens INTEGER DEFAULT 0,
+      maths_pages_marked INTEGER DEFAULT 0,
+      english_passages_marked INTEGER DEFAULT 0,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
   `)
 
   // Create indexes if they don't exist
@@ -378,6 +411,9 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_chemistry_answers_attempt ON chemistry_attempt_answers(attempt_id);
     CREATE INDEX IF NOT EXISTS idx_chemistry_card_due ON chemistry_card_progress(learner_id, next_review);
     CREATE INDEX IF NOT EXISTS idx_passages_subject ON passages(subject);
+    CREATE INDEX IF NOT EXISTS idx_ai_marking_created ON ai_marking_submissions(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_ai_marking_subject ON ai_marking_submissions(subject, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_ai_marking_hash ON ai_marking_submissions(submission_hash);
     CREATE INDEX IF NOT EXISTS idx_passage_questions_passage ON passage_questions(passage_id);
     CREATE INDEX IF NOT EXISTS idx_writing_prompts_subject ON writing_prompts(subject);
     CREATE INDEX IF NOT EXISTS idx_writing_submissions_prompt ON writing_submissions(prompt_id);

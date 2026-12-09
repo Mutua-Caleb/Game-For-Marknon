@@ -14,6 +14,8 @@ import SpeedMathPage from './pages/SpeedMathPage'
 import ChemistryPage from './pages/ChemistryPage'
 import ReadingStudioPage from './pages/ReadingStudioPage'
 import EnglishMemoryLabPage from './pages/EnglishMemoryLabPage'
+import StagingEnglishStudioPage from './pages/StagingEnglishStudioPage'
+import StagingMathsWorksheetPage from './pages/StagingMathsWorksheetPage'
 import Cat4LabPage from './pages/Cat4LabPage'
 import FrenchAtelierPage from './pages/FrenchAtelierPage'
 import MathsForgePage from './pages/MathsForgePage'
@@ -177,6 +179,22 @@ function App() {
           element={
             <RequireAdminStaging>
               <EnglishMemoryLabPage />
+            </RequireAdminStaging>
+          }
+        />
+        <Route
+          path="/staging/english-studio"
+          element={
+            <RequireAdminStaging>
+              <StagingEnglishStudioPage />
+            </RequireAdminStaging>
+          }
+        />
+        <Route
+          path="/staging/maths-worksheet"
+          element={
+            <RequireAdminStaging>
+              <StagingMathsWorksheetPage />
             </RequireAdminStaging>
           }
         />

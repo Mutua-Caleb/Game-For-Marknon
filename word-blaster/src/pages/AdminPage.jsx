@@ -11,6 +11,7 @@ import { getLocalDateString } from '../components/admin/adminFormatters'
 import DailyTestLogView from '../components/admin/DailyTestLogView'
 import AttemptedQuestionsView from '../components/admin/AttemptedQuestionsView'
 import StudentsAnalyticsView from '../components/admin/StudentsAnalyticsView'
+import AiMarkedWorkView from '../components/admin/AiMarkedWorkView'
 import {
   QuestionsView,
   EarningsView,
@@ -25,7 +26,8 @@ const NAV_GROUPS = [
   {
     group: 'Staging & Testing',
     items: [
-      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — choose Maths, English, French, or CAT4 anytime without the 2-subject learner lock' },
+      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — launch new Maths & English AI Marking prototypes hidden from learners' },
+      { id: 'ai-work', label: 'AI Marked Work', desc: 'Inspect handwritten Maths working (including mental maths), English answers & Gemini token spend' },
       { id: 'english-memory-beta', label: 'English Memory Lab', desc: 'Prototype (Admin-only): Vocab definition closeness recall, neural-voice 2-paragraph memory & essay bridge' }
     ]
   },
@@ -98,9 +100,68 @@ function EnglishMemoryPrototypeCard({ onLaunchRoute }) {
   )
 }
 
-function AdminStagingView({ onLaunchRoute }) {
+function GeminiStagingShowcase({ onLaunchRoute, onOpenAiWork }) {
+  return (
+    <section className="adm-card adm-prototype-hero">
+      <div className="adm-card-head">
+        <div>
+          <span className="adm-prototype-pill">New Staging Prototypes &middot; Hidden From Students</span>
+          <h2>Gemini AI Marking: Maths Working Pad &amp; English Studio v2</h2>
+          <p className="adm-muted">
+            Test the redesigned Maths and English flows privately in Admin Staging before rolling them out.
+            All submitted handwritten Maths working (including 1-mark mental maths) and typed English answers appear in <strong>AI Marked Work</strong>.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="adm-btn-secondary"
+          onClick={onOpenAiWork}
+        >
+          Inspect AI Marked Work &rarr;
+        </button>
+      </div>
+
+      <div className="adm-prototype-highlights">
+        <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <strong>Maths Curriculum Worksheets (40 Qs/Day · No Timer)</strong>
+          <span>
+            Strict Galore Park CE 13+ PDF chapter order · 5 questions per page with squared writing pad · 1-mark mental maths marked locally (0 tokens) while still saving working for Admin · Multi-mark working batched to Gemini Vision.
+          </span>
+          <div>
+            <button
+              type="button"
+              className="adm-btn-primary"
+              onClick={() => onLaunchRoute('/staging/maths-worksheet')}
+            >
+              Launch Maths Worksheets (Staging) &rarr;
+            </button>
+          </div>
+        </div>
+
+        <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <strong>English Studio v2 (10 Passages × 8 Paras · No MCQs)</strong>
+          <span>
+            Keeps the illuminated margin vocabulary UI · 10 copyright-free UK 13+ passages · Listen to spoken definitions &amp; type meanings from memory · Open-ended written comprehension marked in 1 batched Gemini call.
+          </span>
+          <div>
+            <button
+              type="button"
+              className="adm-btn-primary"
+              onClick={() => onLaunchRoute('/staging/english-studio')}
+            >
+              Launch English Studio v2 (Staging) &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function AdminStagingView({ onLaunchRoute, onOpenAiWork }) {
   return (
     <div className="adm-curriculum-wrap">
+      <GeminiStagingShowcase onLaunchRoute={onLaunchRoute} onOpenAiWork={onOpenAiWork} />
       <EnglishMemoryPrototypeCard onLaunchRoute={onLaunchRoute} />
 
       <section className="adm-card adm-staging-hero">
@@ -132,7 +193,7 @@ function AdminStagingView({ onLaunchRoute }) {
                 <span className="adm-staging-subject-pill">{realm.shortTitle}</span>
                 <span className="adm-staging-kicker">
                   {realm.id === 'english'
-                    ? `${ENGLISH_PASSAGES.length} Passages · ${TOTAL_ENGLISH_VOCAB_COUNT} Words`
+                    ? `${ENGLISH_PASSAGES.length} Live · 10 Staging Passages`
                     : realm.id === 'maths'
                       ? `${CE_MATHS_QUESTIONS.length} Questions`
                       : realm.id === 'french'
@@ -150,17 +211,26 @@ function AdminStagingView({ onLaunchRoute }) {
                   className="adm-btn-primary"
                   onClick={() => onLaunchRoute(realm.directRoute)}
                 >
-                  Test {realm.shortTitle} &rarr;
+                  Test Live {realm.shortTitle} &rarr;
                 </button>
 
                 {realm.id === 'english' && (
-                  <button
-                    type="button"
-                    className="adm-btn-secondary"
-                    onClick={() => onLaunchRoute('/staging/english-memory')}
-                  >
-                    Memory Lab (Beta)
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="adm-btn-secondary"
+                      onClick={() => onLaunchRoute('/staging/english-studio')}
+                    >
+                      English v2 (Staging)
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-btn-secondary"
+                      onClick={() => onLaunchRoute('/staging/english-memory')}
+                    >
+                      Memory Lab (Beta)
+                    </button>
+                  </>
                 )}
 
                 {realm.id === 'maths' && (
@@ -168,16 +238,16 @@ function AdminStagingView({ onLaunchRoute }) {
                     <button
                       type="button"
                       className="adm-btn-secondary"
-                      onClick={() => onLaunchRoute('/math')}
+                      onClick={() => onLaunchRoute('/staging/maths-worksheet')}
                     >
-                      Mental Exam
+                      AI Worksheets (Staging)
                     </button>
                     <button
                       type="button"
                       className="adm-btn-secondary"
-                      onClick={() => onLaunchRoute('/topics?realm=maths')}
+                      onClick={() => onLaunchRoute('/math')}
                     >
-                      Timed Drill
+                      Mental Exam
                     </button>
                   </>
                 )}
@@ -474,7 +544,17 @@ function AdminPage() {
 
         <main className="adm-content">
           {activeTab === 'staging' && (
-            <AdminStagingView onLaunchRoute={handleLaunchStaging} />
+            <AdminStagingView
+              onLaunchRoute={handleLaunchStaging}
+              onOpenAiWork={() => setActiveTab('ai-work')}
+            />
+          )}
+
+          {activeTab === 'ai-work' && (
+            <AiMarkedWorkView
+              showNotification={showNotification}
+              onLaunchRoute={handleLaunchStaging}
+            />
           )}
 
           {activeTab === 'english-memory-beta' && (

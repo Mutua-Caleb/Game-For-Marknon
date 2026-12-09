@@ -1026,3 +1026,49 @@ export const statsApi = {
     return handleResponse(res)
   }
 }
+
+// Gemini AI Marking API (Maths worksheets + English comprehension + Admin review)
+export const aiMarkingApi = {
+  async getStatus() {
+    const res = await fetch(`${API_BASE}/ai/status`)
+    return handleResponse(res)
+  },
+
+  async markMathsWorksheet(payload) {
+    const res = await fetch(`${API_BASE}/ai/mark-maths`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    return handleResponse(res)
+  },
+
+  async markEnglishPassage(payload) {
+    const res = await fetch(`${API_BASE}/ai/mark-english`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    return handleResponse(res)
+  },
+
+  async getSubmissions(params = {}) {
+    const search = new URLSearchParams()
+    if (params.subject) search.set('subject', params.subject)
+    if (params.limit) search.set('limit', String(params.limit))
+    const qs = search.toString() ? `?${search.toString()}` : ''
+    const res = await fetch(`${API_BASE}/ai/submissions${qs}`, {
+      headers: getAuthHeaders()
+    })
+    return handleResponse(res)
+  },
+
+  async deleteSubmission(id) {
+    const res = await fetch(`${API_BASE}/ai/submissions/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    })
+    return handleResponse(res)
+  }
+}
+

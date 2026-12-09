@@ -2,31 +2,52 @@ import { useRef, useState, useEffect, useCallback } from 'react'
 import './WritingCanvas.css'
 
 const PEN_STYLES = [
-  { name: 'Pen', color: '#1a1a2e', width: 2.5, icon: '\u270F\uFE0F' },
-  { name: 'Pencil', color: '#4a4a4a', width: 1.5, icon: '\u2712\uFE0F' },
-  { name: 'Marker', color: '#2d3436', width: 5, icon: '\uD83D\uDD8D\uFE0F' },
-  { name: 'Blue Pen', color: '#0984e3', width: 2.5, icon: '\uD83D\uDD35' },
-  { name: 'Red Pen', color: '#d63031', width: 2.5, icon: '\uD83D\uDD34' },
-  { name: 'Green Pen', color: '#00b894', width: 2.5, icon: '\uD83D\uDFE2' },
+  { name: 'Pen', color: '#1a1a2e', width: 2.5, icon: '\u270F\uFE0F', isEraser: false },
+  { name: 'Pencil', color: '#4a4a4a', width: 1.8, icon: '\u2712\uFE0F', isEraser: false },
+  { name: 'Marker', color: '#2d3436', width: 4.5, icon: '\uD83D\uDD8D\uFE0F', isEraser: false },
+  { name: 'Blue Pen', color: '#0984e3', width: 2.5, icon: '\uD83D\uDD35', isEraser: false },
+  { name: 'Red Pen', color: '#d63031', width: 2.5, icon: '\uD83D\uDD34', isEraser: false },
+  { name: 'Green Pen', color: '#00b894', width: 2.5, icon: '\uD83D\uDFE2', isEraser: false },
+  { name: 'Eraser', color: '#ffffff', width: 18, icon: '\uD83E\uDDFD', isEraser: true }
 ]
 
-function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = null, onStrokesChange, height = 600 }) {
+const COMPACT_PEN_INDICES = [0, 3, 4, 6] // Pen, Blue Pen, Red Pen, Eraser
+
+function WritingCanvas({
+  guideLines = true,
+  paperMode = 'lined', // 'lined' | 'grid' | 'blank'
+  compact = false,
+  readOnly = false,
+  initialStrokes = null,
+  onStrokesChange,
+  height = 600,
+  placeholderText = ''
+}) {
   const canvasRef = useRef(null)
   const overlayRef = useRef(null)
   const containerRef = useRef(null)
   const [isDrawing, setIsDrawing] = useState(false)
-  const [strokes, setStrokes] = useState([])
+  const [strokes, setStrokes] = useState(() => (Array.isArray(initialStrokes) ? initialStrokes : []))
+  const [prevInitialStrokes, setPrevInitialStrokes] = useState(initialStrokes)
   const [currentStroke, setCurrentStroke] = useState(null)
   const [penStyle, setPenStyle] = useState(0)
+  const [penOnly, setPenOnly] = useState(false)
   const [undoStack, setUndoStack] = useState([])
   const [canvasSize, setCanvasSize] = useState({ width: 800, height })
+
+  if (initialStrokes !== prevInitialStrokes) {
+    setPrevInitialStrokes(initialStrokes)
+    if (Array.isArray(initialStrokes)) {
+      setStrokes(initialStrokes)
+    }
+  }
 
   // Resize canvas to fit container
   useEffect(() => {
     const updateSize = () => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect()
-        setCanvasSize({ width: Math.floor(rect.width), height })
+        setCanvasSize({ width: Math.max(300, Math.floor(rect.width)), height })
       }
     }
     updateSize()
@@ -34,21 +55,50 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
     return () => window.removeEventListener('resize', updateSize)
   }, [height])
 
-  // Load initial strokes (for read-only viewing)
+  // Draw guide lines or maths squared grid on overlay canvas
   useEffect(() => {
-    if (initialStrokes && Array.isArray(initialStrokes)) {
-      setStrokes(initialStrokes)
-    }
-  }, [initialStrokes])
-
-  // Draw guide lines on overlay canvas
-  useEffect(() => {
-    if (!guideLines || !overlayRef.current) return
+    if (!overlayRef.current) return
     const ctx = overlayRef.current.getContext('2d')
     const { width, height: h } = canvasSize
 
     ctx.clearRect(0, 0, width, h)
 
+    if (!guideLines || paperMode === 'blank') return
+
+    if (paperMode === 'grid') {
+      const cell = 24
+      ctx.beginPath()
+      ctx.setLineDash([])
+      ctx.strokeStyle = 'rgba(99, 132, 198, 0.16)'
+      ctx.lineWidth = 1
+
+      for (let x = cell; x < width; x += cell) {
+        ctx.moveTo(x + 0.5, 0)
+        ctx.lineTo(x + 0.5, h)
+      }
+      for (let y = cell; y < h; y += cell) {
+        ctx.moveTo(0, y + 0.5)
+        ctx.lineTo(width, y + 0.5)
+      }
+      ctx.stroke()
+
+      // Subtle major lines every 5 squares (120px)
+      ctx.beginPath()
+      ctx.strokeStyle = 'rgba(99, 132, 198, 0.28)'
+      ctx.lineWidth = 1
+      for (let x = cell * 5; x < width; x += cell * 5) {
+        ctx.moveTo(x + 0.5, 0)
+        ctx.lineTo(x + 0.5, h)
+      }
+      for (let y = cell * 5; y < h; y += cell * 5) {
+        ctx.moveTo(0, y + 0.5)
+        ctx.lineTo(width, y + 0.5)
+      }
+      ctx.stroke()
+      return
+    }
+
+    // Default lined handwriting paper
     const lineSpacing = 36
     const marginTop = 20
 
@@ -80,7 +130,7 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
     ctx.moveTo(40, 0)
     ctx.lineTo(40, h)
     ctx.stroke()
-  }, [guideLines, canvasSize])
+  }, [guideLines, paperMode, canvasSize])
 
   // Redraw all strokes
   const redrawStrokes = useCallback((strokesToDraw) => {
@@ -89,10 +139,17 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
     ctx.clearRect(0, 0, canvasSize.width, canvasSize.height)
 
     for (const stroke of strokesToDraw) {
-      if (stroke.points.length < 2) continue
+      if (!stroke.points || stroke.points.length < 2) continue
 
+      ctx.save()
       ctx.beginPath()
-      ctx.strokeStyle = stroke.color
+      if (stroke.isEraser) {
+        ctx.globalCompositeOperation = 'destination-out'
+        ctx.strokeStyle = 'rgba(0,0,0,1)'
+      } else {
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.strokeStyle = stroke.color
+      }
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
 
@@ -103,16 +160,16 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
         const p = points[i]
         const prevP = points[i - 1]
 
-        // Pressure-sensitive width
-        const pressure = p.pressure || 0.5
-        ctx.lineWidth = stroke.width * (0.5 + pressure)
+        // Pressure-sensitive width (eraser uses steady width)
+        const pressure = stroke.isEraser ? 0.5 : (p.pressure || 0.5)
+        ctx.lineWidth = stroke.isEraser ? stroke.width : stroke.width * (0.55 + pressure)
 
-        // Smooth curve through midpoints
         const midX = (prevP.x + p.x) / 2
         const midY = (prevP.y + p.y) / 2
         ctx.quadraticCurveTo(prevP.x, prevP.y, midX, midY)
       }
       ctx.stroke()
+      ctx.restore()
     }
   }, [canvasSize])
 
@@ -133,6 +190,7 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
 
   const handlePointerDown = (e) => {
     if (readOnly) return
+    if (penOnly && e.pointerType === 'touch') return
     e.preventDefault()
     canvasRef.current.setPointerCapture(e.pointerId)
 
@@ -141,6 +199,7 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
     const newStroke = {
       color: style.color,
       width: style.width,
+      isEraser: Boolean(style.isEraser),
       points: [point]
     }
     setCurrentStroke(newStroke)
@@ -149,6 +208,7 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
 
   const handlePointerMove = (e) => {
     if (!isDrawing || readOnly || !currentStroke) return
+    if (penOnly && e.pointerType === 'touch') return
     e.preventDefault()
 
     const point = getPointerPos(e)
@@ -221,42 +281,62 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
     }
   }, [getThumbnail, strokes])
 
+  const visiblePenIndices = compact ? COMPACT_PEN_INDICES : PEN_STYLES.map((_, i) => i)
+  const inkStrokeCount = strokes.filter(s => !s.isEraser).length
+
   return (
-    <div className="writing-canvas-wrapper" ref={containerRef}>
+    <div className={`writing-canvas-wrapper ${compact ? 'is-compact' : ''}`} ref={containerRef}>
       {!readOnly && (
-        <div className="canvas-toolbar">
+        <div className={`canvas-toolbar ${compact ? 'is-compact' : ''}`}>
           <div className="pen-styles">
-            {PEN_STYLES.map((style, i) => (
-              <button
-                key={i}
-                className={`pen-btn ${penStyle === i ? 'active' : ''}`}
-                onClick={() => setPenStyle(i)}
-                title={style.name}
-              >
-                <span className="pen-icon">{style.icon}</span>
-                <span className="pen-label">{style.name}</span>
-              </button>
-            ))}
+            {visiblePenIndices.map((idx) => {
+              const style = PEN_STYLES[idx]
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`pen-btn ${penStyle === idx ? 'active' : ''} ${style.isEraser ? 'is-eraser' : ''}`}
+                  onClick={() => setPenStyle(idx)}
+                  title={style.name}
+                >
+                  <span className="pen-icon">{style.icon}</span>
+                  <span className="pen-label">{style.name}</span>
+                </button>
+              )
+            })}
           </div>
           <div className="canvas-actions">
-            <button className="action-btn undo-btn" onClick={handleUndo} disabled={strokes.length === 0} title="Undo">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 10h10a5 5 0 015 5v2"/><path d="M3 10l5-5M3 10l5 5"/></svg>
+            {compact && (
+              <button
+                type="button"
+                className={`action-btn palm-btn ${penOnly ? 'is-active' : ''}`}
+                onClick={() => setPenOnly(v => !v)}
+                title="Ignore finger touches while writing with a stylus pad"
+              >
+                {penOnly ? 'Stylus Only: ON' : 'Palm Reject'}
+              </button>
+            )}
+            <button type="button" className="action-btn undo-btn" onClick={handleUndo} disabled={strokes.length === 0} title="Undo">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 10h10a5 5 0 015 5v2"/><path d="M3 10l5-5M3 10l5 5"/></svg>
               Undo
             </button>
-            <button className="action-btn redo-btn" onClick={handleRedo} disabled={undoStack.length === 0} title="Redo">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10H11a5 5 0 00-5 5v2"/><path d="M21 10l-5-5M21 10l-5 5"/></svg>
+            <button type="button" className="action-btn redo-btn" onClick={handleRedo} disabled={undoStack.length === 0} title="Redo">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10H11a5 5 0 00-5 5v2"/><path d="M21 10l-5-5M21 10l-5 5"/></svg>
               Redo
             </button>
-            <button className="action-btn clear-btn" onClick={handleClear} disabled={strokes.length === 0} title="Clear All">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4h8v2M5 6v14a2 2 0 002 2h10a2 2 0 002-2V6"/></svg>
+            <button type="button" className="action-btn clear-btn" onClick={handleClear} disabled={strokes.length === 0} title="Clear All">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4h8v2M5 6v14a2 2 0 002 2h10a2 2 0 002-2V6"/></svg>
               Clear
             </button>
           </div>
         </div>
       )}
 
-      <div className="canvas-container" style={{ height: canvasSize.height }}>
-        {/* Guide lines layer (behind) */}
+      <div className={`canvas-container ${paperMode === 'grid' ? 'is-grid' : ''}`} style={{ height: canvasSize.height }}>
+        {placeholderText && inkStrokeCount === 0 && !readOnly && (
+          <div className="canvas-placeholder">{placeholderText}</div>
+        )}
+        {/* Guide lines / squared maths grid layer (behind) */}
         <canvas
           ref={overlayRef}
           width={canvasSize.width}
@@ -268,7 +348,7 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
           ref={canvasRef}
           width={canvasSize.width}
           height={canvasSize.height}
-          className={`drawing-canvas ${readOnly ? 'read-only' : ''}`}
+          className={`drawing-canvas ${readOnly ? 'read-only' : ''} ${PEN_STYLES[penStyle]?.isEraser ? 'is-erasing' : ''}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -277,9 +357,9 @@ function WritingCanvas({ guideLines = true, readOnly = false, initialStrokes = n
         />
       </div>
 
-      {!readOnly && (
+      {!readOnly && !compact && (
         <div className="canvas-hint">
-          Use your tablet stylus, pen, or mouse to write. Stroke count: {strokes.length}
+          Use your tablet stylus, writing pad, or mouse to write. Stroke count: {strokes.length}
         </div>
       )}
     </div>

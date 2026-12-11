@@ -415,10 +415,6 @@ export async function initializeDatabase() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
 
-    INSERT INTO staging_curriculum_settings (id, maths_daily_quota, english_daily_quota, mastery_threshold_pct, quota_v2_migrated)
-    VALUES (1, 25, 16, 80, TRUE)
-    ON CONFLICT (id) DO NOTHING;
-
     -- Per-Learner Guided Curriculum Progression (Maths chapter mastery + Admin-controlled English level)
     CREATE TABLE IF NOT EXISTS learner_curriculum_state (
       learner_id TEXT PRIMARY KEY,
@@ -429,8 +425,13 @@ export async function initializeDatabase() {
     );
   `)
 
-  // One-time migration: update legacy 40-question default to 25 questions/day without overwriting future Admin edits
+  // Ensure migration column exists on existing production databases BEFORE inserting/updating
   await p.query('ALTER TABLE staging_curriculum_settings ADD COLUMN IF NOT EXISTS quota_v2_migrated BOOLEAN DEFAULT FALSE')
+  await p.query(`
+    INSERT INTO staging_curriculum_settings (id, maths_daily_quota, english_daily_quota, mastery_threshold_pct, quota_v2_migrated)
+    VALUES (1, 25, 16, 80, TRUE)
+    ON CONFLICT (id) DO NOTHING
+  `)
   await p.query(`
     UPDATE staging_curriculum_settings
     SET maths_daily_quota = 25,

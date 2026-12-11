@@ -34,7 +34,9 @@ function WritingCanvas({
   const [penStyle, setPenStyle] = useState(0)
   const [penOnly, setPenOnly] = useState(false)
   const [undoStack, setUndoStack] = useState([])
-  const [canvasSize, setCanvasSize] = useState({ width: 800, height })
+  const [canvasWidth, setCanvasWidth] = useState(800)
+  const canvasHeight = Math.max(100, Number(height) || 600)
+  const canvasSize = { width: canvasWidth, height: canvasHeight }
 
   if (initialStrokes !== prevInitialStrokes) {
     setPrevInitialStrokes(initialStrokes)
@@ -43,24 +45,25 @@ function WritingCanvas({
     }
   }
 
-  // Resize canvas to fit container
+  // Resize canvas width to fit container
   useEffect(() => {
     const updateSize = () => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect()
-        setCanvasSize({ width: Math.max(300, Math.floor(rect.width)), height })
+        setCanvasWidth(Math.max(300, Math.floor(rect.width)))
       }
     }
     updateSize()
     window.addEventListener('resize', updateSize)
     return () => window.removeEventListener('resize', updateSize)
-  }, [height])
+  }, [])
 
   // Draw guide lines or maths squared grid on overlay canvas
   useEffect(() => {
     if (!overlayRef.current) return
     const ctx = overlayRef.current.getContext('2d')
-    const { width, height: h } = canvasSize
+    const width = canvasWidth
+    const h = canvasHeight
 
     ctx.clearRect(0, 0, width, h)
 
@@ -131,13 +134,13 @@ function WritingCanvas({
     ctx.moveTo(40, 0)
     ctx.lineTo(40, h)
     ctx.stroke()
-  }, [guideLines, paperMode, lineSpacing, canvasSize])
+  }, [guideLines, paperMode, lineSpacing, canvasWidth, canvasHeight])
 
   // Redraw all strokes
   const redrawStrokes = useCallback((strokesToDraw) => {
     if (!canvasRef.current) return
     const ctx = canvasRef.current.getContext('2d')
-    ctx.clearRect(0, 0, canvasSize.width, canvasSize.height)
+    ctx.clearRect(0, 0, canvasWidth, canvasHeight)
 
     for (const stroke of strokesToDraw) {
       if (!stroke.points || stroke.points.length < 2) continue
@@ -172,7 +175,7 @@ function WritingCanvas({
       ctx.stroke()
       ctx.restore()
     }
-  }, [canvasSize])
+  }, [canvasWidth, canvasHeight])
 
   // Redraw whenever strokes change
   useEffect(() => {
@@ -270,9 +273,9 @@ function WritingCanvas({
     const ctx = tempCanvas.getContext('2d')
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, 200, 150)
-    ctx.drawImage(canvasRef.current, 0, 0, canvasSize.width, canvasSize.height, 0, 0, 200, 150)
+    ctx.drawImage(canvasRef.current, 0, 0, canvasWidth, canvasHeight, 0, 0, 200, 150)
     return tempCanvas.toDataURL('image/png', 0.6)
-  }, [canvasSize])
+  }, [canvasWidth, canvasHeight])
 
   // Expose getThumbnail and getStrokes
   useEffect(() => {

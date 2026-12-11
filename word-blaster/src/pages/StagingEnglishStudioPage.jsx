@@ -1570,7 +1570,10 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                         </div>
                         <p className="stg-model-prose">{q.modelAnswer}</p>
                         {q.markScheme && (
-                          <p className="stg-key-sub"><strong>What examiners look for:</strong> {q.markScheme}</p>
+                          <p className="stg-key-sub">
+                            <strong>What examiners look for:</strong>{' '}
+                            {Array.isArray(q.markScheme) ? q.markScheme.join(' · ') : q.markScheme}
+                          </p>
                         )}
                       </div>
                     )}

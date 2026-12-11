@@ -620,7 +620,8 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
                                 </p>
                                 {item.markScheme && (
                                   <p style={{ margin: 0, color: '#475569' }}>
-                                    <strong>Key Points:</strong> {item.markScheme}
+                                    <strong>Key Points:</strong>{' '}
+                                    {Array.isArray(item.markScheme) ? item.markScheme.join(' · ') : item.markScheme}
                                   </p>
                                 )}
                               </div>

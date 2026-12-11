@@ -11,7 +11,7 @@ import { getLocalDateString } from '../components/admin/adminFormatters'
 import DailyTestLogView from '../components/admin/DailyTestLogView'
 import AttemptedQuestionsView from '../components/admin/AttemptedQuestionsView'
 import StudentsAnalyticsView from '../components/admin/StudentsAnalyticsView'
-import AiMarkedWorkView from '../components/admin/AiMarkedWorkView'
+import HandwrittenReviewView from '../components/admin/HandwrittenReviewView'
 import {
   QuestionsView,
   EarningsView,
@@ -26,8 +26,8 @@ const NAV_GROUPS = [
   {
     group: 'Staging & Testing',
     items: [
-      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — launch new Maths & English AI Marking prototypes hidden from learners' },
-      { id: 'ai-work', label: 'AI Marked Work', desc: 'Inspect handwritten Maths working (including mental maths), English answers & Gemini token spend' },
+      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — launch Digital-Analog Maths & English guided-curriculum prototypes hidden from learners' },
+      { id: 'handwritten-review', label: 'Handwritten Review', desc: 'Fast Parent Review of stitched Maths workings & stylus-written English sheets, plus daily quota & 80% mastery controls' },
       { id: 'english-memory-beta', label: 'English Memory Lab', desc: 'Prototype (Admin-only): Vocab definition closeness recall, neural-voice 2-paragraph memory & essay bridge' }
     ]
   },
@@ -100,32 +100,33 @@ function EnglishMemoryPrototypeCard({ onLaunchRoute }) {
   )
 }
 
-function GeminiStagingShowcase({ onLaunchRoute, onOpenAiWork }) {
+function DigitalAnalogStagingShowcase({ onLaunchRoute, onOpenHandwrittenReview }) {
   return (
     <section className="adm-card adm-prototype-hero">
       <div className="adm-card-head">
         <div>
-          <span className="adm-prototype-pill">New Staging Prototypes &middot; Hidden From Students</span>
-          <h2>Gemini AI Marking: Maths Working Pad &amp; English Studio v2</h2>
+          <span className="adm-prototype-pill">New Staging Prototypes &middot; Zero AI · Hidden From Students</span>
+          <h2>Digital-Analog Curriculum: Stylus Pen + 80% Mastery Lock-Out</h2>
           <p className="adm-muted">
-            Test the redesigned Maths and English flows privately in Admin Staging before rolling them out.
-            All submitted handwritten Maths working (including 1-mark mental maths) and typed English answers appear in <strong>AI Marked Work</strong>.
+            Paper-and-pen learning on screen with zero AI costs and no timers. Every handwritten Maths working sheet (including mental maths)
+            and every stylus-written English sheet lands in <strong>Handwritten Review</strong> for fast 2-minute Parent approval or 1-click Redo.
+            Once a level hits <strong>80% mastery</strong>, it closes automatically and unlocks the next chapter so he cannot memorize old questions.
           </p>
         </div>
         <button
           type="button"
           className="adm-btn-secondary"
-          onClick={onOpenAiWork}
+          onClick={onOpenHandwrittenReview}
         >
-          Inspect AI Marked Work &rarr;
+          Open Handwritten Review &rarr;
         </button>
       </div>
 
       <div className="adm-prototype-highlights">
         <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <strong>Maths Curriculum Worksheets (40 Qs/Day · No Timer)</strong>
+          <strong>Maths 9-Level Curriculum (40 Qs/Day · 80% Lock-Out · Zero AI)</strong>
           <span>
-            Strict Galore Park CE 13+ PDF chapter order · 5 questions per page with squared writing pad · 1-mark mental maths marked locally (0 tokens) while still saving working for Admin · Multi-mark working batched to Gemini Vision.
+            Exact Galore Park CE 13+ PDF chapter order · Squared-grid stylus working pad on every question · Instant local answer engine · Mastered chapters lock at 80% and unlock the next chapter · All workings saved for Parent Review.
           </span>
           <div>
             <button
@@ -133,15 +134,15 @@ function GeminiStagingShowcase({ onLaunchRoute, onOpenAiWork }) {
               className="adm-btn-primary"
               onClick={() => onLaunchRoute('/staging/maths-worksheet')}
             >
-              Launch Maths Worksheets (Staging) &rarr;
+              Launch Maths Curriculum (Staging) &rarr;
             </button>
           </div>
         </div>
 
         <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <strong>English Studio v2 (10 Public Domain Classics · UK Year 7–8 · No MCQs)</strong>
+          <strong>English 10-Level Classics (25 Items/Day · 80% Lock-Out · Stylus Pen)</strong>
           <span>
-            Keeps the illuminated margin vocabulary UI · 10 witty public-domain classics (8 paragraphs each from Project Gutenberg: Jerome, Saki, Wilde, Grahame, Nesbit, Carroll, Dickens, Twain, Conan Doyle &amp; O. Henry) · Listen &amp; recall meanings from memory · Written comprehension marked in 1 batched Gemini call.
+            10 funny Project Gutenberg public-domain classics (UK Year 7–8, 8 paragraphs each) · Illuminated margin vocabulary · Stylus-written Audio Vocab (both directions) &amp; wide ruled-paper Comprehension · Saved for Parent Review + Model Answer Key.
           </span>
           <div>
             <button
@@ -149,7 +150,7 @@ function GeminiStagingShowcase({ onLaunchRoute, onOpenAiWork }) {
               className="adm-btn-primary"
               onClick={() => onLaunchRoute('/staging/english-studio')}
             >
-              Launch English Studio v2 (Staging) &rarr;
+              Launch English Curriculum (Staging) &rarr;
             </button>
           </div>
         </div>
@@ -158,10 +159,13 @@ function GeminiStagingShowcase({ onLaunchRoute, onOpenAiWork }) {
   )
 }
 
-function AdminStagingView({ onLaunchRoute, onOpenAiWork }) {
+function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
   return (
     <div className="adm-curriculum-wrap">
-      <GeminiStagingShowcase onLaunchRoute={onLaunchRoute} onOpenAiWork={onOpenAiWork} />
+      <DigitalAnalogStagingShowcase
+        onLaunchRoute={onLaunchRoute}
+        onOpenHandwrittenReview={onOpenHandwrittenReview}
+      />
       <EnglishMemoryPrototypeCard onLaunchRoute={onLaunchRoute} />
 
       <section className="adm-card adm-staging-hero">
@@ -240,7 +244,7 @@ function AdminStagingView({ onLaunchRoute, onOpenAiWork }) {
                       className="adm-btn-secondary"
                       onClick={() => onLaunchRoute('/staging/maths-worksheet')}
                     >
-                      AI Worksheets (Staging)
+                      Maths Curriculum (Staging)
                     </button>
                     <button
                       type="button"
@@ -546,12 +550,12 @@ function AdminPage() {
           {activeTab === 'staging' && (
             <AdminStagingView
               onLaunchRoute={handleLaunchStaging}
-              onOpenAiWork={() => setActiveTab('ai-work')}
+              onOpenHandwrittenReview={() => setActiveTab('handwritten-review')}
             />
           )}
 
-          {activeTab === 'ai-work' && (
-            <AiMarkedWorkView
+          {activeTab === 'handwritten-review' && (
+            <HandwrittenReviewView
               showNotification={showNotification}
               onLaunchRoute={handleLaunchStaging}
             />

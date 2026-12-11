@@ -1072,3 +1072,74 @@ export const aiMarkingApi = {
   }
 }
 
+// Digital-Analog Handwritten Submissions & Guided Curriculum API (Zero AI)
+export const handwrittenApi = {
+  async getSettings() {
+    const res = await fetch(`${API_BASE}/handwritten/settings`)
+    return handleResponse(res)
+  },
+
+  async updateSettings(payload) {
+    const res = await fetch(`${API_BASE}/handwritten/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    })
+    return handleResponse(res)
+  },
+
+  async submitMaths(payload) {
+    const res = await fetch(`${API_BASE}/handwritten/maths-submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    return handleResponse(res)
+  },
+
+  async submitEnglish(payload) {
+    const res = await fetch(`${API_BASE}/handwritten/english-submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    return handleResponse(res)
+  },
+
+  async getRedoQueue(subject) {
+    const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
+    const res = await fetch(`${API_BASE}/handwritten/redo${qs}`)
+    return handleResponse(res)
+  },
+
+  async getSubmissions(params = {}) {
+    const search = new URLSearchParams()
+    if (params.subject && params.subject !== 'all') search.set('subject', params.subject)
+    if (params.status && params.status !== 'all') search.set('status', params.status)
+    if (params.limit) search.set('limit', String(params.limit))
+    const qs = search.toString() ? `?${search.toString()}` : ''
+    const res = await fetch(`${API_BASE}/handwritten/submissions${qs}`, {
+      headers: getAuthHeaders()
+    })
+    return handleResponse(res)
+  },
+
+  async reviewSubmission(id, payload) {
+    const res = await fetch(`${API_BASE}/handwritten/submissions/${id}/review`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(payload)
+    })
+    return handleResponse(res)
+  },
+
+  async deleteSubmission(id) {
+    const res = await fetch(`${API_BASE}/handwritten/submissions/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    })
+    return handleResponse(res)
+  }
+}
+
+

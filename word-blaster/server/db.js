@@ -377,10 +377,52 @@ export async function initializeDatabase() {
       english_passages_marked INTEGER DEFAULT 0,
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    -- Digital-Analog Handwritten Submissions (Maths working sheets + English stylus vocab & comprehension)
+    CREATE TABLE IF NOT EXISTS handwritten_submissions (
+      id TEXT PRIMARY KEY,
+      learner_id TEXT NOT NULL DEFAULT 'admin_staging',
+      learner_name TEXT NOT NULL DEFAULT 'Admin Staging',
+      subject TEXT NOT NULL,
+      stage_type TEXT NOT NULL DEFAULT 'worksheet',
+      reference_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      auto_correct INTEGER DEFAULT 0,
+      auto_total INTEGER DEFAULT 0,
+      auto_percent REAL DEFAULT 0,
+      stitched_image_url TEXT,
+      items_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+      parent_status TEXT NOT NULL DEFAULT 'pending',
+      parent_score REAL,
+      parent_max_score REAL,
+      parent_percent REAL,
+      parent_note TEXT,
+      redo_ids_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      reviewed_at TIMESTAMPTZ,
+      is_staging BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    -- Configurable Daily Quotas & 80% Mastery Settings for Guided Staging Curriculum
+    CREATE TABLE IF NOT EXISTS staging_curriculum_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      maths_daily_quota INTEGER NOT NULL DEFAULT 40,
+      english_daily_quota INTEGER NOT NULL DEFAULT 25,
+      mastery_threshold_pct INTEGER NOT NULL DEFAULT 80,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    INSERT INTO staging_curriculum_settings (id, maths_daily_quota, english_daily_quota, mastery_threshold_pct)
+    VALUES (1, 40, 25, 80)
+    ON CONFLICT (id) DO NOTHING;
   `)
 
   // Create indexes if they don't exist
   await p.query(`
+    CREATE INDEX IF NOT EXISTS idx_handwritten_created ON handwritten_submissions(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_handwritten_subject ON handwritten_submissions(subject, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_handwritten_status ON handwritten_submissions(parent_status, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_questions_subject ON questions(subject);
     CREATE INDEX IF NOT EXISTS idx_questions_topic ON questions(topic);
     CREATE INDEX IF NOT EXISTS idx_question_stats_wrong ON question_stats(wrong DESC);

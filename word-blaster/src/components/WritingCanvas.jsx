@@ -16,6 +16,7 @@ const COMPACT_PEN_INDICES = [0, 3, 4, 6] // Pen, Blue Pen, Red Pen, Eraser
 function WritingCanvas({
   guideLines = true,
   paperMode = 'lined', // 'lined' | 'grid' | 'blank'
+  lineSpacing = 36,
   compact = false,
   readOnly = false,
   initialStrokes = null,
@@ -99,24 +100,24 @@ function WritingCanvas({
     }
 
     // Default lined handwriting paper
-    const lineSpacing = 36
-    const marginTop = 20
+    const safeSpacing = Math.max(24, Number(lineSpacing) || 36)
+    const marginTop = 16
 
-    for (let y = marginTop + lineSpacing; y < h; y += lineSpacing) {
+    for (let y = marginTop + safeSpacing; y < h; y += safeSpacing) {
       // Dotted midline
       ctx.beginPath()
       ctx.setLineDash([4, 8])
-      ctx.strokeStyle = 'rgba(173, 216, 230, 0.4)'
-      ctx.lineWidth = 0.5
-      ctx.moveTo(40, y - lineSpacing / 2)
-      ctx.lineTo(width - 20, y - lineSpacing / 2)
+      ctx.strokeStyle = 'rgba(173, 216, 230, 0.45)'
+      ctx.lineWidth = 0.6
+      ctx.moveTo(40, y - safeSpacing / 2)
+      ctx.lineTo(width - 20, y - safeSpacing / 2)
       ctx.stroke()
 
       // Solid baseline
       ctx.beginPath()
       ctx.setLineDash([])
-      ctx.strokeStyle = 'rgba(100, 149, 237, 0.3)'
-      ctx.lineWidth = 0.8
+      ctx.strokeStyle = 'rgba(100, 149, 237, 0.34)'
+      ctx.lineWidth = 0.9
       ctx.moveTo(40, y)
       ctx.lineTo(width - 20, y)
       ctx.stroke()
@@ -130,7 +131,7 @@ function WritingCanvas({
     ctx.moveTo(40, 0)
     ctx.lineTo(40, h)
     ctx.stroke()
-  }, [guideLines, paperMode, canvasSize])
+  }, [guideLines, paperMode, lineSpacing, canvasSize])
 
   // Redraw all strokes
   const redrawStrokes = useCallback((strokesToDraw) => {

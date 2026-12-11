@@ -137,8 +137,14 @@
   box-shadow: 0 0 0 2px rgba(28, 136, 245, 0.3), 0 8px 20px rgba(15, 23, 42, 0.06);
 }
 
+.smw-chapter-card.is-mastered-closed {
+  background: #f0fdf4;
+  border-left-color: #16a34a;
+  border-color: #bbf7d0;
+}
+
 .smw-chapter-card.is-locked {
-  opacity: 0.72;
+  opacity: 0.7;
   background: #f8fafc;
 }
 
@@ -161,9 +167,29 @@
 .smw-now-tag {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
+  background: #dbeafe;
+  color: #1d4ed8;
   font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.smw-closed-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.smw-redo-mini {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 0.7rem;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -172,6 +198,84 @@
   font-size: 0.75rem;
   color: #64748b;
   font-weight: 700;
+}
+
+.smw-redo-banner {
+  padding: 18px 22px;
+  border: 2px solid #f59e0b;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.smw-redo-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.smw-redo-head h2 {
+  margin: 6px 0 0;
+  font-size: 1.15rem;
+  color: #78350f;
+}
+
+.smw-redo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.smw-redo-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+}
+
+.smw-redo-note {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: #92400e;
+}
+
+.smw-redo-inline-note {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.9rem;
+}
+
+.smw-level-unlocked-box {
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #dcfce7;
+  border: 1.5px solid #22c55e;
+  color: #14532d;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.smw-level-unlocked-box p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
 }
 
 .smw-ch-main h3 {

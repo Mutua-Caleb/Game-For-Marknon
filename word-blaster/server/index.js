@@ -17,6 +17,7 @@ import passageRoutes from './routes/passages.js'
 import writingRoutes from './routes/writing.js'
 import chemistryRoutes from './routes/chemistry.js'
 import aiMarkingRoutes from './routes/ai-marking.js'
+import handwrittenRoutes from './routes/handwritten.js'
 
 dotenv.config()
 
@@ -51,6 +52,7 @@ app.use('/api/passages', passageRoutes)
 app.use('/api/writing', writingRoutes)
 app.use('/api/chemistry', chemistryRoutes)
 app.use('/api/ai', aiMarkingRoutes)
+app.use('/api/handwritten', handwrittenRoutes)
 
 // Serve static frontend in production
 if (process.env.NODE_ENV === 'production') {

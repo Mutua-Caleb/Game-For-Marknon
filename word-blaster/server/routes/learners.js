@@ -307,7 +307,8 @@ router.post('/record-focus', async (req, res) => {
         return { subject: subj, blocks, prevRewarded }
       })
 
-      const bothComplete = subjectBlockStats.length === 2
+      const bothComplete = subjectBlockStats.length === assigned.subjects.length
+        && subjectBlockStats.length >= 3
         && subjectBlockStats.every(s => s.blocks >= 1)
 
       if (bothComplete) {

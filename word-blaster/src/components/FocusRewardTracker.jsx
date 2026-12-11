@@ -332,13 +332,13 @@ function FocusRewardTracker() {
           <div className="focus-reward-hint">
             {remainingSubjects.length === 1 && remainingSubjects[0] === subject
               ? `Final subject · Finish for KSh ${DAILY_PAIR_REWARD_KSH}`
-              : `Finish both subjects for KSh ${DAILY_PAIR_REWARD_KSH}`}
+              : `Finish all 3 subjects for KSh ${DAILY_PAIR_REWARD_KSH}`}
           </div>
         )}
 
         {bothComplete && (
           <div className="focus-reward-hint is-unlocked">
-            Both subjects complete!
+            All 3 subjects complete!
           </div>
         )}
       </div>

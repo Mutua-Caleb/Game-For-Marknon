@@ -233,6 +233,7 @@ export async function initializeDatabase() {
       assignment_date DATE NOT NULL DEFAULT CURRENT_DATE,
       subject_1 TEXT NOT NULL,
       subject_2 TEXT NOT NULL,
+      subject_3 TEXT,
       created_at TIMESTAMPTZ DEFAULT NOW(),
       UNIQUE(learner_id, assignment_date)
     );
@@ -484,6 +485,7 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_writing_submissions_learner ON writing_submissions(learner_id);
   `)
 
+  await p.query('ALTER TABLE learner_daily_subjects ADD COLUMN IF NOT EXISTS subject_3 TEXT')
   await p.query('ALTER TABLE quiz_sessions ADD COLUMN IF NOT EXISTS learner_id INTEGER')
   await p.query('ALTER TABLE quiz_session_answers ADD COLUMN IF NOT EXISTS subject TEXT')
   await p.query('ALTER TABLE quiz_session_answers ADD COLUMN IF NOT EXISTS topic TEXT')

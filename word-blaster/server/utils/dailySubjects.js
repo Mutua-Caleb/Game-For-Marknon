@@ -1,19 +1,17 @@
 /**
- * Server-side daily random 2-subject assignment and focus-reward constants.
+ * Server-side daily 3-subject assignment and work/focus reward constants.
  *
- * Focus rule:
- * - Displayed to student as a 10-minute focus session (DISPLAY_DIVISOR = 3).
- * - Actual required active focus time = 30 real minutes (FOCUS_BLOCK_REAL_MS).
- * - Each completed full 30-minute session is worth KSh 20,
- *   HOWEVER payout is ALL-OR-NOTHING until BOTH randomly assigned daily subjects
- *   have at least 1 completed full 30-minute focus session (unlocking KSh 40).
+ * Daily schedule rule:
+ * - Compulsory every day: Maths (25 worked Qs) + English (1 full passage: Read + 10 Vocab + 6 Comp)
+ * - Rotating 3rd subject every day: alternates between French and CAT4 (never repeats yesterday's pick)
+ * - Reward: KSh 20 per subject, unlocked together as KSh 60 once all 3 of today's subjects are complete.
  */
 
 export const FOCUS_BLOCK_REAL_MS = 30 * 60 * 1000
 export const FOCUS_DISPLAY_MS = 10 * 60 * 1000
 export const FOCUS_DISPLAY_DIVISOR = 3
 export const FOCUS_REWARD_KSH = 20
-export const DAILY_SUBJECTS_COUNT = 2
+export const DAILY_SUBJECTS_COUNT = 3
 export const DAILY_PAIR_REWARD_KSH = FOCUS_REWARD_KSH * DAILY_SUBJECTS_COUNT
 
 export const DAILY_SUBJECT_POOL = [
@@ -23,18 +21,11 @@ export const DAILY_SUBJECT_POOL = [
   { id: 'cat4', subject: 'CAT4' }
 ]
 
+export const COMPULSORY_REALM_IDS = ['maths', 'english']
+export const ROTATING_ELECTIVE_IDS = ['french', 'cat4']
+
 const SUBJECT_BY_ID = Object.fromEntries(DAILY_SUBJECT_POOL.map(item => [item.id, item.subject]))
 const ID_BY_SUBJECT = Object.fromEntries(DAILY_SUBJECT_POOL.map(item => [item.subject.toLowerCase(), item.id]))
-
-// All C(4, 2) = 6 unordered pairs of the 4 active subjects
-export const SUBJECT_PAIRS = [
-  ['maths', 'english'],
-  ['maths', 'french'],
-  ['maths', 'cat4'],
-  ['english', 'french'],
-  ['english', 'cat4'],
-  ['french', 'cat4']
-]
 
 function hashString(str) {
   let h = 2166136261
@@ -56,121 +47,114 @@ export function realmIdToSubject(realmId) {
   return SUBJECT_BY_ID[String(realmId || '').toLowerCase()] || null
 }
 
-function pairCanonicalKey(idA, idB) {
-  return [String(idA).toLowerCase(), String(idB).toLowerCase()].sort().join('|')
-}
-
-function previousDateString(dateStr) {
+function dayEpochIndex(dateStr) {
   const [y, m, d] = String(dateStr).split('-').map(Number)
-  if (!y || !m || !d) return null
-  const dt = new Date(Date.UTC(y, m - 1, d - 1))
-  const yyyy = dt.getUTCFullYear()
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(dt.getUTCDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd}`
+  if (!y || !m || !d) return 0
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000)
 }
 
 /**
- * Deterministic daily pair picker shared identically with the frontend offline fallback.
- * Avoids repeating the previous day's pair when possible.
+ * Deterministic 3-subject picker shared identically with the frontend offline fallback:
+ * Always assigns Maths + English (compulsory) + 1 alternating elective (French or CAT4).
  */
-export function pickDeterministicDailyPair(learnerId, dateStr, avoidCanonicalKey = null) {
-  const seedBase = `${dateStr}:${String(learnerId || 'guest')}:wb-daily-pair-v1`
-  let pairIndex = hashString(seedBase) % SUBJECT_PAIRS.length
-
-  let forbiddenKey = avoidCanonicalKey
-  if (!forbiddenKey) {
-    const prevDate = previousDateString(dateStr)
-    if (prevDate) {
-      const prevIdx = hashString(`${prevDate}:${String(learnerId || 'guest')}:wb-daily-pair-v1`) % SUBJECT_PAIRS.length
-      const prevPair = SUBJECT_PAIRS[prevIdx]
-      forbiddenKey = pairCanonicalKey(prevPair[0], prevPair[1])
-    }
+export function pickDeterministicDailyPair(learnerId, dateStr, avoidElectiveId = null) {
+  let electiveId
+  if (avoidElectiveId === 'french') {
+    electiveId = 'cat4'
+  } else if (avoidElectiveId === 'cat4') {
+    electiveId = 'french'
+  } else {
+    // Alternate cleanly day-by-day based on calendar day + learner offset
+    const offset = hashString(`wb-elective-offset:${String(learnerId || 'guest')}`) % 2
+    const idx = (Math.abs(dayEpochIndex(dateStr)) + offset) % ROTATING_ELECTIVE_IDS.length
+    electiveId = ROTATING_ELECTIVE_IDS[idx]
   }
 
-  let pair = [...SUBJECT_PAIRS[pairIndex]]
-  if (forbiddenKey && pairCanonicalKey(pair[0], pair[1]) === forbiddenKey) {
-    const shift = 1 + (hashString(`${seedBase}:shift`) % (SUBJECT_PAIRS.length - 1))
-    pairIndex = (pairIndex + shift) % SUBJECT_PAIRS.length
-    pair = [...SUBJECT_PAIRS[pairIndex]]
-  }
-
-  // Deterministically randomize display order of the 2 subjects
-  if ((hashString(`${seedBase}:order`) & 1) === 1) {
-    pair.reverse()
-  }
-
+  const realmIds = [...COMPULSORY_REALM_IDS, electiveId]
   return {
-    realmIds: pair,
-    subjects: pair.map(id => SUBJECT_BY_ID[id])
+    realmIds,
+    subjects: realmIds.map(id => SUBJECT_BY_ID[id])
   }
 }
 
 /**
- * Fetches or creates today's persisted 2 random subjects for a learner in Postgres.
+ * Fetches or creates today's persisted 3 daily subjects (Maths + English + French/CAT4) in Postgres.
+ * Automatically upgrades any earlier 2-subject row created today to the new 3-subject schedule.
  */
 export async function getOrCreateDailySubjects(dbClient, learnerId) {
   const dateRes = await dbClient.query('SELECT CURRENT_DATE::text AS today_date')
   const focusDate = dateRes.rows[0].today_date
 
   const existing = await dbClient.query(
-    `SELECT subject_1, subject_2
+    `SELECT subject_1, subject_2, subject_3
      FROM learner_daily_subjects
      WHERE learner_id = $1 AND assignment_date = CURRENT_DATE`,
     [learnerId]
   )
 
   if (existing.rows.length > 0) {
-    const s1 = existing.rows[0].subject_1
-    const s2 = existing.rows[0].subject_2
-    return {
-      focusDate,
-      subjects: [s1, s2],
-      realmIds: [normalizeSubjectToRealmId(s1), normalizeSubjectToRealmId(s2)].filter(Boolean)
+    const row = existing.rows[0]
+    const list = [row.subject_1, row.subject_2, row.subject_3].filter(Boolean)
+    const ids = list.map(normalizeSubjectToRealmId).filter(Boolean)
+    const hasBothCompulsory = ids.includes('maths') && ids.includes('english')
+    const hasElective = ids.includes('french') || ids.includes('cat4')
+    if (ids.length === DAILY_SUBJECTS_COUNT && hasBothCompulsory && hasElective) {
+      return {
+        focusDate,
+        subjects: list,
+        realmIds: ids
+      }
     }
   }
 
-  // Check yesterday's persisted assignment so we never repeat the exact same pair two days in a row
+  // Check yesterday's persisted elective so French and CAT4 alternate cleanly every day
   const yesterday = await dbClient.query(
-    `SELECT subject_1, subject_2
+    `SELECT subject_1, subject_2, subject_3
      FROM learner_daily_subjects
      WHERE learner_id = $1 AND assignment_date = CURRENT_DATE - INTERVAL '1 day'`,
     [learnerId]
   )
 
-  let avoidKey = null
+  let avoidElectiveId = null
   if (yesterday.rows.length > 0) {
-    const yId1 = normalizeSubjectToRealmId(yesterday.rows[0].subject_1)
-    const yId2 = normalizeSubjectToRealmId(yesterday.rows[0].subject_2)
-    if (yId1 && yId2) {
-      avoidKey = pairCanonicalKey(yId1, yId2)
-    }
+    const yRow = yesterday.rows[0]
+    const yIds = [yRow.subject_3, yRow.subject_2, yRow.subject_1]
+      .map(normalizeSubjectToRealmId)
+      .filter(Boolean)
+    avoidElectiveId = yIds.find(id => id === 'french' || id === 'cat4') || null
   }
 
-  const picked = pickDeterministicDailyPair(learnerId, focusDate, avoidKey)
+  const picked = pickDeterministicDailyPair(learnerId, focusDate, avoidElectiveId)
 
   await dbClient.query(
-    `INSERT INTO learner_daily_subjects (learner_id, assignment_date, subject_1, subject_2)
-     VALUES ($1, CURRENT_DATE, $2, $3)
-     ON CONFLICT (learner_id, assignment_date) DO NOTHING`,
-    [learnerId, picked.subjects[0], picked.subjects[1]]
+    `INSERT INTO learner_daily_subjects (learner_id, assignment_date, subject_1, subject_2, subject_3)
+     VALUES ($1, CURRENT_DATE, $2, $3, $4)
+     ON CONFLICT (learner_id, assignment_date)
+     DO UPDATE SET
+       subject_1 = EXCLUDED.subject_1,
+       subject_2 = EXCLUDED.subject_2,
+       subject_3 = EXCLUDED.subject_3
+     WHERE learner_daily_subjects.subject_3 IS NULL
+        OR NOT (learner_daily_subjects.subject_1 = 'Maths' AND learner_daily_subjects.subject_2 = 'English')`,
+    [learnerId, picked.subjects[0], picked.subjects[1], picked.subjects[2]]
   )
 
-  // Re-read to handle concurrent first requests cleanly
   const confirmed = await dbClient.query(
-    `SELECT subject_1, subject_2
+    `SELECT subject_1, subject_2, subject_3
      FROM learner_daily_subjects
      WHERE learner_id = $1 AND assignment_date = CURRENT_DATE`,
     [learnerId]
   )
 
-  const finalS1 = confirmed.rows[0]?.subject_1 || picked.subjects[0]
-  const finalS2 = confirmed.rows[0]?.subject_2 || picked.subjects[1]
+  const finalRow = confirmed.rows[0]
+  const finalSubjects = finalRow && finalRow.subject_3
+    ? [finalRow.subject_1, finalRow.subject_2, finalRow.subject_3]
+    : picked.subjects
 
   return {
     focusDate,
-    subjects: [finalS1, finalS2],
-    realmIds: [normalizeSubjectToRealmId(finalS1), normalizeSubjectToRealmId(finalS2)].filter(Boolean)
+    subjects: finalSubjects,
+    realmIds: finalSubjects.map(normalizeSubjectToRealmId).filter(Boolean)
   }
 }
 
@@ -379,7 +363,7 @@ export async function settleDailySubjectCompletion(client, learnerId, subject) {
       return { subject: subj, blocks, prevRewarded }
     })
 
-    const bothComplete = stats.length === 2 && stats.every(s => s.blocks >= 1)
+    const bothComplete = stats.length === DAILY_SUBJECTS_COUNT && stats.every(s => s.blocks >= 1)
     if (bothComplete) {
       for (const stat of stats) {
         // Award exactly 1 daily block (KSh 20) per completed work-based subject

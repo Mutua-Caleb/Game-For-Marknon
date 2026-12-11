@@ -681,7 +681,7 @@ function StagingMathsWorksheetPage({ mode = 'staging' }) {
               <div className="smw-daily-meta">
                 <span>
                   {dailyComplete
-                    ? `✓ Daily goal complete! (KSh ${FOCUS_REWARD_KSH} credited toward today's KSh ${DAILY_PAIR_REWARD_KSH} pair)`
+                    ? `✓ Daily goal complete! (KSh ${FOCUS_REWARD_KSH} credited toward today's KSh ${DAILY_PAIR_REWARD_KSH} total)`
                     : `${Math.max(0, dailyTarget - dailyCompletedCount)} worked Qs left today (${dailyPagesTarget} pages × 5 Qs)`}
                 </span>
                 <span>Levels mastered &amp; closed: <strong>{masteredLevelsCount} / {MATHS_CHAPTERS.length}</strong></span>
@@ -856,7 +856,7 @@ function StagingMathsWorksheetPage({ mode = 'staging' }) {
                 <strong>
                   {pageReport.awardKsh > 0
                     ? `🎉 Daily Goal Complete! +KSh ${pageReport.awardKsh} added to your Reward Vault!`
-                    : `🎉 Daily Maths Goal Complete (${dailyTarget}/${dailyTarget} worked Qs)! Finish your second subject today to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
+                    : `🎉 Daily Maths Goal Complete (${dailyTarget}/${dailyTarget} worked Qs)! Finish all 3 of today's subjects to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
                 </strong>
               </div>
             )}

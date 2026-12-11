@@ -1211,7 +1211,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                   <strong>
                     {vocabSubmittedSheet.awardKsh > 0
                       ? `🎉 Full English Passage Complete! +KSh ${vocabSubmittedSheet.awardKsh} added to your Reward Vault!`
-                      : `🎉 Full English Passage Complete! Finish your second subject today to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
+                      : `🎉 Full English Passage Complete! Finish all 3 of today's subjects to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
                   </strong>
                 </div>
               )}
@@ -1501,7 +1501,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                       <strong>
                         {compSubmittedSheet.awardKsh > 0
                           ? `🎉 Full English Passage Complete! +KSh ${compSubmittedSheet.awardKsh} added to your Reward Vault!`
-                          : `🎉 Full English Passage Complete! Finish your second subject today to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
+                          : `🎉 Full English Passage Complete! Finish all 3 of today's subjects to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
                       </strong>
                     </div>
                   )}

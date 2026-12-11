@@ -213,18 +213,24 @@ function StudentsAnalyticsView({ failedQuestions, onResetStats, showNotification
                       <div className="adm-student-subjects" style={{ marginTop: '8px' }}>
                         {student.todayDailyMission.subjectProgress.map(sp => {
                           const realMin = Math.floor((Number(sp.verifiedActiveMs) || 0) / 60000)
+                          const labelText = sp.completionMode === 'questions'
+                            ? `${sp.subject}: ${sp.workDone || 0}/${sp.workTarget || 25} Qs ${sp.isComplete ? '✓' : ''}`
+                            : sp.completionMode === 'passage'
+                              ? `${sp.subject}: ${sp.isComplete ? 'Passage ✓' : `${sp.workDone || 0}/2 parts`}`
+                              : `${sp.subject}: ${realMin}/30m ${sp.isComplete ? '✓' : ''}`
                           return (
                             <span
                               key={sp.subject}
                               className={`adm-tiny-tag tone-${getSubjectTone(sp.subject)}`}
-                              title={`Assigned today: ${realMin}/30 real minutes verified`}
                             >
-                              {sp.subject}: {realMin}/30m {sp.isComplete ? '✓' : ''}
+                              {labelText}
                             </span>
                           )
                         })}
                         <span className={`adm-tiny-tag ${student.todayDailyMission.bothSubjectsComplete ? 'tone-good' : 'tone-mid'}`}>
-                          {student.todayDailyMission.bothSubjectsComplete ? 'KSh 40 Unlocked' : 'Locked (0 KSh)'}
+                          {student.todayDailyMission.bothSubjectsComplete
+                            ? `KSh ${student.todayDailyMission.dailyUnlockRewardKsh || 60} Unlocked`
+                            : 'Locked (0 KSh)'}
                         </span>
                       </div>
                     )}

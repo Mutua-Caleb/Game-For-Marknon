@@ -6,21 +6,14 @@ export const FOCUS_DISPLAY_MS = 10 * 60 * 1000
 export const FOCUS_DISPLAY_DIVISOR = 3
 export const FOCUS_DISPLAY_RATE = 1 / FOCUS_DISPLAY_DIVISOR
 export const FOCUS_REWARD_KSH = 20
-export const DAILY_SUBJECTS_COUNT = 2
+export const DAILY_SUBJECTS_COUNT = 3
 export const DAILY_PAIR_REWARD_KSH = FOCUS_REWARD_KSH * DAILY_SUBJECTS_COUNT
 
-const DAILY_CACHE_PREFIX = 'wb-daily-subjects-v1:'
+const DAILY_CACHE_PREFIX = 'wb-daily-subjects-v2:'
 export const DAILY_SUBJECTS_EVENT = 'wordblaster:daily-subjects-updated'
 
-// All C(4, 2) = 6 unordered pairs of the 4 active subjects
-const SUBJECT_PAIRS = [
-  ['maths', 'english'],
-  ['maths', 'french'],
-  ['maths', 'cat4'],
-  ['english', 'french'],
-  ['english', 'cat4'],
-  ['french', 'cat4']
-]
+const COMPULSORY_REALM_IDS = ['maths', 'english']
+const ROTATING_ELECTIVE_IDS = ['french', 'cat4']
 
 export function localDateKey() {
   const now = new Date()
@@ -55,48 +48,21 @@ function hashString(str) {
   return h >>> 0
 }
 
-function pairCanonicalKey(idA, idB) {
-  return [String(idA).toLowerCase(), String(idB).toLowerCase()].sort().join('|')
-}
-
-function previousDateString(dateStr) {
+function dayEpochIndex(dateStr) {
   const [y, m, d] = String(dateStr).split('-').map(Number)
-  if (!y || !m || !d) return null
-  const dt = new Date(Date.UTC(y, m - 1, d - 1))
-  const yyyy = dt.getUTCFullYear()
-  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(dt.getUTCDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd}`
+  if (!y || !m || !d) return 0
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000)
 }
 
 /**
- * Mirrors server/utils/dailySubjects.js pickDeterministicDailyPair identically
- * so offline mode and initial paint match the backend immediately.
+ * Mirrors server/utils/dailySubjects.js pickDeterministicDailyPair identically:
+ * Always assigns Maths + English (compulsory) + 1 alternating elective (French or CAT4).
  */
 export function pickDeterministicDailyRealmIds(learnerId, dateStr = localDateKey()) {
-  const seedBase = `${dateStr}:${String(learnerId || 'guest')}:wb-daily-pair-v1`
-  let pairIndex = hashString(seedBase) % SUBJECT_PAIRS.length
-
-  const prevDate = previousDateString(dateStr)
-  let forbiddenKey = null
-  if (prevDate) {
-    const prevIdx = hashString(`${prevDate}:${String(learnerId || 'guest')}:wb-daily-pair-v1`) % SUBJECT_PAIRS.length
-    const prevPair = SUBJECT_PAIRS[prevIdx]
-    forbiddenKey = pairCanonicalKey(prevPair[0], prevPair[1])
-  }
-
-  let pair = [...SUBJECT_PAIRS[pairIndex]]
-  if (forbiddenKey && pairCanonicalKey(pair[0], pair[1]) === forbiddenKey) {
-    const shift = 1 + (hashString(`${seedBase}:shift`) % (SUBJECT_PAIRS.length - 1))
-    pairIndex = (pairIndex + shift) % SUBJECT_PAIRS.length
-    pair = [...SUBJECT_PAIRS[pairIndex]]
-  }
-
-  if ((hashString(`${seedBase}:order`) & 1) === 1) {
-    pair.reverse()
-  }
-
-  return pair
+  const offset = hashString(`wb-elective-offset:${String(learnerId || 'guest')}`) % 2
+  const idx = (Math.abs(dayEpochIndex(dateStr)) + offset) % ROTATING_ELECTIVE_IDS.length
+  const electiveId = ROTATING_ELECTIVE_IDS[idx]
+  return [...COMPULSORY_REALM_IDS, electiveId]
 }
 
 export function readLearnerAccountSafe() {
@@ -113,10 +79,9 @@ function readCachedDailyPayload(learnerId) {
     const raw = localStorage.getItem(`${DAILY_CACHE_PREFIX}${learnerId}`)
     if (!raw) return null
     const parsed = JSON.parse(raw)
-    if (!parsed || !Array.isArray(parsed.dailyRealmIds) || parsed.dailyRealmIds.length !== 2) {
+    if (!parsed || !Array.isArray(parsed.dailyRealmIds) || parsed.dailyRealmIds.length !== DAILY_SUBJECTS_COUNT) {
       return null
     }
-    // Keep server payload valid for today (local date or within 18 hours of server fetch)
     const today = localDateKey()
     const savedAt = Number(parsed.savedAt) || 0
     const ageMs = Date.now() - savedAt
@@ -137,7 +102,7 @@ export function saveDailySubjectsFromServer(learnerId, serverPayload) {
       ? serverPayload.dailySubjects.map(s => getRealmBySubject(s)?.id).filter(Boolean)
       : []
 
-  if (rawRealmIds.length !== 2) return
+  if (rawRealmIds.length !== DAILY_SUBJECTS_COUNT) return
 
   const record = {
     learnerId,
@@ -177,8 +142,8 @@ export function getDailyAssignmentSnapshot(learnerAccount = readLearnerAccountSa
     .map(id => getRealmById(id))
     .filter(Boolean)
 
-  // Guarantee exactly 2 realms even if something unexpected happened
-  const safeRealms = realms.length === 2 ? realms : ACTIVE_REALMS.slice(0, 2)
+  // Guarantee exactly 3 realms (Maths + English + French/CAT4)
+  const safeRealms = realms.length === DAILY_SUBJECTS_COUNT ? realms : ACTIVE_REALMS.slice(0, DAILY_SUBJECTS_COUNT)
   const progressBySubject = new Map(
     (cached?.subjectProgress || []).map(item => [item.subject, item])
   )
@@ -256,7 +221,7 @@ export function getDailyAssignmentSnapshot(learnerAccount = readLearnerAccountSa
   })
 
   const completedSubjectsCount = subjectProgress.filter(s => s.isComplete).length
-  const bothSubjectsComplete = completedSubjectsCount === safeRealms.length && safeRealms.length === 2
+  const bothSubjectsComplete = completedSubjectsCount === safeRealms.length && safeRealms.length === DAILY_SUBJECTS_COUNT
   const remainingSubjects = subjectProgress.filter(s => !s.isComplete).map(s => s.subject)
 
   return {

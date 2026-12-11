@@ -173,7 +173,7 @@ function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
             <span className="adm-staging-pill">Admin Staging Sandbox</span>
             <h2>Pick Any Subject to Play &amp; Test Immediately</h2>
             <p className="adm-muted">
-              Learners stay strictly locked to their 2 randomly assigned daily subjects, while your Admin Staging session unlocks all 4 subjects right inside Word Blaster. Testing here never credits learner KSh rewards or clutters student logs.
+              Learners do 3 daily subjects (compulsory Maths &amp; English every day + rotating French or CAT4), while your Admin Preview unlocks all 4 subjects anytime without affecting learner KSh rewards or logs.
             </p>
           </div>
           <button

@@ -10,6 +10,7 @@ import {
 } from '../data/curriculum'
 import {
   DAILY_PAIR_REWARD_KSH,
+  DAILY_SUBJECTS_COUNT,
   FOCUS_DISPLAY_MS,
   FOCUS_REWARD_KSH,
   formatFocusClock,
@@ -266,7 +267,7 @@ function HomePage() {
     () => todayRealms.filter(r => realmMetrics[r.id]?.questDone).length,
     [todayRealms, realmMetrics]
   )
-  const bothSubjectsComplete = completedQuestsCount === todayRealms.length && todayRealms.length === 2
+  const bothSubjectsComplete = completedQuestsCount === todayRealms.length && todayRealms.length === DAILY_SUBJECTS_COUNT
 
   const progressPercent = useMemo(() => {
     if (bothSubjectsComplete) return 100
@@ -301,7 +302,8 @@ function HomePage() {
     navigate('/play?mode=mistakes')
   }
 
-  const assignedPairLabel = todayRealms.map(r => r.shortTitle).join(' & ')
+  const rotatingRealm = todayRealms.find(r => r.id === 'french' || r.id === 'cat4') || null
+  const assignedPairLabel = todayRealms.map(r => r.shortTitle).join(', ')
 
   return (
     <div className="home-page">
@@ -319,15 +321,15 @@ function HomePage() {
             <div className="home-hero-top">
               <div>
                 <span className="home-eyebrow">
-                  {scholarRank.title} &middot; Today&apos;s 2 Assigned Subjects
+                  {scholarRank.title} &middot; Today&apos;s 3 Subjects (Maths &amp; English + {rotatingRealm?.shortTitle || 'French/CAT4'})
                 </span>
                 <h1 className="home-hero-title">
                   {bothSubjectsComplete
-                    ? `Great work, ${learnerAccount?.name || 'Scholar'} — both subjects complete!`
+                    ? `Great work, ${learnerAccount?.name || 'Scholar'} — all 3 subjects complete!`
                     : `Welcome back, ${learnerAccount?.name || 'Scholar'}`}
                 </h1>
                 <p className="home-hero-sub">
-                  Today&apos;s subjects are <strong>{assignedPairLabel}</strong>. Rewards are earned by <strong>real completed work</strong> (KSh {FOCUS_REWARD_KSH} per subject — finish <strong>both</strong> to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>).
+                  <strong>Maths</strong> &amp; <strong>English</strong> are compulsory every day, plus <strong>{rotatingRealm?.shortTitle || 'French/CAT4'}</strong> today. Finish all <strong>3 subjects</strong> (KSh {FOCUS_REWARD_KSH} each) to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>.
                 </p>
               </div>
 
@@ -349,7 +351,7 @@ function HomePage() {
             <div className="home-quota-bar-wrap">
               <div className="home-quota-meta">
                 <span>
-                  Work-based daily mission · No timer gaming
+                  Work-based daily mission · Maths &amp; English compulsory + {rotatingRealm?.shortTitle || 'French/CAT4'}
                 </span>
                 <span>{completedQuestsCount} of {todayRealms.length} subjects finished</span>
               </div>
@@ -358,7 +360,7 @@ function HomePage() {
               </div>
             </div>
 
-            {/* Today's 2-Subject Mission Checklist */}
+            {/* Today's 3-Subject Mission Checklist */}
             <div className="home-quest-list">
               {todayRealms.map(realm => {
                 const stat = realmMetrics[realm.id] || { shownFocusMs: 0, questDone: false }
@@ -422,7 +424,7 @@ function HomePage() {
           >
             <div className="vault-head">
               <span className="tp-pill is-amber">Work Reward Vault</span>
-              <span className="vault-rate">KSh {FOCUS_REWARD_KSH}/subject · KSh {DAILY_PAIR_REWARD_KSH} pair</span>
+              <span className="vault-rate">KSh {FOCUS_REWARD_KSH}/subject · KSh {DAILY_PAIR_REWARD_KSH} daily</span>
             </div>
 
             <div className="vault-balance-box">
@@ -440,8 +442,8 @@ function HomePage() {
                 </strong>
                 <small>
                   {bothSubjectsComplete
-                    ? '2/2 subjects unlocked'
-                    : `${completedQuestsCount}/2 done · locked`}
+                    ? '3/3 subjects unlocked'
+                    : `${completedQuestsCount}/3 done · locked`}
                 </small>
               </div>
               <div className="vault-mini-stat">
@@ -456,11 +458,11 @@ function HomePage() {
             <div className={`vault-rule-box ${bothSubjectsComplete ? 'is-unlocked' : ''}`}>
               {bothSubjectsComplete ? (
                 <span>
-                  Both subjects finished! Today&apos;s <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong> reward is unlocked.
+                  All 3 subjects finished! Today&apos;s <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong> reward is unlocked.
                 </span>
               ) : (
                 <span>
-                  Finish <strong>all required work</strong> in <strong>both</strong> assigned subjects (Maths: 25 worked Qs · English: full passage with pen) to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>. Blank or gibberish answers don&apos;t count.
+                  Finish <strong>all 3 daily subjects</strong> — Maths (25 worked Qs), English (full passage with pen), and today&apos;s {rotatingRealm?.shortTitle || 'French/CAT4'} — to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>.
                 </span>
               )}
             </div>
@@ -533,7 +535,7 @@ function HomePage() {
               <div>
                 <h2>All 4 Subjects Unlocked for Testing</h2>
                 <p>
-                  You can freely open <strong>Maths, English, French, and CAT4</strong> anytime without affecting learner rewards or daily logs. Learners today are assigned <strong>{assignedPairLabel}</strong>.
+                  You can freely open <strong>Maths, English, French, and CAT4</strong> anytime without affecting learner rewards or daily logs. Today&apos;s learner schedule is <strong>{assignedPairLabel}</strong>.
                 </p>
               </div>
             </div>
@@ -563,11 +565,11 @@ function HomePage() {
         <section className="home-subjects-section">
           <div className="home-section-head">
             <div>
-              <h2>{isAdminStaging ? 'All 4 Subjects (Admin Preview)' : "Today's 2 Assigned Subjects"}</h2>
+              <h2>{isAdminStaging ? 'All 4 Subjects (Admin Preview)' : "Today's 3 Daily Subjects"}</h2>
               <p>
                 {isAdminStaging
-                  ? `Jump into any subject below to inspect the live experience. Today's random learner pair is ${assignedPairLabel}.`
-                  : `Complete all required work in both assigned subjects to earn KSh ${DAILY_PAIR_REWARD_KSH}.`}
+                  ? `Jump into any subject below to inspect the live experience. Today's learner lineup is ${assignedPairLabel}.`
+                  : `Maths & English every day + ${rotatingRealm?.shortTitle || 'French/CAT4'} today. Finish all 3 to earn KSh ${DAILY_PAIR_REWARD_KSH}.`}
               </p>
             </div>
           </div>
@@ -582,6 +584,7 @@ function HomePage() {
                 questDone: false
               }
               const isAssignedToday = todayRealmIdSet.has(realm.id)
+              const isCompulsory = realm.id === 'maths' || realm.id === 'english'
               return (
                 <article
                   key={realm.id}
@@ -603,12 +606,14 @@ function HomePage() {
                     </div>
                     <span className={`subject-badge mono-num ${stat.questDone ? 'is-complete' : ''}`}>
                       {isAdminStaging
-                        ? (isAssignedToday ? "Today's Pair · Preview" : 'Admin Unlocked')
+                        ? (isAssignedToday ? "Today's Schedule · Preview" : 'Admin Unlocked')
                         : formatSubjectStatusBadge(realm.id, stat)}
                     </span>
                   </div>
 
-                  <span className="subject-kicker">{realm.kicker}</span>
+                  <span className="subject-kicker">
+                    {isCompulsory ? 'Compulsory Daily' : "Today's Rotating Subject"} · {realm.kicker}
+                  </span>
                   <h3 className="subject-title">{realm.title}</h3>
                   <p className="subject-desc">{realm.description}</p>
 

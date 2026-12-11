@@ -404,18 +404,39 @@ export async function initializeDatabase() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
-    -- Configurable Daily Quotas & 80% Mastery Settings for Guided Staging Curriculum
+    -- Configurable Daily Quotas & 80% Mastery Settings for Guided Curriculum
     CREATE TABLE IF NOT EXISTS staging_curriculum_settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
-      maths_daily_quota INTEGER NOT NULL DEFAULT 40,
-      english_daily_quota INTEGER NOT NULL DEFAULT 25,
+      maths_daily_quota INTEGER NOT NULL DEFAULT 25,
+      english_daily_quota INTEGER NOT NULL DEFAULT 16,
       mastery_threshold_pct INTEGER NOT NULL DEFAULT 80,
+      quota_v2_migrated BOOLEAN NOT NULL DEFAULT TRUE,
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
 
-    INSERT INTO staging_curriculum_settings (id, maths_daily_quota, english_daily_quota, mastery_threshold_pct)
-    VALUES (1, 40, 25, 80)
+    INSERT INTO staging_curriculum_settings (id, maths_daily_quota, english_daily_quota, mastery_threshold_pct, quota_v2_migrated)
+    VALUES (1, 25, 16, 80, TRUE)
     ON CONFLICT (id) DO NOTHING;
+
+    -- Per-Learner Guided Curriculum Progression (Maths chapter mastery + Admin-controlled English level)
+    CREATE TABLE IF NOT EXISTS learner_curriculum_state (
+      learner_id TEXT PRIMARY KEY,
+      english_current_level INTEGER NOT NULL DEFAULT 1,
+      maths_chapter_progress_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+      english_passage_progress_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `)
+
+  // One-time migration: update legacy 40-question default to 25 questions/day without overwriting future Admin edits
+  await p.query('ALTER TABLE staging_curriculum_settings ADD COLUMN IF NOT EXISTS quota_v2_migrated BOOLEAN DEFAULT FALSE')
+  await p.query(`
+    UPDATE staging_curriculum_settings
+    SET maths_daily_quota = 25,
+        english_daily_quota = 16,
+        quota_v2_migrated = TRUE,
+        updated_at = NOW()
+    WHERE id = 1 AND COALESCE(quota_v2_migrated, FALSE) = FALSE
   `)
 
   // Create indexes if they don't exist
@@ -423,6 +444,7 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_handwritten_created ON handwritten_submissions(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_handwritten_subject ON handwritten_submissions(subject, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_handwritten_status ON handwritten_submissions(parent_status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_handwritten_learner_date ON handwritten_submissions(learner_id, subject, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_questions_subject ON questions(subject);
     CREATE INDEX IF NOT EXISTS idx_questions_topic ON questions(topic);
     CREATE INDEX IF NOT EXISTS idx_question_stats_wrong ON question_stats(wrong DESC);

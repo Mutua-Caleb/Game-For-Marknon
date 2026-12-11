@@ -187,6 +187,52 @@ export function getDailyAssignmentSnapshot(learnerAccount = readLearnerAccountSa
     const serverStat = progressBySubject.get(realm.subject)
     const localMs = readLocalFocusMs(learnerId, realm.subject, focusDate)
       || readLocalFocusMs(learnerId, realm.subject, localDateKey())
+
+    if (realm.id === 'maths') {
+      const workDone = Number(serverStat?.workDone) || 0
+      const workTarget = Number(serverStat?.workTarget) || 25
+      const isComplete = Boolean(serverStat?.isComplete) || workDone >= workTarget
+      const progressPercent = isComplete
+        ? 100
+        : Math.min(99, Math.round((workDone / Math.max(1, workTarget)) * 100))
+      return {
+        realmId: realm.id,
+        subject: realm.subject,
+        completionMode: 'questions',
+        workDone,
+        workTarget,
+        verifiedActiveMs: isComplete ? FOCUS_BLOCK_REAL_MS : 0,
+        clientActiveMs: 0,
+        creditedMs: isComplete ? FOCUS_DISPLAY_MS : 0,
+        completedBlocks: isComplete ? 1 : 0,
+        isComplete,
+        progressPercent
+      }
+    }
+
+    if (realm.id === 'english') {
+      const englishVocabDone = Boolean(serverStat?.englishVocabDone)
+      const englishCompDone = Boolean(serverStat?.englishCompDone)
+      const workDone = Number(serverStat?.workDone) || ((englishVocabDone ? 1 : 0) + (englishCompDone ? 1 : 0))
+      const isComplete = Boolean(serverStat?.isComplete) || (englishVocabDone && englishCompDone)
+      const progressPercent = isComplete ? 100 : Math.min(100, workDone * 50)
+      return {
+        realmId: realm.id,
+        subject: realm.subject,
+        completionMode: 'passage',
+        workDone: isComplete ? 2 : workDone,
+        workTarget: 2,
+        englishVocabDone: englishVocabDone || isComplete,
+        englishCompDone: englishCompDone || isComplete,
+        verifiedActiveMs: isComplete ? FOCUS_BLOCK_REAL_MS : 0,
+        clientActiveMs: 0,
+        creditedMs: isComplete ? FOCUS_DISPLAY_MS : 0,
+        completedBlocks: isComplete ? 1 : 0,
+        isComplete,
+        progressPercent
+      }
+    }
+
     // Prefer server-verified ms once synced; fall back to local ms when offline/unsynced
     const verifiedActiveMs = serverStat
       ? Number(serverStat.verifiedActiveMs) || 0
@@ -199,6 +245,7 @@ export function getDailyAssignmentSnapshot(learnerAccount = readLearnerAccountSa
     return {
       realmId: realm.id,
       subject: realm.subject,
+      completionMode: 'focus',
       verifiedActiveMs,
       clientActiveMs: Math.max(Number(serverStat?.clientActiveMs) || 0, localMs),
       creditedMs: Math.floor(verifiedActiveMs * FOCUS_DISPLAY_RATE),

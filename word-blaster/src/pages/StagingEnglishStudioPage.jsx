@@ -19,6 +19,12 @@ import {
   speakTextNeural,
   stopNeuralSpeech
 } from '../utils/neuralVoice'
+import { useAdminPreviewMode } from '../utils/adminPreview'
+import {
+  DAILY_PAIR_REWARD_KSH,
+  FOCUS_REWARD_KSH,
+  saveDailySubjectsFromServer
+} from '../utils/dailySubjects'
 import TopNavBar from '../components/TopNavBar'
 import WritingCanvas from '../components/WritingCanvas'
 import { ObservatoryIcon } from '../components/RealmIcons'
@@ -32,37 +38,12 @@ const SPEED_OPTIONS = [
   { label: '1.00× Normal', value: 1.0 }
 ]
 
-const DEFAULT_ENGLISH_DAILY_QUOTA = 25
-const DEFAULT_MASTERY_THRESHOLD = 80
-const ENGLISH_DAILY_KEY = 'wb-staging-english-daily-v2'
-
-function getTodayIso() {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-function readEnglishDailyStats() {
-  const today = getTodayIso()
+function readLearnerAccount() {
   try {
-    const raw = localStorage.getItem(ENGLISH_DAILY_KEY)
-    const parsed = raw ? JSON.parse(raw) : null
-    if (parsed && parsed.date === today) return parsed
+    return JSON.parse(localStorage.getItem('learnerAccount'))
   } catch {
-    // Fallback
+    return null
   }
-  return { date: today, completedItemIds: [], sheetsSubmitted: 0 }
-}
-
-function saveEnglishDailyStats(stats) {
-  try {
-    localStorage.setItem(ENGLISH_DAILY_KEY, JSON.stringify(stats))
-  } catch {
-    // Ignore storage quota errors
-  }
-  return stats
 }
 
 function escapeRegExp(str) {
@@ -102,18 +83,28 @@ function buildParagraphSegments(text, paragraphVocab) {
   return segments
 }
 
-function StagingEnglishStudioPage() {
+function StagingEnglishStudioPage({ mode = 'staging' }) {
   const navigate = useNavigate()
   const { playSound } = useSound()
+  const isAdminPreview = useAdminPreviewMode()
+  const isStagingMode = mode === 'staging' || isAdminPreview
+
+  const learnerAccount = useMemo(() => readLearnerAccount(), [])
+  const learnerKey = !isStagingMode && learnerAccount?.id
+    ? `learner_${learnerAccount.id}`
+    : 'admin_staging'
+  const learnerName = !isStagingMode && learnerAccount?.name
+    ? learnerAccount.name
+    : 'Admin Staging'
 
   const [progressMap, setProgressMap] = useState(() => readStagingEnglishProgress())
-  const [dailyStats, setDailyStats] = useState(() => readEnglishDailyStats())
-  const [settings, setSettings] = useState({
-    englishDailyQuota: DEFAULT_ENGLISH_DAILY_QUOTA,
-    masteryThresholdPct: DEFAULT_MASTERY_THRESHOLD
+  const [englishCurrentLevel, setEnglishCurrentLevel] = useState(1)
+  const [todayEnglishWork, setTodayEnglishWork] = useState({
+    englishVocabDone: false,
+    englishCompDone: false,
+    englishComplete: false
   })
   const [redoItems, setRedoItems] = useState([])
-  const [approvedItems, setApprovedItems] = useState([])
   const [adminOverrideLocks, setAdminOverrideLocks] = useState(false)
 
   const [activePassageId, setActivePassageId] = useState(null)
@@ -136,7 +127,6 @@ function StagingEnglishStudioPage() {
   const [peekingVocabId, setPeekingVocabId] = useState(null)
   const [vocabSubmitting, setVocabSubmitting] = useState(false)
   const [vocabSubmittedSheet, setVocabSubmittedSheet] = useState(null)
-  const [vocabSelfCheck, setVocabSelfCheck] = useState({}) // { [vocabId]: true | false }
   const [vocabSyncNote, setVocabSyncNote] = useState('')
   const [vocabResetCounter, setVocabResetCounter] = useState(0)
 
@@ -146,7 +136,6 @@ function StagingEnglishStudioPage() {
   const [showPassagePane, setShowPassagePane] = useState(true)
   const [compSubmitting, setCompSubmitting] = useState(false)
   const [compSubmittedSheet, setCompSubmittedSheet] = useState(null)
-  const [compSelfCheck, setCompSelfCheck] = useState({}) // { [qId]: true | false }
   const [compSyncNote, setCompSyncNote] = useState('')
   const [compResetCounter, setCompResetCounter] = useState(0)
 
@@ -156,24 +145,43 @@ function StagingEnglishStudioPage() {
 
   const loadCurriculumMeta = useCallback(async () => {
     try {
-      const [cfg, redoRes] = await Promise.all([
-        handwrittenApi.getSettings().catch(() => null),
-        handwrittenApi.getRedoQueue('english').catch(() => null)
+      const [stateRes, redoRes] = await Promise.all([
+        handwrittenApi.getCurriculumState(learnerKey).catch(() => null),
+        handwrittenApi.getRedoQueue('english', learnerKey).catch(() => null)
       ])
-      if (cfg) {
-        setSettings({
-          englishDailyQuota: Number(cfg.englishDailyQuota) || DEFAULT_ENGLISH_DAILY_QUOTA,
-          masteryThresholdPct: Number(cfg.masteryThresholdPct) || DEFAULT_MASTERY_THRESHOLD
-        })
+      if (stateRes) {
+        setEnglishCurrentLevel(Math.max(1, Number(stateRes.englishCurrentLevel) || 1))
+        if (stateRes.todayWork) {
+          setTodayEnglishWork({
+            englishVocabDone: Boolean(stateRes.todayWork.englishVocabDone),
+            englishCompDone: Boolean(stateRes.todayWork.englishCompDone),
+            englishComplete: Boolean(stateRes.todayWork.englishComplete)
+          })
+        }
+        if (stateRes.englishPassageProgress && typeof stateRes.englishPassageProgress === 'object') {
+          setProgressMap(prev => {
+            const merged = { ...prev }
+            for (const [pId, serverRec] of Object.entries(stateRes.englishPassageProgress)) {
+              const localRec = merged[pId] || {}
+              merged[pId] = {
+                ...localRec,
+                ...serverRec,
+                hasReadPassage: Boolean(localRec.hasReadPassage || serverRec?.hasReadPassage),
+                vocabHandwrittenSubmitted: Boolean(localRec.vocabHandwrittenSubmitted || serverRec?.vocabHandwrittenSubmitted),
+                compHandwrittenSubmitted: Boolean(localRec.compHandwrittenSubmitted || serverRec?.compHandwrittenSubmitted)
+              }
+            }
+            return merged
+          })
+        }
       }
-      if (redoRes) {
-        if (Array.isArray(redoRes.redoItems)) setRedoItems(redoRes.redoItems)
-        if (Array.isArray(redoRes.approvedItems)) setApprovedItems(redoRes.approvedItems)
+      if (redoRes && Array.isArray(redoRes.redoItems)) {
+        setRedoItems(redoRes.redoItems)
       }
     } catch {
-      // Offline fallback uses default settings
+      // Offline fallback keeps cached state
     }
-  }, [])
+  }, [learnerKey])
 
   useEffect(() => {
     loadCurriculumMeta()
@@ -196,69 +204,41 @@ function StagingEnglishStudioPage() {
     }
   }, [selectedVoiceURI])
 
-  const masteryThreshold = settings.masteryThresholdPct || DEFAULT_MASTERY_THRESHOLD
-  const dailyQuota = settings.englishDailyQuota || DEFAULT_ENGLISH_DAILY_QUOTA
-
-  // Guided 10-Level English Curriculum with 80% Mastery Lock-Out:
-  // Once a passage reaches >= 80% combined mastery (Vocab + Comprehension or Parent Approval),
-  // it locks as MASTERED · CLOSED and unlocks the next classic passage!
+  // Admin-Controlled 10-Level Classic Literature Ladder:
+  // - Levels < englishCurrentLevel -> COMPLETED & CLOSED (locked from replay)
+  // - Level === englishCurrentLevel -> ACTIVE CHAPTER
+  // - Levels > englishCurrentLevel -> LOCKED (Parent advances from Admin after reading handwritten work!)
   const levelSummaries = useMemo(() => {
-    const list = []
-    let activeAssigned = false
-
-    for (let i = 0; i < STAGING_ENGLISH_PASSAGES.length; i += 1) {
-      const passage = STAGING_ENGLISH_PASSAGES[i]
+    return STAGING_ENGLISH_PASSAGES.map((passage, i) => {
+      const levelNumber = i + 1
       const rec = getStagingPassageProgress(progressMap, passage.id)
-      const totalItems = passage.vocab.length + passage.comprehension.length
-
-      const vocabCorrect = Number(rec.vocabSelfCheckedCorrect) || 0
-      const compCorrect = Number(rec.compSelfCheckedCorrect) || 0
-      const localPct = totalItems > 0 ? Math.round(((vocabCorrect + compCorrect) / totalItems) * 100) : 0
-
-      // Check Parent approval records from server
-      const passageApprovals = approvedItems.filter(a => a.reference_id === passage.id)
-      const hasParentVocabApproved = passageApprovals.some(a => a.stage_type === 'vocab')
-      const hasParentCompApproved = passageApprovals.some(a => a.stage_type === 'comprehension')
-      const bestParentPct = passageApprovals.reduce((m, a) => Math.max(m, Number(a.parent_percent) || 0), 0)
-      const parentApprovedLevel = (hasParentVocabApproved && hasParentCompApproved) || bestParentPct >= masteryThreshold
-
       const hasRedo = redoItems.some(r => r.reference_id === passage.id)
-      const effectivePct = parentApprovedLevel ? Math.max(localPct, bestParentPct || 100) : localPct
-      const isMasteredClosed = !hasRedo && (
-        parentApprovedLevel ||
-        (Boolean(rec.vocabHandwrittenSubmitted) && Boolean(rec.compHandwrittenSubmitted) && localPct >= masteryThreshold)
-      )
 
       let status = 'upcoming'
-      if (isMasteredClosed) {
+      if (levelNumber < englishCurrentLevel) {
         status = 'mastered_closed'
-      } else if (!activeAssigned) {
+      } else if (levelNumber === englishCurrentLevel) {
         status = 'active'
-        activeAssigned = true
       } else {
         status = 'upcoming'
       }
 
-      const canOpen = adminOverrideLocks || status === 'active' || hasRedo
+      const bothStagesSubmitted = Boolean(rec.vocabHandwrittenSubmitted) && Boolean(rec.compHandwrittenSubmitted)
+      const canOpen = (isStagingMode && adminOverrideLocks) || status === 'active' || hasRedo
 
-      list.push({
+      return {
         passage,
-        levelNumber: i + 1,
+        levelNumber,
         index: i,
         rec,
-        vocabCorrect,
-        compCorrect,
-        totalItems,
-        pct: effectivePct,
-        parentApprovedLevel,
         hasRedo,
+        bothStagesSubmitted,
         status, // 'mastered_closed' | 'active' | 'upcoming'
-        isMasteredClosed,
+        isMasteredClosed: status === 'mastered_closed',
         canOpen
-      })
-    }
-    return list
-  }, [progressMap, approvedItems, redoItems, masteryThreshold, adminOverrideLocks])
+      }
+    })
+  }, [progressMap, englishCurrentLevel, redoItems, isStagingMode, adminOverrideLocks])
 
   const currentActiveLevel = useMemo(
     () => levelSummaries.find(l => l.status === 'active') || levelSummaries[levelSummaries.length - 1],
@@ -336,14 +316,12 @@ function StagingEnglishStudioPage() {
     setVocabStrokes({})
     setPeekingVocabId(null)
     setVocabSubmittedSheet(null)
-    setVocabSelfCheck({})
     setVocabSyncNote('')
     setVocabResetCounter(c => c + 1)
 
     setCompStrokes({})
     setExpandedCompIds(new Set())
     setCompSubmittedSheet(null)
-    setCompSelfCheck({})
     setCompSyncNote('')
     setCompResetCounter(c => c + 1)
 
@@ -423,21 +401,11 @@ function StagingEnglishStudioPage() {
     peekTimerRef.current = setTimeout(() => setPeekingVocabId(null), 3500)
   }
 
-  const recordDailyEnglishItems = (itemIds) => {
-    const today = readEnglishDailyStats()
-    const merged = Array.from(new Set([...today.completedItemIds, ...itemIds]))
-    setDailyStats(saveEnglishDailyStats({
-      date: today.date,
-      completedItemIds: merged,
-      sheetsSubmitted: today.sheetsSubmitted + 1
-    }))
-  }
-
   // =========================================================================
-  // STAGE 2: SUBMIT ALL 10 HANDWRITTEN VOCAB ITEMS (BOTH DIRECTIONS)
+  // STAGE 2: SUBMIT ALL 10 HANDWRITTEN VOCAB ITEMS (ANTI-BLANK ENFORCED)
   // =========================================================================
   const handleSubmitVocabSheet = async () => {
-    if (!activePassage || vocabSubmitting) return
+    if (!activePassage || !activeLevel || vocabSubmitting) return
     setVocabSyncNote('')
 
     const items = activePassage.vocab.map((v, idx) => {
@@ -458,13 +426,20 @@ function StagingEnglishStudioPage() {
       }
     })
 
-    const writtenItems = items.filter(i => i.hasWorking)
-    if (writtenItems.length === 0) {
+    const blankWords = items.filter(i => !i.hasWorking)
+    if (!isStagingMode && blankWords.length > 0) {
+      setVocabSyncNote(
+        `Please write all 10 vocabulary answers with your stylus pen before submitting. Still blank: ${blankWords.map(b => `Word ${b.index}`).join(', ')}.`
+      )
+      playSound?.('wrong')
+      return
+    }
+
+    if (items.every(i => !i.hasWorking)) {
       setVocabSyncNote('Write at least one vocabulary answer with your stylus pen before submitting.')
       return
     }
 
-    // Stitch all 10 handwritten vocab answers into 1 crisp PNG for Parent Review
     const stripItems = items.map((item) => ({
       label: `V${item.index}`,
       headerText: item.direction === 'def_to_word'
@@ -475,74 +450,71 @@ function StagingEnglishStudioPage() {
     }))
     const sheetImage = stitchQuestionCanvases(stripItems, { includeEmpty: true, maxWidth: 940 })
 
-    // Default self-check pre-selects written items so student can toggle any mistakes honestly
-    const initialCheck = {}
-    items.forEach(item => {
-      initialCheck[item.id] = item.hasWorking
-    })
-    setVocabSelfCheck(initialCheck)
-
-    const initialCorrectCount = Object.values(initialCheck).filter(Boolean).length
-
-    // Update progress & daily quota immediately
-    const nextProgress = updateStagingPassageProgress(activePassage.id, prev => ({
-      ...prev,
-      vocabHandwrittenSubmitted: true,
-      vocabSelfCheckedCorrect: Math.max(prev.vocabSelfCheckedCorrect || 0, initialCorrectCount),
-      recalledVocabIds: items.filter(i => i.hasWorking).map(i => i.id)
-    }))
-    setProgressMap(nextProgress)
-    recordDailyEnglishItems(writtenItems.map(i => `v:${activePassage.id}:${i.id}`))
-    playSound?.('correct')
-
     setVocabSubmitting(true)
     let savedId = null
+    let awardKsh = 0
+    let justFinishedDaily = false
     try {
-      const learnerRaw = localStorage.getItem('learnerAccount')
-      const learner = learnerRaw ? JSON.parse(learnerRaw) : null
-
       const res = await handwrittenApi.submitEnglish({
-        learnerId: learner?.id ? `learner_${learner.id}` : 'admin_staging',
-        learnerName: learner?.name ? `${learner.name} (Staging)` : 'Admin Staging',
+        learnerId: learnerKey,
+        learnerName,
         passageId: activePassage.id,
         passageTitle: activePassage.title,
+        levelNumber: activeLevel.levelNumber,
         stageType: 'vocab',
         items,
         sheetImage,
-        selfCheckedCount: initialCorrectCount,
-        isStaging: true
+        isStaging: isStagingMode
       })
       savedId = res.submissionId
+      awardKsh = Number(res.awardKsh) || 0
+
+      if (res.todayWork) {
+        const wasComplete = todayEnglishWork.englishComplete
+        setTodayEnglishWork({
+          englishVocabDone: Boolean(res.todayWork.englishVocabDone),
+          englishCompDone: Boolean(res.todayWork.englishCompDone),
+          englishComplete: Boolean(res.todayWork.englishComplete)
+        })
+        if (!wasComplete && res.todayWork.englishComplete) {
+          justFinishedDaily = true
+        }
+      }
+
+      if (res.dailyFocus && learnerAccount?.id && !isStagingMode) {
+        saveDailySubjectsFromServer(learnerAccount.id, res.dailyFocus)
+      }
     } catch (err) {
+      if (err?.status === 400) {
+        setVocabSyncNote(err.message || 'Please complete all 10 vocabulary words before submitting.')
+        setVocabSubmitting(false)
+        return
+      }
       setVocabSyncNote(`Answer Key unlocked locally, but upload to Parent Review failed (${err.message || 'offline'}).`)
     } finally {
       setVocabSubmitting(false)
     }
 
+    const nextProgress = updateStagingPassageProgress(activePassage.id, prev => ({
+      ...prev,
+      hasReadPassage: true,
+      vocabHandwrittenSubmitted: true,
+      recalledVocabIds: items.filter(i => i.hasWorking).map(i => i.id)
+    }))
+    setProgressMap(nextProgress)
+    playSound?.(awardKsh > 0 ? 'focusBlockComplete' : 'correct')
+
     setVocabSubmittedSheet({
       submissionId: savedId,
-      writtenCount: writtenItems.length,
-      total: items.length
-    })
-  }
-
-  const toggleVocabSelfCheck = (vocabId) => {
-    if (!activePassage) return
-    setVocabSelfCheck(prev => {
-      const next = { ...prev, [vocabId]: !prev[vocabId] }
-      const correctCount = Object.values(next).filter(Boolean).length
-      const updated = updateStagingPassageProgress(activePassage.id, rec => ({
-        ...rec,
-        vocabHandwrittenSubmitted: true,
-        vocabSelfCheckedCorrect: correctCount
-      }))
-      setProgressMap(updated)
-      return next
+      writtenCount: items.filter(i => i.hasWorking).length,
+      total: items.length,
+      awardKsh,
+      justFinishedDaily
     })
   }
 
   // =========================================================================
-  // STAGE 3: SUBMIT ALL 6 HANDWRITTEN COMPREHENSION ANSWERS (WIDE RULED PAPER)
+  // STAGE 3: SUBMIT ALL 6 HANDWRITTEN COMPREHENSION ANSWERS (ANTI-BLANK ENFORCED)
   // =========================================================================
   const toggleCompExpand = (qId) => {
     setExpandedCompIds(prev => {
@@ -554,12 +526,13 @@ function StagingEnglishStudioPage() {
   }
 
   const handleSubmitCompSheet = async () => {
-    if (!activePassage || compSubmitting) return
+    if (!activePassage || !activeLevel || compSubmitting) return
     setCompSyncNote('')
 
     const items = activePassage.comprehension.map((q, idx) => {
       const strokes = compStrokes[q.id] || []
-      const hasInk = hasInkStrokes(strokes)
+      const inkCount = strokes.filter(s => !s.isEraser).length
+      const hasInk = inkCount >= 2
       return {
         questionId: q.id,
         index: idx + 1,
@@ -570,12 +543,20 @@ function StagingEnglishStudioPage() {
         markScheme: q.markScheme,
         modelAnswer: q.modelAnswer,
         hasWorking: hasInk,
-        strokeCount: strokes.filter(s => !s.isEraser).length
+        strokeCount: inkCount
       }
     })
 
-    const writtenItems = items.filter(i => i.hasWorking)
-    if (writtenItems.length === 0) {
+    const blankQs = items.filter(i => !i.hasWorking)
+    if (!isStagingMode && blankQs.length > 0) {
+      setCompSyncNote(
+        `Please write full handwritten answers for all ${items.length} comprehension questions before submitting. Still missing: ${blankQs.map(b => `Question ${b.index}`).join(', ')}.`
+      )
+      playSound?.('wrong')
+      return
+    }
+
+    if (items.every(i => i.strokeCount === 0)) {
       setCompSyncNote('Write at least one comprehension answer with your stylus pen before submitting.')
       return
     }
@@ -588,67 +569,66 @@ function StagingEnglishStudioPage() {
     }))
     const sheetImage = stitchQuestionCanvases(stripItems, { includeEmpty: true, maxWidth: 940 })
 
-    const initialCheck = {}
-    items.forEach(item => {
-      initialCheck[item.questionId] = item.hasWorking
-    })
-    setCompSelfCheck(initialCheck)
-    const initialCorrectCount = Object.values(initialCheck).filter(Boolean).length
-
-    const nextProgress = updateStagingPassageProgress(activePassage.id, prev => ({
-      ...prev,
-      comprehensionSubmitted: true,
-      compHandwrittenSubmitted: true,
-      compSelfCheckedCorrect: Math.max(prev.compSelfCheckedCorrect || 0, initialCorrectCount)
-    }))
-    setProgressMap(nextProgress)
-    recordDailyEnglishItems(writtenItems.map(i => `c:${activePassage.id}:${i.questionId}`))
-    playSound?.('correct')
-
     setCompSubmitting(true)
     let savedId = null
+    let awardKsh = 0
+    let justFinishedDaily = false
     try {
-      const learnerRaw = localStorage.getItem('learnerAccount')
-      const learner = learnerRaw ? JSON.parse(learnerRaw) : null
-
       const res = await handwrittenApi.submitEnglish({
-        learnerId: learner?.id ? `learner_${learner.id}` : 'admin_staging',
-        learnerName: learner?.name ? `${learner.name} (Staging)` : 'Admin Staging',
+        learnerId: learnerKey,
+        learnerName,
         passageId: activePassage.id,
         passageTitle: activePassage.title,
+        levelNumber: activeLevel.levelNumber,
         stageType: 'comprehension',
         items,
         sheetImage,
-        selfCheckedCount: initialCorrectCount,
-        isStaging: true
+        isStaging: isStagingMode
       })
       savedId = res.submissionId
+      awardKsh = Number(res.awardKsh) || 0
+
+      if (res.todayWork) {
+        const wasComplete = todayEnglishWork.englishComplete
+        setTodayEnglishWork({
+          englishVocabDone: Boolean(res.todayWork.englishVocabDone),
+          englishCompDone: Boolean(res.todayWork.englishCompDone),
+          englishComplete: Boolean(res.todayWork.englishComplete)
+        })
+        if (!wasComplete && res.todayWork.englishComplete) {
+          justFinishedDaily = true
+        }
+      }
+
+      if (res.dailyFocus && learnerAccount?.id && !isStagingMode) {
+        saveDailySubjectsFromServer(learnerAccount.id, res.dailyFocus)
+      }
     } catch (err) {
+      if (err?.status === 400) {
+        setCompSyncNote(err.message || 'Please complete all comprehension answers before submitting.')
+        setCompSubmitting(false)
+        return
+      }
       setCompSyncNote(`Model answers unlocked locally, but upload to Parent Review failed (${err.message || 'offline'}).`)
     } finally {
       setCompSubmitting(false)
     }
 
+    const nextProgress = updateStagingPassageProgress(activePassage.id, prev => ({
+      ...prev,
+      hasReadPassage: true,
+      comprehensionSubmitted: true,
+      compHandwrittenSubmitted: true
+    }))
+    setProgressMap(nextProgress)
+    playSound?.(awardKsh > 0 ? 'focusBlockComplete' : 'correct')
+
     setCompSubmittedSheet({
       submissionId: savedId,
-      writtenCount: writtenItems.length,
-      total: items.length
-    })
-  }
-
-  const toggleCompSelfCheck = (qId) => {
-    if (!activePassage) return
-    setCompSelfCheck(prev => {
-      const next = { ...prev, [qId]: !prev[qId] }
-      const correctCount = Object.values(next).filter(Boolean).length
-      const updated = updateStagingPassageProgress(activePassage.id, rec => ({
-        ...rec,
-        comprehensionSubmitted: true,
-        compHandwrittenSubmitted: true,
-        compSelfCheckedCorrect: correctCount
-      }))
-      setProgressMap(updated)
-      return next
+      writtenCount: items.filter(i => i.strokeCount > 0).length,
+      total: items.length,
+      awardKsh,
+      justFinishedDaily
     })
   }
 
@@ -704,32 +684,30 @@ function StagingEnglishStudioPage() {
     )
   }
 
-  const dailyDoneCount = dailyStats.completedItemIds.length
-  const dailyPct = Math.min(100, Math.round((dailyDoneCount / Math.max(1, dailyQuota)) * 100))
-  const masteredLevelsCount = levelSummaries.filter(l => l.isMasteredClosed).length
+  const completedLevelsCount = Math.min(STAGING_ENGLISH_PASSAGES.length, Math.max(0, englishCurrentLevel - 1))
+  const dailyStepsDone = (todayEnglishWork.englishVocabDone ? 1 : 0) + (todayEnglishWork.englishCompDone ? 1 : 0)
+  const dailyEnglishPct = todayEnglishWork.englishComplete ? 100 : dailyStepsDone * 50
 
   // =========================================================================
-  // VIEW 1: GUIDED 10-LEVEL ENGLISH CURRICULUM (80% MASTERY LOCK-OUT · NO AI)
+  // VIEW 1: GUIDED 10-LEVEL CLASSIC LITERATURE LADDER (ADMIN-CONTROLLED)
   // =========================================================================
   if (!activePassage) {
     return (
       <div className="eng-studio-page">
-        <TopNavBar
-          activeRealm="english"
-          title="English Studio · Digital-Analog Curriculum (Staging)"
-          subtitle={`10 Public Domain Classics (UK Year 7–8) · Stylus Pen · ${dailyQuota} Items/Day · ${masteryThreshold}% Mastery Lock-Out`}
-        />
+        <TopNavBar />
 
         <main className="eng-library-shell">
-          <div className="stg-banner-bar">
-            <div>
-              <span className="stg-pill">Admin Staging Preview · Hidden From Learners</span>
-              <strong>Digital-Analog English Curriculum (Zero AI · Stylus Pen)</strong> — 10 witty Project Gutenberg public-domain classics (8 paragraphs each), fancy illuminated margin vocabulary, stylus-written Audio Vocab (both directions), and stylus-written Comprehension saved for Parent Review.
+          {isStagingMode && (
+            <div className="stg-banner-bar">
+              <div>
+                <span className="stg-pill">Admin Preview Mode</span>
+                <strong>English Classic Literature Curriculum</strong> — Previewing as Admin (learner rewards are not affected).
+              </div>
+              <button type="button" className="tp-btn-secondary" onClick={() => navigate('/admin-dashboard')}>
+                &larr; Back to Admin
+              </button>
             </div>
-            <button type="button" className="tp-btn-secondary" onClick={() => navigate('/admin-dashboard')}>
-              &larr; Back to Admin
-            </button>
-          </div>
+          )}
 
           {/* Parent Sent Back to Redo Banner */}
           {redoItems.length > 0 && (
@@ -760,19 +738,18 @@ function StagingEnglishStudioPage() {
             </section>
           )}
 
-          {/* Hero & Daily Quota */}
+          {/* Hero & Today's Full-Passage Goal */}
           <section className="eng-hero-card tp-card">
             <div className="eng-hero-copy">
               <div className="eng-hero-badges">
-                <span className="tp-pill is-blue">UK Year 7–8 · Age 12–13</span>
-                <span className="tp-pill is-green">Zero AI · Paper &amp; Pen on Screen</span>
-                <span className="tp-pill is-amber">{dailyQuota} Handwritten Items / Day · No Timer</span>
+                <span className="tp-pill is-blue">UK Year 7–8 · 10 Classic Stories</span>
+                <span className="tp-pill is-green">Stylus Pen · No Timer</span>
+                <span className="tp-pill is-amber">Full Passage = KSh {FOCUS_REWARD_KSH} Reward</span>
               </div>
               <h1>10-Level Classic Literature Curriculum</h1>
               <p className="eng-hero-lead">
-                Authentic public-domain comedy and adventure excerpts (Jerome, Saki, Wilde, Grahame, Nesbit, Carroll,
-                Dickens, Twain, Conan Doyle &amp; O. Henry). Complete each passage with your stylus pen — once a level reaches{' '}
-                <strong>{masteryThreshold}% mastery</strong>, it closes automatically and unlocks the next classic!
+                Read witty literary classics with illuminated margin definitions, write all 10 vocabulary answers by ear with your stylus pen, and handwrite all 6 comprehension answers.
+                Once your parent reviews your handwritten reasoning, they unlock the next classic chapter!
               </p>
 
               <div className="eng-method-strip">
@@ -786,15 +763,15 @@ function StagingEnglishStudioPage() {
                 <div className="eng-method-step">
                   <span className="eng-step-badge">2</span>
                   <div>
-                    <strong>Listen &amp; Write Vocab (Pen)</strong>
+                    <strong>Listen &amp; Write Vocab (All 10)</strong>
                     <span>5 Hear Def → Write Word + 5 Hear Word → Write Meaning</span>
                   </div>
                 </div>
                 <div className="eng-method-step">
                   <span className="eng-step-badge">3</span>
                   <div>
-                    <strong>Write Comprehension (Pen)</strong>
-                    <span>6 ruled-paper answers saved for Parent Review + Model Key</span>
+                    <strong>Write Comprehension (All 6)</strong>
+                    <span>Ruled-paper answers sent to Parent to unlock next level</span>
                   </div>
                 </div>
               </div>
@@ -807,9 +784,9 @@ function StagingEnglishStudioPage() {
                     onClick={() => openPassage(currentActiveLevel.passage)}
                   >
                     <span>
-                      {currentActiveLevel.isMasteredClosed
-                        ? 'All 10 Classic Levels Mastered!'
-                        : `Continue Level ${currentActiveLevel.levelNumber}: ${currentActiveLevel.passage.title}`}
+                      {englishCurrentLevel > STAGING_ENGLISH_PASSAGES.length
+                        ? 'All 10 Classic Levels Completed!'
+                        : `Open Active Level ${currentActiveLevel.levelNumber}: ${currentActiveLevel.passage.title}`}
                     </span>
                     <ObservatoryIcon name="arrow-right" size={16} />
                   </button>
@@ -817,44 +794,55 @@ function StagingEnglishStudioPage() {
               )}
             </div>
 
-            <div className="stg-daily-quota-panel">
+            <div className={`stg-daily-quota-panel ${todayEnglishWork.englishComplete ? 'is-complete' : ''}`}>
               <div className="stg-daily-top">
-                <span>Today&apos;s Writing Quota</span>
-                <strong>{dailyDoneCount} / {dailyQuota} items</strong>
+                <span>Today&apos;s English Goal</span>
+                <strong>{todayEnglishWork.englishComplete ? 'Complete ✓' : `${dailyStepsDone} / 2 Parts`}</strong>
               </div>
               <div className="tp-progress-track" style={{ height: '12px' }}>
-                <div className="tp-progress-fill" style={{ width: `${dailyPct}%` }} />
+                <div
+                  className="tp-progress-fill"
+                  style={{ width: `${dailyEnglishPct}%`, background: todayEnglishWork.englishComplete ? '#16a34a' : undefined }}
+                />
               </div>
               <div className="stg-daily-meta">
-                <span>Levels mastered &amp; closed: <strong>{masteredLevelsCount} / {STAGING_ENGLISH_PASSAGES.length}</strong></span>
-                <span>Mastery lock-out bar: <strong>{masteryThreshold}%</strong></span>
-                <span>Total bank: <strong>{TOTAL_STAGING_VOCAB_COUNT} vocab · {TOTAL_STAGING_COMPREHENSION_COUNT} comp Qs</strong></span>
+                <span>
+                  {todayEnglishWork.englishVocabDone ? '✓ Stage 2: All 10 Audio Vocab written' : '○ Stage 2: Write all 10 Audio Vocab words'}
+                </span>
+                <span>
+                  {todayEnglishWork.englishCompDone ? '✓ Stage 3: All 6 Comprehension Qs written' : '○ Stage 3: Write all 6 Comprehension answers'}
+                </span>
+                <span>
+                  Current unlocked level: <strong>Level {Math.min(STAGING_ENGLISH_PASSAGES.length, englishCurrentLevel)} / {STAGING_ENGLISH_PASSAGES.length}</strong> ({completedLevelsCount} closed)
+                </span>
               </div>
             </div>
           </section>
 
-          {/* Roadmap header + Admin Override Toggle */}
+          {/* Roadmap header + Admin Override Toggle (Admin only!) */}
           <div className="stg-ladder-head">
             <div>
-              <h2>Guided 10-Level Classic Ladder ({masteryThreshold}% Mastery Lock-Out)</h2>
+              <h2>Guided 10-Level Classic Ladder (Parent-Approved Progression)</h2>
               <p className="stg-muted">
-                Mastered passages lock automatically so he reads fresh classics instead of replaying memorized texts.
+                Complete your active passage with neat handwriting — your parent reviews your work in Admin and unlocks the next chapter! ({TOTAL_STAGING_VOCAB_COUNT} vocab words · {TOTAL_STAGING_COMPREHENSION_COUNT} written questions)
               </p>
             </div>
-            <label className="stg-override-toggle">
-              <input
-                type="checkbox"
-                checked={adminOverrideLocks}
-                onChange={(e) => setAdminOverrideLocks(e.target.checked)}
-              />
-              <span>Admin Testing: Override Level Locks</span>
-            </label>
+            {isStagingMode && (
+              <label className="stg-override-toggle">
+                <input
+                  type="checkbox"
+                  checked={adminOverrideLocks}
+                  onChange={(e) => setAdminOverrideLocks(e.target.checked)}
+                />
+                <span>Admin Preview: Override Level Locks</span>
+              </label>
+            )}
           </div>
 
           {/* 10 Passage Level Cards */}
           <section className="eng-passage-grid" aria-label="10-Level Guided Public Domain English Curriculum">
             {levelSummaries.map((lvl) => {
-              const { passage, levelNumber, rec, pct, status, isMasteredClosed, canOpen, hasRedo } = lvl
+              const { passage, levelNumber, rec, status, isMasteredClosed, canOpen, hasRedo, bothStagesSubmitted } = lvl
               const isUpcoming = status === 'upcoming'
               const isActive = status === 'active'
 
@@ -865,15 +853,16 @@ function StagingEnglishStudioPage() {
                     'eng-passage-card tp-card',
                     isActive ? 'stg-card-active' : '',
                     isMasteredClosed ? 'stg-card-mastered-closed' : '',
-                    isUpcoming && !adminOverrideLocks ? 'stg-card-locked' : ''
+                    isUpcoming && !(isStagingMode && adminOverrideLocks) ? 'stg-card-locked' : ''
                   ].join(' ')}
                   style={{ '--eng-accent': passage.accent, '--eng-soft': passage.accentSoft }}
                 >
                   <div className="eng-card-top">
                     <span className="eng-genre-pill">Level {levelNumber} · {passage.author}</span>
-                    {isActive && <span className="stg-level-badge is-active">▶ Active Level</span>}
-                    {isMasteredClosed && <span className="stg-level-badge is-closed">✓ Mastered · Closed</span>}
-                    {isUpcoming && <span className="stg-level-badge is-locked">🔒 Upcoming</span>}
+                    {isActive && !bothStagesSubmitted && <span className="stg-level-badge is-active">▶ Active Chapter</span>}
+                    {isActive && bothStagesSubmitted && <span className="stg-level-badge is-waiting">📬 Awaiting Parent</span>}
+                    {isMasteredClosed && <span className="stg-level-badge is-closed">✓ Completed · Closed</span>}
+                    {isUpcoming && <span className="stg-level-badge is-locked">🔒 Locked</span>}
                     {hasRedo && <span className="stg-level-badge is-redo">↺ Redo</span>}
                   </div>
 
@@ -890,17 +879,14 @@ function StagingEnglishStudioPage() {
                   </div>
 
                   <div className="stg-card-metrics">
-                    <span className={rec.hasReadPassage ? 'is-done' : ''}>
-                      {rec.hasReadPassage ? '✓ Read' : '○ 8 Paras'}
+                    <span className={rec.hasReadPassage || isMasteredClosed ? 'is-done' : ''}>
+                      {rec.hasReadPassage || isMasteredClosed ? '✓ Read' : '○ 8 Paras'}
                     </span>
-                    <span className={rec.vocabHandwrittenSubmitted ? 'is-done' : ''}>
-                      🎧 {rec.vocabHandwrittenSubmitted ? `${lvl.vocabCorrect}/${passage.vocab.length} vocab` : '10 Audio Vocab'}
+                    <span className={rec.vocabHandwrittenSubmitted || isMasteredClosed ? 'is-done' : ''}>
+                      🎧 {rec.vocabHandwrittenSubmitted || isMasteredClosed ? '✓ 10/10 Vocab' : '10 Audio Vocab'}
                     </span>
-                    <span className={rec.compHandwrittenSubmitted ? 'is-done' : ''}>
-                      ✍️ {rec.compHandwrittenSubmitted ? `${lvl.compCorrect}/${passage.comprehension.length} comp` : `${passage.comprehension.length} Comp Qs`}
-                    </span>
-                    <span className={pct >= masteryThreshold ? 'is-done' : ''}>
-                      Mastery: {pct}%
+                    <span className={rec.compHandwrittenSubmitted || isMasteredClosed ? 'is-done' : ''}>
+                      ✍️ {rec.compHandwrittenSubmitted || isMasteredClosed ? '✓ 6/6 Comp' : '6 Comp Qs'}
                     </span>
                   </div>
 
@@ -911,13 +897,15 @@ function StagingEnglishStudioPage() {
                     onClick={() => openPassage(passage)}
                   >
                     <span>
-                      {isMasteredClosed && !adminOverrideLocks
-                        ? `✓ Closed (${pct}% ≥ ${masteryThreshold}%)`
-                        : isUpcoming && !adminOverrideLocks
-                          ? `Reach ${masteryThreshold}% in Level ${levelNumber - 1}`
+                      {isMasteredClosed && !(isStagingMode && adminOverrideLocks)
+                        ? '✓ Completed & Closed'
+                        : isUpcoming && !(isStagingMode && adminOverrideLocks)
+                          ? 'Parent Unlocks After Previous Level'
                           : isMasteredClosed
                             ? 'Admin Inspect Passage'
-                            : `Open Level ${levelNumber}`}
+                            : bothStagesSubmitted
+                              ? `Review Submitted Level ${levelNumber}`
+                              : `Open Level ${levelNumber}`}
                     </span>
                     {canOpen && <ObservatoryIcon name="arrow-right" size={16} />}
                   </button>
@@ -936,21 +924,14 @@ function StagingEnglishStudioPage() {
   const exploredSet = new Set(activeRecord?.exploredVocabIds || [])
   const readProgressPct = Math.round((seenParagraphs.size / activePassage.paragraphs.length) * 100)
   const vocabDrawnCount = activePassage.vocab.filter(v => hasInkStrokes(vocabStrokes[v.id])).length
-  const compDrawnCount = activePassage.comprehension.filter(q => hasInkStrokes(compStrokes[q.id])).length
-  const vocabCheckedCount = Object.values(vocabSelfCheck).filter(Boolean).length
-  const compCheckedCount = Object.values(compSelfCheck).filter(Boolean).length
-  const nextLevel = levelSummaries[activeLevel.index + 1] || null
+  const compDrawnCount = activePassage.comprehension.filter(q => (compStrokes[q.id] || []).filter(s => !s.isEraser).length >= 2).length
 
   return (
     <div
       className="eng-studio-page"
       style={{ '--eng-accent': activePassage.accent, '--eng-soft': activePassage.accentSoft }}
     >
-      <TopNavBar
-        activeRealm="english"
-        title={`Level ${activeLevel.levelNumber}: ${activePassage.title}`}
-        subtitle={`${activePassage.author} · ${activePassage.sourceBook} · Today: ${dailyDoneCount}/${dailyQuota} items`}
-      />
+      <TopNavBar />
 
       {/* Sticky 3-Stage Stepper Bar */}
       <div className="eng-stage-bar">
@@ -1163,8 +1144,8 @@ function StagingEnglishStudioPage() {
 
           <section className="eng-read-finish-card tp-card">
             <div className="eng-finish-copy">
-              <span className="tp-pill is-green">All 8 Paragraphs Complete</span>
-              <h2>Pick Up Your Stylus Pen: Listen &amp; Write Vocabulary Next</h2>
+              <span className="tp-pill is-green">All 8 Paragraphs Read</span>
+              <h2>Next: Pick Up Your Stylus Pen for Audio Vocabulary</h2>
               <p className="eng-big-picture-recap">{activePassage.bigPictureSummary}</p>
             </div>
             <div className="eng-finish-actions">
@@ -1173,7 +1154,7 @@ function StagingEnglishStudioPage() {
                 className="tp-btn-primary eng-unlock-btn"
                 onClick={() => handleCompleteReading('vocab-write')}
               >
-                <span>Stage 2: Listen &amp; Write Vocabulary (Stylus Pen)</span>
+                <span>Stage 2: Listen &amp; Write Vocabulary (All 10)</span>
                 <ObservatoryIcon name="arrow-right" size={17} />
               </button>
               <button
@@ -1189,18 +1170,18 @@ function StagingEnglishStudioPage() {
       )}
 
       {/* ================================================================= */}
-      {/* STAGE 2: LISTEN & WRITE VOCABULARY (STYLUS PEN — BOTH DIRECTIONS) */}
+      {/* STAGE 2: LISTEN & WRITE VOCABULARY (STYLUS PEN — ALL 10 REQUIRED) */}
       {/* ================================================================= */}
       {stage === 'vocab-write' && (
         <main className="stg-recall-shell">
           <section className="tp-card stg-recall-header">
             <div>
-              <span className="tp-pill is-blue">Stage 2 · Stylus Handwriting · Both Directions</span>
+              <span className="tp-pill is-blue">Stage 2 · Stylus Handwriting · All 10 Required</span>
               <h1>Listen &amp; Write Vocabulary by Hand</h1>
               <p className="stg-muted">
                 <strong>Part A (Words 1–5):</strong> Listen to the meaning and write the exact vocabulary <strong>word</strong> on ruled paper.{' '}
                 <strong>Part B (Words 6–10):</strong> Listen to the word and write its <strong>meaning</strong> in your own words.
-                When you submit, your full sheet is saved for Parent Review and the Answer Key unlocks!
+                All 10 canvases must be written (no blanks) to submit for Parent Review!
               </p>
             </div>
             <div className="stg-recall-counter">
@@ -1214,7 +1195,7 @@ function StagingEnglishStudioPage() {
               <div className="stg-report-top">
                 <div>
                   <span className="tp-pill is-green">Saved for Parent Review · Answer Key Unlocked</span>
-                  <h2>Self-Check Score: {vocabCheckedCount} / {activePassage.vocab.length} ({Math.round((vocabCheckedCount / activePassage.vocab.length) * 100)}%)</h2>
+                  <h2>Stage 2 Complete ({vocabSubmittedSheet.writtenCount}/{vocabSubmittedSheet.total} Written)</h2>
                 </div>
                 <button
                   type="button"
@@ -1224,8 +1205,19 @@ function StagingEnglishStudioPage() {
                   Continue to Stage 3: Comprehension &rarr;
                 </button>
               </div>
+
+              {(vocabSubmittedSheet.justFinishedDaily || vocabSubmittedSheet.awardKsh > 0) && (
+                <div className="stg-reward-celebration">
+                  <strong>
+                    {vocabSubmittedSheet.awardKsh > 0
+                      ? `🎉 Full English Passage Complete! +KSh ${vocabSubmittedSheet.awardKsh} added to your Reward Vault!`
+                      : `🎉 Full English Passage Complete! Finish your second subject today to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
+                  </strong>
+                </div>
+              )}
+
               <p className="stg-overall-comment">
-                Compare your handwritten words and definitions below against the official key, and tick honestly how many you got right. Your parent will also inspect your full handwritten sheet!
+                Compare your handwritten answers below with the official Answer Key. Your full sheet is now ready for Parent Review!
               </p>
               {vocabSyncNote && <div className="stg-gemini-notice">{vocabSyncNote}</div>}
             </section>
@@ -1244,14 +1236,17 @@ function StagingEnglishStudioPage() {
               const isPeeking = peekingVocabId === v.id
               const strokes = vocabStrokes[v.id] || []
               const inkCount = strokes.filter(s => !s.isEraser).length
+              const hasInk = hasInkStrokes(strokes)
 
               return (
                 <article key={`${v.id}-${vocabResetCounter}`} className="tp-card stg-pen-vocab-card">
                   <div className="stg-pen-vocab-head">
                     <div className="stg-pen-vocab-title">
                       <span className="stg-q-num">{CIRCLED_NUMS[idx]} Word {idx + 1}</span>
-                      <span className="stg-dir-chip is-a">Hear Definition → Write the Word</span>
-                      <span className="stg-pos-badge">{v.pos} · Paragraph {v.paragraphIndex + 1}</span>
+                      <span className="stg-dir-chip is-a">Hear Definition → Write Word</span>
+                      <span className={`stg-ready-pill ${hasInk ? 'is-ready' : 'is-pending'}`}>
+                        {hasInk ? '✓ Written' : 'Blank'}
+                      </span>
                     </div>
                     <div className="stg-audio-controls">
                       <button
@@ -1267,7 +1262,7 @@ function StagingEnglishStudioPage() {
                           className="tp-btn-secondary"
                           onClick={() => handleQuickPeek(v.id)}
                         >
-                          👁 Quick Hint (3.5s)
+                          👁 Hint (3.5s)
                         </button>
                       )}
                     </div>
@@ -1281,7 +1276,7 @@ function StagingEnglishStudioPage() {
 
                   <div className="stg-canvas-field">
                     <div className="stg-canvas-caption">
-                      <span>✍️ Write the matching vocabulary word neatly on the line below ({inkCount} strokes)</span>
+                      <span>✍️ Write the matching vocabulary word neatly on the line ({inkCount} strokes)</span>
                     </div>
                     <WritingCanvas
                       paperMode="lined"
@@ -1297,18 +1292,11 @@ function StagingEnglishStudioPage() {
                   </div>
 
                   {vocabSubmittedSheet && (
-                    <div className={`stg-selfcheck-box ${vocabSelfCheck[v.id] ? 'is-yes' : 'is-no'}`}>
+                    <div className="stg-selfcheck-box is-yes">
                       <div>
                         <strong>Official Answer: {v.word}</strong> ({v.pos} · <em>{v.phonetic}</em>)
                         <p className="stg-key-sub">Definition heard: {v.simpleDefinition}</p>
                       </div>
-                      <button
-                        type="button"
-                        className={`stg-selfcheck-btn ${vocabSelfCheck[v.id] ? 'is-yes' : 'is-no'}`}
-                        onClick={() => toggleVocabSelfCheck(v.id)}
-                      >
-                        {vocabSelfCheck[v.id] ? '✓ I Wrote It Right' : '✕ Needs Practice'}
-                      </button>
                     </div>
                   )}
                 </article>
@@ -1330,6 +1318,7 @@ function StagingEnglishStudioPage() {
               const isPeeking = peekingVocabId === v.id
               const strokes = vocabStrokes[v.id] || []
               const inkCount = strokes.filter(s => !s.isEraser).length
+              const hasInk = hasInkStrokes(strokes)
 
               return (
                 <article key={`${v.id}-${vocabResetCounter}`} className="tp-card stg-pen-vocab-card">
@@ -1338,6 +1327,9 @@ function StagingEnglishStudioPage() {
                       <span className="stg-q-num">{CIRCLED_NUMS[idx]} Word {idx + 1}</span>
                       <span className="stg-dir-chip is-b">Hear Word → Write Meaning</span>
                       <span className="stg-pos-badge">{v.word} ({v.pos})</span>
+                      <span className={`stg-ready-pill ${hasInk ? 'is-ready' : 'is-pending'}`}>
+                        {hasInk ? '✓ Written' : 'Blank'}
+                      </span>
                     </div>
                     <div className="stg-audio-controls">
                       <button
@@ -1353,7 +1345,7 @@ function StagingEnglishStudioPage() {
                           className="tp-btn-secondary"
                           onClick={() => handleQuickPeek(v.id)}
                         >
-                          👁 Quick Peek (3.5s)
+                          👁 Peek (3.5s)
                         </button>
                       )}
                     </div>
@@ -1383,20 +1375,13 @@ function StagingEnglishStudioPage() {
                   </div>
 
                   {vocabSubmittedSheet && (
-                    <div className={`stg-selfcheck-box ${vocabSelfCheck[v.id] ? 'is-yes' : 'is-no'}`}>
+                    <div className="stg-selfcheck-box is-yes">
                       <div>
                         <strong>Official Meaning of &ldquo;{v.word}&rdquo;:</strong> {v.simpleDefinition}
                         {v.plainClues?.length > 0 && (
                           <p className="stg-key-sub">Key ideas: {v.plainClues.join(' · ')}</p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className={`stg-selfcheck-btn ${vocabSelfCheck[v.id] ? 'is-yes' : 'is-no'}`}
-                        onClick={() => toggleVocabSelfCheck(v.id)}
-                      >
-                        {vocabSelfCheck[v.id] ? '✓ Meaning Matches' : '✕ Needs Practice'}
-                      </button>
                     </div>
                   )}
                 </article>
@@ -1410,7 +1395,7 @@ function StagingEnglishStudioPage() {
 
           <div className="tp-card stg-bottom-submit-bar">
             <span className="stg-muted">
-              All 10 handwritten vocabulary canvases are stitched into 1 sheet for Parent Review (Zero AI).
+              <strong>{vocabDrawnCount}/10 vocabulary answers written:</strong> All 10 must be completed (no blanks) to save for Parent Review.
             </span>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               {!vocabSubmittedSheet ? (
@@ -1422,7 +1407,7 @@ function StagingEnglishStudioPage() {
                 >
                   {vocabSubmitting
                     ? 'Saving Handwritten Vocab Sheet...'
-                    : `Submit 10 Handwritten Vocab Answers (${vocabDrawnCount}/10 Written)`}
+                    : `Submit All 10 Handwritten Vocab Answers (${vocabDrawnCount}/10)`}
                 </button>
               ) : (
                 <button
@@ -1439,17 +1424,17 @@ function StagingEnglishStudioPage() {
       )}
 
       {/* ================================================================= */}
-      {/* STAGE 3: HANDWRITTEN COMPREHENSION ON WIDE RULED PAPER (NO AI)    */}
+      {/* STAGE 3: HANDWRITTEN COMPREHENSION (ALL 6 REQUIRED · PARENT UNLOCKS) */}
       {/* ================================================================= */}
       {stage === 'comprehension' && (
         <main className="stg-comp-shell">
           <section className="tp-card stg-comp-banner">
             <div>
-              <span className="tp-pill is-blue">Stage 3 · Stylus Handwriting on Wide Lined Paper · Zero AI</span>
+              <span className="tp-pill is-blue">Stage 3 · Stylus Handwriting on Wide Ruled Paper · All 6 Required</span>
               <h1>Handwritten Comprehension — {activePassage.title}</h1>
               <p className="stg-muted">
-                Write your answers neatly using your stylus pen on the ruled lines below — just like an English exercise book.
-                When finished, submit to save your full handwritten sheet for Parent Review and unlock the Official Model Answers.
+                Write neat full-sentence answers on the ruled lines for all {activePassage.comprehension.length} questions (blank answers don&apos;t count).
+                Your parent reads your handwriting and unlocks Level {activeLevel.levelNumber + 1} from Admin!
               </p>
             </div>
             <div className="stg-comp-stats">
@@ -1504,37 +1489,31 @@ function StagingEnglishStudioPage() {
                 <div className="tp-card stg-report-summary">
                   <div className="stg-report-top">
                     <div>
-                      <span className="tp-pill is-green">Saved for Parent Review · Model Answers Unlocked</span>
+                      <span className="tp-pill is-green">Submitted to Parent · Model Answers Unlocked</span>
                       <h2>
-                        Self-Check: {compCheckedCount} / {activePassage.comprehension.length} Key Points Covered · Level Mastery: {activeLevel.pct}%
+                        Stage 3 Complete ({compSubmittedSheet.writtenCount}/{compSubmittedSheet.total} Written)
                       </h2>
                     </div>
                   </div>
-                  <p className="stg-overall-comment">
-                    Compare each of your handwritten answers against the Official Model Answer below. Your parent will also inspect your full stitched sheet in Admin!
-                  </p>
 
-                  {activeLevel.isMasteredClosed && (
-                    <div className="smw-level-unlocked-box">
-                      <div>
-                        <strong>🎉 Level {activeLevel.levelNumber} Mastered ({activeLevel.pct}% ≥ {masteryThreshold}%) — Passage Closed!</strong>
-                        <p>
-                          {nextLevel
-                            ? `You have mastered this classic! Level ${nextLevel.levelNumber} (${nextLevel.passage.title}) is now OPEN.`
-                            : 'Congratulations! You have mastered all 10 classic English literature levels!'}
-                        </p>
-                      </div>
-                      {nextLevel && (
-                        <button
-                          type="button"
-                          className="tp-btn-primary"
-                          onClick={() => openPassage(nextLevel.passage)}
-                        >
-                          Start Level {nextLevel.levelNumber}: {nextLevel.passage.title} &rarr;
-                        </button>
-                      )}
+                  {(compSubmittedSheet.justFinishedDaily || compSubmittedSheet.awardKsh > 0) && (
+                    <div className="stg-reward-celebration">
+                      <strong>
+                        {compSubmittedSheet.awardKsh > 0
+                          ? `🎉 Full English Passage Complete! +KSh ${compSubmittedSheet.awardKsh} added to your Reward Vault!`
+                          : `🎉 Full English Passage Complete! Finish your second subject today to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
+                      </strong>
                     </div>
                   )}
+
+                  <div className="stg-parent-gate-box">
+                    <strong>📬 Waiting for Parent Review to Unlock Level {Math.min(STAGING_ENGLISH_PASSAGES.length, activeLevel.levelNumber + 1)}</strong>
+                    <p>
+                      {!todayEnglishWork.englishVocabDone
+                        ? 'Reminder: make sure you also complete Stage 2 (all 10 Audio Vocabulary words) so today’s full English passage counts toward your reward!'
+                        : 'Great effort! Your handwritten sheet has been sent to Admin. Once your parent reviews your reasoning, they will unlock the next classic story for you.'}
+                    </p>
+                  </div>
 
                   {compSyncNote && <div className="stg-gemini-notice">{compSyncNote}</div>}
                 </div>
@@ -1544,6 +1523,7 @@ function StagingEnglishStudioPage() {
                 const isExpanded = expandedCompIds.has(q.id)
                 const strokes = compStrokes[q.id] || []
                 const inkCount = strokes.filter(s => !s.isEraser).length
+                const isReady = inkCount >= 2
 
                 return (
                   <article key={`${q.id}-${compResetCounter}`} className="tp-card stg-comp-q-card">
@@ -1551,6 +1531,9 @@ function StagingEnglishStudioPage() {
                       <span className="stg-q-num">Question {idx + 1}</span>
                       <span className="stg-q-skill">{q.skill}</span>
                       <span className="stg-q-ref">{q.paragraphRef}</span>
+                      <span className={`stg-ready-pill ${isReady ? 'is-ready' : 'is-pending'}`}>
+                        {isReady ? '✓ Written' : 'Blank'}
+                      </span>
                       <span className="stg-q-marks">[{q.maxMarks} {q.maxMarks === 1 ? 'mark' : 'marks'}]</span>
                     </div>
 
@@ -1581,16 +1564,9 @@ function StagingEnglishStudioPage() {
                     </div>
 
                     {compSubmittedSheet && (
-                      <div className={`stg-selfcheck-box is-stacked ${compSelfCheck[q.id] ? 'is-yes' : 'is-no'}`}>
+                      <div className="stg-selfcheck-box is-stacked is-yes">
                         <div className="stg-selfcheck-top">
                           <strong>Official Model Answer &amp; Key Points</strong>
-                          <button
-                            type="button"
-                            className={`stg-selfcheck-btn ${compSelfCheck[q.id] ? 'is-yes' : 'is-no'}`}
-                            onClick={() => toggleCompSelfCheck(q.id)}
-                          >
-                            {compSelfCheck[q.id] ? '✓ Covered Key Points' : '✕ Needs More Detail'}
-                          </button>
                         </div>
                         <p className="stg-model-prose">{q.modelAnswer}</p>
                         {q.markScheme && (
@@ -1616,7 +1592,7 @@ function StagingEnglishStudioPage() {
                   >
                     {compSubmitting
                       ? 'Saving Handwritten Comprehension Sheet...'
-                      : `Submit All ${activePassage.comprehension.length} Handwritten Answers (${compDrawnCount}/${activePassage.comprehension.length} Written)`}
+                      : `Submit All ${activePassage.comprehension.length} Handwritten Answers (${compDrawnCount}/${activePassage.comprehension.length})`}
                   </button>
                 ) : (
                   <button
@@ -1624,7 +1600,7 @@ function StagingEnglishStudioPage() {
                     className="tp-btn-primary stg-submit-ai-btn"
                     onClick={exitPassage}
                   >
-                    Back to 10-Level Curriculum Ladder &rarr;
+                    Back to 10-Level Classic Ladder &rarr;
                   </button>
                 )}
               </div>

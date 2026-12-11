@@ -1106,9 +1106,34 @@ export const handwrittenApi = {
     return handleResponse(res)
   },
 
-  async getRedoQueue(subject) {
-    const qs = subject ? `?subject=${encodeURIComponent(subject)}` : ''
+  async getRedoQueue(subject, learnerId = null) {
+    const search = new URLSearchParams()
+    if (subject) search.set('subject', subject)
+    if (learnerId) search.set('learnerId', String(learnerId))
+    const qs = search.toString() ? `?${search.toString()}` : ''
     const res = await fetch(`${API_BASE}/handwritten/redo${qs}`)
+    return handleResponse(res)
+  },
+
+  async getCurriculumState(learnerId) {
+    const qs = learnerId ? `?learnerId=${encodeURIComponent(String(learnerId))}` : ''
+    const res = await fetch(`${API_BASE}/handwritten/curriculum-state${qs}`)
+    return handleResponse(res)
+  },
+
+  async getLearnersProgress() {
+    const res = await fetch(`${API_BASE}/handwritten/learners-progress`, {
+      headers: getAuthHeaders()
+    })
+    return handleResponse(res)
+  },
+
+  async setLearnerEnglishLevel(learnerId, level) {
+    const res = await fetch(`${API_BASE}/handwritten/learners/${encodeURIComponent(String(learnerId))}/english-level`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ level: Number(level) })
+    })
     return handleResponse(res)
   },
 

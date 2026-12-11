@@ -12,13 +12,11 @@ import WritingPage from './pages/WritingPage'
 import LatinWorldPage from './pages/LatinWorldPage'
 import SpeedMathPage from './pages/SpeedMathPage'
 import ChemistryPage from './pages/ChemistryPage'
-import ReadingStudioPage from './pages/ReadingStudioPage'
 import EnglishMemoryLabPage from './pages/EnglishMemoryLabPage'
 import StagingEnglishStudioPage from './pages/StagingEnglishStudioPage'
 import StagingMathsWorksheetPage from './pages/StagingMathsWorksheetPage'
 import Cat4LabPage from './pages/Cat4LabPage'
 import FrenchAtelierPage from './pages/FrenchAtelierPage'
-import MathsForgePage from './pages/MathsForgePage'
 import FocusRewardTracker from './components/FocusRewardTracker'
 import OfflineSyncBanner from './components/OfflineSyncBanner'
 import { FEATURE_FLAGS } from './data/curriculum'
@@ -75,7 +73,7 @@ function App() {
           element={
             <RequireLearner>
               <RequireTodaySubject realmId="english">
-                <ReadingStudioPage />
+                <StagingEnglishStudioPage mode="live" />
               </RequireTodaySubject>
             </RequireLearner>
           }
@@ -105,7 +103,7 @@ function App() {
           element={
             <RequireLearner>
               <RequireTodaySubject realmId="maths">
-                <MathsForgePage />
+                <StagingMathsWorksheetPage mode="live" />
               </RequireTodaySubject>
             </RequireLearner>
           }
@@ -186,7 +184,7 @@ function App() {
           path="/staging/english-studio"
           element={
             <RequireAdminStaging>
-              <StagingEnglishStudioPage />
+              <StagingEnglishStudioPage mode="staging" />
             </RequireAdminStaging>
           }
         />
@@ -194,7 +192,7 @@ function App() {
           path="/staging/maths-worksheet"
           element={
             <RequireAdminStaging>
-              <StagingMathsWorksheetPage />
+              <StagingMathsWorksheetPage mode="staging" />
             </RequireAdminStaging>
           }
         />

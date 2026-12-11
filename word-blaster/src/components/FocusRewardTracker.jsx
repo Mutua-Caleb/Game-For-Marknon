@@ -31,14 +31,15 @@ function readLearner() {
 }
 
 function activitySubject(pathname, selectedSubject) {
-  if (pathname === '/reading') return 'English'
+  // Maths & English are strictly work-based (25 worked Maths Qs / 1 full English passage) — no timer!
+  if (pathname === '/reading' || pathname === '/maths-forge' || pathname === '/math') return null
   if (pathname === '/cat4') return 'CAT4'
   if (pathname === '/french') return 'French'
-  if (pathname === '/maths-forge' || pathname === '/math') return 'Maths'
   if (pathname === '/latin') return 'Latin'
   if (pathname === '/chemistry') return 'Chemistry'
   if (pathname === '/writing') return 'Writing'
   if (pathname === '/play' || pathname === '/play/sequence' || pathname === '/play/diagram') {
+    if (selectedSubject === 'Maths' || selectedSubject === 'English') return null
     return selectedSubject || 'Focus Practice'
   }
   return null

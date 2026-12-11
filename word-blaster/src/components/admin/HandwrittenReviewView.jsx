@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { handwrittenApi } from '../../utils/api'
+import { STAGING_ENGLISH_PASSAGES } from '../../data/stagingEnglishPassages'
+import { CE_MATHS_QUESTIONS } from '../../data/ceMathsCurriculum'
 
 function formatDateTime(iso) {
   if (!iso) return ''
@@ -28,17 +30,27 @@ function getSubjectBadge(sub) {
   return { label: 'English · Comprehension', bg: '#dcfce7', color: '#15803d' }
 }
 
+function countMathsMastered(progressObj) {
+  if (!progressObj || typeof progressObj !== 'object') return 0
+  let total = 0
+  for (const rec of Object.values(progressObj)) {
+    if (Array.isArray(rec?.masteredIds)) total += rec.masteredIds.length
+  }
+  return total
+}
+
 function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
   const [filterMode, setFilterMode] = useState('pending') // 'pending' | 'all' | 'maths' | 'english' | 'redo'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [data, setData] = useState(null)
+  const [learners, setLearners] = useState([])
+  const [busyLearnerKey, setBusyLearnerKey] = useState(null)
   const [expandedId, setExpandedId] = useState(null)
   const [lightboxUrl, setLightboxUrl] = useState(null)
 
   // Curriculum settings editor state
-  const [mathsQuota, setMathsQuota] = useState(40)
-  const [englishQuota, setEnglishQuota] = useState(25)
+  const [mathsQuota, setMathsQuota] = useState(25)
   const [masteryPct, setMasteryPct] = useState(80)
   const [savingSettings, setSavingSettings] = useState(false)
 
@@ -57,11 +69,17 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
       else if (filterMode === 'redo') params.status = 'redo'
       else if (filterMode === 'maths' || filterMode === 'english') params.subject = filterMode
 
-      const res = await handwrittenApi.getSubmissions(params)
+      const [res, learnersRes] = await Promise.all([
+        handwrittenApi.getSubmissions(params),
+        handwrittenApi.getLearnersProgress().catch(() => ({ learners: [] }))
+      ])
+
       setData(res)
+      if (Array.isArray(learnersRes?.learners)) {
+        setLearners(learnersRes.learners)
+      }
       if (res?.settings) {
-        setMathsQuota(res.settings.mathsDailyQuota ?? 40)
-        setEnglishQuota(res.settings.englishDailyQuota ?? 25)
+        setMathsQuota(res.settings.mathsDailyQuota ?? 25)
         setMasteryPct(res.settings.masteryThresholdPct ?? 80)
       }
       if (res?.submissions?.length > 0 && !expandedId) {
@@ -84,13 +102,12 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
     try {
       const updated = await handwrittenApi.updateSettings({
         mathsDailyQuota: Number(mathsQuota),
-        englishDailyQuota: Number(englishQuota),
+        englishDailyQuota: 16,
         masteryThresholdPct: Number(masteryPct)
       })
       setMathsQuota(updated.mathsDailyQuota)
-      setEnglishQuota(updated.englishDailyQuota)
       setMasteryPct(updated.masteryThresholdPct)
-      showNotification?.(`Saved! Quotas: ${updated.mathsDailyQuota} Maths / ${updated.englishDailyQuota} English · Mastery lock-out: ${updated.masteryThresholdPct}%`)
+      showNotification?.(`Saved! Maths quota: ${updated.mathsDailyQuota} Qs/day · Maths auto-advance bar: ${updated.masteryThresholdPct}%`)
     } catch (err) {
       showNotification?.(err.message || 'Failed to save settings', 'error')
     } finally {
@@ -98,7 +115,24 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
     }
   }
 
-  const handleReviewAction = async (sub, parentStatus) => {
+  const handleSetEnglishLevel = async (learnerKey, learnerName, targetLevel) => {
+    const safeLevel = Math.max(1, Math.min(STAGING_ENGLISH_PASSAGES.length + 1, Number(targetLevel)))
+    setBusyLearnerKey(learnerKey)
+    try {
+      await handwrittenApi.setLearnerEnglishLevel(learnerKey, safeLevel)
+      const label = safeLevel > STAGING_ENGLISH_PASSAGES.length
+        ? 'All 10 Classic Levels Completed'
+        : `Level ${safeLevel}: ${STAGING_ENGLISH_PASSAGES[safeLevel - 1]?.title}`
+      showNotification?.(`${learnerName} unlocked → ${label}`)
+      load()
+    } catch (err) {
+      showNotification?.(err.message || 'Could not update English level', 'error')
+    } finally {
+      setBusyLearnerKey(null)
+    }
+  }
+
+  const handleReviewAction = async (sub, parentStatus, advanceEnglishLevel = false) => {
     setBusyReviewId(sub.id)
     try {
       const items = Array.isArray(sub.items_json) ? sub.items_json : []
@@ -113,20 +147,26 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
         ? (draftRedoIds[sub.id] || items.filter(i => i.isCorrect === false).map(i => i.questionId || i.id).filter(Boolean))
         : []
 
-      await handwrittenApi.reviewSubmission(sub.id, {
+      const updated = await handwrittenApi.reviewSubmission(sub.id, {
         parentStatus,
         parentScore: parsedScore,
         parentMaxScore: defaultMax,
         parentNote: note,
-        redoIds: selectedRedoIds
+        redoIds: selectedRedoIds,
+        advanceEnglishLevel
       })
 
-      const labelMap = {
-        approved: 'Approved — level progress credited',
-        reviewed: 'Marked as Reviewed (Needs Practice)',
-        redo: 'Sent Back to Redo on staging page'
+      if (advanceEnglishLevel && updated?.newEnglishLevel) {
+        const nextTitle = STAGING_ENGLISH_PASSAGES[updated.newEnglishLevel - 1]?.title || 'All 10 Levels Complete'
+        showNotification?.(`Approved & unlocked Level ${updated.newEnglishLevel}: ${nextTitle}!`)
+      } else {
+        const labelMap = {
+          approved: 'Approved',
+          reviewed: 'Marked as Reviewed (Needs Practice)',
+          redo: 'Sent Back to Redo on learner page'
+        }
+        showNotification?.(labelMap[parentStatus] || 'Review saved')
       }
-      showNotification?.(labelMap[parentStatus] || 'Review saved')
       load()
     } catch (err) {
       showNotification?.(err.message || 'Could not save review', 'error')
@@ -161,34 +201,34 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
 
   return (
     <div className="adm-curriculum-wrap">
-      {/* Header + Daily Quotas & 80% Mastery Lock-Out Controls */}
+      {/* Header + Daily Quotas & 80% Mastery Controls */}
       <section className="adm-card">
         <div className="adm-card-head">
           <div>
-            <span className="adm-staging-pill">Digital-Analog Review Hub · Zero AI · $0/Month</span>
-            <h2>Handwritten Work Review &amp; Curriculum Controls</h2>
+            <span className="adm-staging-pill">Live Digital-Analog Hub · Zero AI · Work-Based Rewards</span>
+            <h2>Handwritten Work Review &amp; Chapter Advancement</h2>
             <p className="adm-muted">
-              Inspect every stitched Maths working sheet (including mental maths) and every stylus-written English Vocab &amp; Comprehension sheet.
-              Approve completed work or send items back to Redo in 1 click.
+              Review stitched Maths working sheets and stylus-written English Vocabulary &amp; Comprehension sheets.
+              Maths chapters advance automatically at <strong>{masteryPct}%</strong>; English chapters advance when <strong>you unlock the next chapter below</strong>.
             </p>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="adm-btn-secondary"
-              onClick={() => onLaunchRoute?.('/staging/maths-worksheet')}
+              onClick={() => onLaunchRoute?.('/maths-forge')}
             >
-              Open Maths Staging &rarr;
+              Preview Live Maths &rarr;
             </button>
             <button
               type="button"
               className="adm-btn-secondary"
-              onClick={() => onLaunchRoute?.('/staging/english-studio')}
+              onClick={() => onLaunchRoute?.('/reading')}
             >
-              Open English Staging &rarr;
+              Preview Live English &rarr;
             </button>
             <button type="button" className="adm-btn-primary" onClick={load}>
-              Refresh Queue
+              Refresh
             </button>
           </div>
         </div>
@@ -200,7 +240,7 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
             <span>{counts.pending_count || 0} pending handwritten sheet{Number(counts.pending_count) === 1 ? '' : 's'}</span>
           </div>
           <div className="adm-proto-chip">
-            <strong>Approved Sheets</strong>
+            <strong>Approved / Redo</strong>
             <span>{counts.approved_count || 0} approved · {counts.redo_count || 0} sent back to Redo</span>
           </div>
           <div className="adm-proto-chip">
@@ -208,12 +248,12 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
             <span>Maths: {counts.maths_sheets_today || 0} sheets · English: {counts.english_sheets_today || 0} sheets</span>
           </div>
           <div className="adm-proto-chip">
-            <strong>Active Curriculum Rule</strong>
-            <span>Close &amp; lock mastered chapters at {masteryPct}% → auto-unlock next level</span>
+            <strong>Reward Rule (No Timer)</strong>
+            <span>Maths: {mathsQuota} worked Qs/day · English: 1 full passage/day · KSh 20 each</span>
           </div>
         </div>
 
-        {/* Editable Daily Quotas & Mastery Lock-Out Bar */}
+        {/* Editable Daily Quota & Maths Auto-Advance Threshold */}
         <form
           onSubmit={handleSaveSettings}
           style={{
@@ -229,45 +269,133 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
           }}
         >
           <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-            Maths Daily Quota (Qs/day)
+            Maths Daily Goal (Qs/day)
             <input
               type="number"
               min={5}
               max={100}
               value={mathsQuota}
               onChange={(e) => setMathsQuota(e.target.value)}
-              style={{ width: '120px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
+              style={{ width: '130px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
             />
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-            English Daily Quota (Items/day)
-            <input
-              type="number"
-              min={5}
-              max={60}
-              value={englishQuota}
-              onChange={(e) => setEnglishQuota(e.target.value)}
-              style={{ width: '120px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
-            />
-          </label>
-
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-            Mastery Lock-Out Bar (%)
+            Maths Auto-Advance Bar (%)
             <input
               type="number"
               min={60}
               max={100}
               value={masteryPct}
               onChange={(e) => setMasteryPct(e.target.value)}
-              style={{ width: '120px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
+              style={{ width: '130px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 700 }}
             />
           </label>
 
           <button type="submit" className="adm-btn-primary" disabled={savingSettings}>
-            {savingSettings ? 'Saving...' : 'Save Quotas & Mastery Rule'}
+            {savingSettings ? 'Saving...' : 'Save Maths Rules'}
           </button>
         </form>
+      </section>
+
+      {/* Parent Control: English Chapter Advancement Per Learner */}
+      <section className="adm-card">
+        <div className="adm-card-head" style={{ marginBottom: '12px' }}>
+          <div>
+            <h3>English Chapter Advancement (Parent Control)</h3>
+            <p className="adm-muted" style={{ marginTop: '4px' }}>
+              Because English comprehension is open-ended reasoning, learners stay on their active classic until you unlock the next chapter here (or click &ldquo;Approve &amp; Advance&rdquo; on a submitted sheet below).
+            </p>
+          </div>
+        </div>
+
+        {learners.length === 0 ? (
+          <p className="adm-muted">No learner accounts registered yet.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {learners.map((learner) => {
+              const curLvl = learner.englishCurrentLevel || 1
+              const isAllDone = curLvl > STAGING_ENGLISH_PASSAGES.length
+              const activePassage = !isAllDone ? STAGING_ENGLISH_PASSAGES[curLvl - 1] : null
+              const passageRec = activePassage ? (learner.englishPassageProgress?.[activePassage.id] || {}) : {}
+              const mathsMastered = countMathsMastered(learner.mathsChapterProgress)
+              const busy = busyLearnerKey === learner.learnerKey
+
+              return (
+                <div
+                  key={learner.learnerKey}
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #cbd5e1',
+                    background: '#f8fafc',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '14px',
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: '1.02rem', color: '#0f172a' }}>{learner.name}</strong>
+                      <span style={{ padding: '2px 9px', borderRadius: '999px', background: '#dbeafe', color: '#1d4ed8', fontSize: '0.75rem', fontWeight: 800 }}>
+                        {isAllDone ? 'English: All 10 Completed' : `English Level ${curLvl} / 10`}
+                      </span>
+                      <span style={{ padding: '2px 9px', borderRadius: '999px', background: '#dcfce7', color: '#15803d', fontSize: '0.75rem', fontWeight: 800 }}>
+                        Maths Today: {learner.todayWork?.mathsDone || 0}/{learner.todayWork?.mathsTarget || mathsQuota} Qs
+                      </span>
+                      <span style={{ padding: '2px 9px', borderRadius: '999px', background: '#f1f5f9', color: '#334155', fontSize: '0.75rem', fontWeight: 700 }}>
+                        Maths Mastered: {mathsMastered}/{CE_MATHS_QUESTIONS.length}
+                      </span>
+                    </div>
+
+                    {activePassage && (
+                      <div style={{ fontSize: '0.84rem', color: '#475569' }}>
+                        Current Story: <strong>{activePassage.title}</strong> ({activePassage.author}) ·{' '}
+                        <span>{passageRec.vocabHandwrittenSubmitted ? '✓ Vocab submitted' : '○ Vocab pending'}</span> ·{' '}
+                        <span>{passageRec.compHandwrittenSubmitted ? '✓ Comprehension submitted' : '○ Comprehension pending'}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <select
+                      value={curLvl}
+                      disabled={busy}
+                      onChange={(e) => handleSetEnglishLevel(learner.learnerKey, learner.name, Number(e.target.value))}
+                      aria-label={`Set English chapter for ${learner.name}`}
+                      style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontWeight: 600, fontSize: '0.84rem' }}
+                    >
+                      {STAGING_ENGLISH_PASSAGES.map((p, i) => (
+                        <option key={p.id} value={i + 1}>
+                          Level {i + 1}: {p.title.slice(0, 32)}
+                        </option>
+                      ))}
+                      <option value={STAGING_ENGLISH_PASSAGES.length + 1}>
+                        All 10 Levels Completed ✓
+                      </option>
+                    </select>
+
+                    {!isAllDone && (
+                      <button
+                        type="button"
+                        className="adm-btn-primary"
+                        disabled={busy}
+                        onClick={() => handleSetEnglishLevel(learner.learnerKey, learner.name, curLvl + 1)}
+                        style={{ background: '#16a34a', borderColor: '#16a34a' }}
+                      >
+                        {curLvl < STAGING_ENGLISH_PASSAGES.length
+                          ? `Unlock Level ${curLvl + 1} →`
+                          : 'Mark All 10 Complete ✓'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </section>
 
       {/* Filter Bar & Review Queue */}
@@ -307,7 +435,7 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
           <p className="adm-muted">Loading handwritten sheets...</p>
         ) : submissions.length === 0 ? (
           <div style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
-            No handwritten sheets in this view yet. Launch <strong>Maths Staging</strong> or <strong>English Staging</strong> to test writing with your stylus pad!
+            No handwritten sheets in this view yet. Submitted Maths workings and English pen sheets will appear right here.
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -321,6 +449,7 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
                 ? draftScores[sub.id]
                 : (sub.parent_score !== null && sub.parent_score !== undefined ? sub.parent_score : sub.auto_correct)
               const selectedRedoSet = new Set(draftRedoIds[sub.id] || sub.redo_ids_json || [])
+              const isEnglishSub = sub.subject === 'english'
 
               return (
                 <article
@@ -362,8 +491,8 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <strong style={{ color: '#0f172a', fontSize: '0.9rem' }}>
                         {sub.subject === 'maths'
-                          ? `Local: ${sub.auto_correct}/${sub.auto_total} (${sub.auto_percent}%)`
-                          : `Self/Written: ${sub.auto_correct}/${sub.auto_total}`}
+                          ? `Score: ${sub.auto_correct}/${sub.auto_total} (${sub.auto_percent}%)`
+                          : `Written: ${sub.auto_correct}/${sub.auto_total}`}
                       </strong>
                       <button type="button" className="adm-btn-secondary">
                         {isOpen ? 'Hide Sheet ▲' : 'Inspect Sheet ▼'}
@@ -433,7 +562,7 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                     <strong>
-                                      Q{idx + 1}: {item.isCorrect ? '✓ Correct' : '✕ Wrong'} · Typed: &ldquo;{item.typedAnswer || 'blank'}&rdquo;
+                                      Q{idx + 1}: {item.isCorrect ? '✓ Correct' : '✕ Wrong'} · Answer: &ldquo;{item.typedAnswer || 'blank'}&rdquo;
                                     </strong>
                                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', cursor: 'pointer' }}>
                                       <input
@@ -535,30 +664,53 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
                         </div>
 
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                          <button
-                            type="button"
-                            className="adm-btn-primary"
-                            disabled={busyReviewId === sub.id}
-                            onClick={() => handleReviewAction(sub, 'approved')}
-                            style={{ background: '#16a34a', borderColor: '#16a34a' }}
-                          >
-                            ✓ Approve (Credit Mastery)
-                          </button>
+                          {isEnglishSub ? (
+                            <>
+                              <button
+                                type="button"
+                                className="adm-btn-primary"
+                                disabled={busyReviewId === sub.id}
+                                onClick={() => handleReviewAction(sub, 'approved', true)}
+                                style={{ background: '#16a34a', borderColor: '#16a34a' }}
+                              >
+                                ✓ Approve &amp; Unlock Next English Chapter &rarr;
+                              </button>
+                              <button
+                                type="button"
+                                className="adm-btn-secondary"
+                                disabled={busyReviewId === sub.id}
+                                onClick={() => handleReviewAction(sub, 'approved', false)}
+                              >
+                                ✓ Approve Only (Keep Current Chapter)
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="adm-btn-primary"
+                                disabled={busyReviewId === sub.id}
+                                onClick={() => handleReviewAction(sub, 'approved', false)}
+                                style={{ background: '#16a34a', borderColor: '#16a34a' }}
+                              >
+                                ✓ Approve Sheet
+                              </button>
+                              <button
+                                type="button"
+                                className="adm-btn-secondary"
+                                disabled={busyReviewId === sub.id}
+                                onClick={() => handleReviewAction(sub, 'reviewed', false)}
+                              >
+                                ◐ Reviewed (Needs Practice)
+                              </button>
+                            </>
+                          )}
 
                           <button
                             type="button"
                             className="adm-btn-secondary"
                             disabled={busyReviewId === sub.id}
-                            onClick={() => handleReviewAction(sub, 'reviewed')}
-                          >
-                            ◐ Reviewed (Needs Practice)
-                          </button>
-
-                          <button
-                            type="button"
-                            className="adm-btn-secondary"
-                            disabled={busyReviewId === sub.id}
-                            onClick={() => handleReviewAction(sub, 'redo')}
+                            onClick={() => handleReviewAction(sub, 'redo', false)}
                             style={{ background: '#fef3c7', borderColor: '#f59e0b', color: '#92400e', fontWeight: 700 }}
                           >
                             ↺ Send Back to Redo

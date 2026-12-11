@@ -47,8 +47,8 @@ export const ACTIVE_REALMS = [
     subject: 'Maths',
     title: 'CE 13+ & Year 7 Maths',
     shortTitle: 'Maths',
-    kicker: 'Galore Park Chapters 1–7 · 240 Exam Questions',
-    description: 'Rigorous non-calculator arithmetic, Fractions/Decimals/%, Ratio, Algebra, Simultaneous Equations, Area/Volume & Geometry.',
+    kicker: 'Galore Park 9-Level Curriculum · 240 Exam Questions',
+    description: 'Show every step of your working with your stylus pen on squared paper, then enter your final answer. Hit 80% mastery to automatically unlock the next chapter!',
     accent: '#1c88f5',
     accentSoft: '#e3f1ff',
     accentGlow: 'rgba(28, 136, 245, 0.18)',
@@ -65,27 +65,27 @@ export const ACTIVE_REALMS = [
       'Geometry & Angles',
       'Stats, Prob & Puzzles'
     ],
-    dailyGoalLabel: 'Complete 10-min focus session in CE 13+ Maths'
+    dailyGoalLabel: 'Complete 25 worked Maths questions (working + answer)'
   },
   {
     id: 'english',
     subject: 'English',
-    title: 'English · Reading & Vocab Studio',
+    title: 'English · Classic Literature & Pen Studio',
     shortTitle: 'English',
-    kicker: 'UK Year 9–10 · Read First · Margin Vocab · Typing & MCQs',
-    description: 'Read full 7–8 paragraph copyright-free passages first with easy-English margin definitions, then practise vocabulary through touch typing and brand-new sentence MCQs.',
+    kicker: '10 Public Domain Classics (UK Year 7–8) · Stylus Pen',
+    description: 'Read 8-paragraph witty classics with illuminated margin definitions, write all 10 vocabulary answers by ear with your pen, and handwrite 6 comprehension answers for parent review.',
     accent: '#12a16b',
     accentSoft: '#e3f9ef',
     accentGlow: 'rgba(18, 161, 107, 0.18)',
     secondary: '#1b9cfc',
     directRoute: '/reading',
     topics: [
-      '7–8 Para Passages',
-      'Margin Vocab Clues',
-      'Vocab & Passage Typing',
-      'Context MCQs'
+      '8-Paragraph Classics',
+      'Margin Vocab Cards',
+      'Audio Vocab (Pen)',
+      'Ruled Comprehension'
     ],
-    dailyGoalLabel: 'Complete 10-min focus session in English Studio'
+    dailyGoalLabel: 'Complete 1 full passage (Read + 10 Vocab + 6 Comprehension)'
   },
   {
     id: 'french',

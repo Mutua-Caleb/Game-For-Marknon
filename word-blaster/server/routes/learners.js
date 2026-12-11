@@ -198,6 +198,30 @@ router.post('/record-focus', async (req, res) => {
     const assigned = await getOrCreateDailySubjects(client, learnerId)
     const isAssignedToday = assigned.subjects.includes(subject)
 
+    // Maths (25 worked questions) and English (full passage: vocab + comprehension) are strictly work-based — never timer-based!
+    if (subject === 'Maths' || subject === 'English') {
+      const earningsResult = await client.query(
+        `SELECT COALESCE(amount_ksh, 0) AS amount_ksh
+         FROM learner_earnings WHERE learner_id = $1 AND earning_date = CURRENT_DATE`,
+        [learnerId]
+      )
+      const dailyFocus = await getDailyFocusProgress(client, learnerId, assigned)
+      await client.query('COMMIT')
+      return res.json({
+        subject,
+        isAssignedToday,
+        acceptedDeltaMs: 0,
+        verifiedActiveMs: 0,
+        clientActiveMs: 0,
+        creditedMs: 0,
+        completedBlocks: 0,
+        newlyEarnedBlocks: 0,
+        awardKsh: 0,
+        todayEarnings: Math.round(Number(earningsResult.rows[0]?.amount_ksh || 0) * 100) / 100,
+        ...dailyFocus
+      })
+    }
+
     const isOfflineSync = req.body.offlineSync === true
     const maxDeltaCap = isOfflineSync ? 2 * 60 * 60 * 1000 : MAX_HEARTBEAT_DELTA_MS
 

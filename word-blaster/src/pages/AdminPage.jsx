@@ -24,10 +24,10 @@ import './AdminPage.css'
 
 const NAV_GROUPS = [
   {
-    group: 'Staging & Testing',
+    group: 'Review & Controls',
     items: [
-      { id: 'staging', label: 'Test Any Subject', desc: 'Admin staging sandbox — launch Digital-Analog Maths & English guided-curriculum prototypes hidden from learners' },
-      { id: 'handwritten-review', label: 'Handwritten Review', desc: 'Fast Parent Review of stitched Maths workings & stylus-written English sheets, plus daily quota & 80% mastery controls' },
+      { id: 'handwritten-review', label: 'Handwritten & Levels', desc: 'Inspect Maths workings & English pen sheets, advance English chapters, and tune daily Maths goals' },
+      { id: 'staging', label: 'Preview Any Subject', desc: 'Admin sandbox — preview Live Maths, English, French & CAT4 anytime without recording learner rewards' },
       { id: 'english-memory-beta', label: 'English Memory Lab', desc: 'Prototype (Admin-only): Vocab definition closeness recall, neural-voice 2-paragraph memory & essay bridge' }
     ]
   },
@@ -37,13 +37,13 @@ const NAV_GROUPS = [
       { id: 'daily-log', label: 'Daily Test Log', desc: 'Tests by day, time, duration & answers (Maths, English, French & CAT4)' },
       { id: 'attempts', label: 'Question Attempts', desc: 'Every question attempted, given answer & outcome' },
       { id: 'students', label: 'Students & Weak Spots', desc: 'Student accounts, goals & missed items' },
-      { id: 'earnings', label: 'Focus Earnings', desc: 'Verified focus rewards & payouts' }
+      { id: 'earnings', label: 'Focus Earnings', desc: 'Verified work rewards & payouts' }
     ]
   },
   {
     group: 'Curriculum & Bank',
     items: [
-      { id: 'curriculum', label: 'Curriculum & Live Apps', desc: 'Galore Park CE 13+ Maths chapters (240 Qs), English Studio & French companion app' },
+      { id: 'curriculum', label: 'Curriculum & Live Apps', desc: 'Galore Park CE 13+ Maths chapters (240 Qs), 10 English Classics & French companion app' },
       { id: 'questions', label: 'Question Bank', desc: 'Manage CE 13+ Maths, CAT4 & custom quiz questions' },
       { id: 'passages', label: 'Reading Passages', desc: 'Stored comprehension texts & questions' },
       { id: 'diagrams', label: 'Diagrams', desc: 'Labeled image challenges' },
@@ -60,7 +60,7 @@ function EnglishMemoryPrototypeCard({ onLaunchRoute }) {
     <section className="adm-card adm-prototype-hero">
       <div className="adm-card-head">
         <div>
-          <span className="adm-prototype-pill">New Prototype &middot; Admin Staging Only (Hidden From Students)</span>
+          <span className="adm-prototype-pill">Admin Prototype &middot; Optional Lab</span>
           <h2>English Mastery Memory Lab — Anti-Gaming Recall Prototype</h2>
           <p className="adm-muted">
             Replaces passive focus-timer farming and blind MCQ clicking with proof-of-understanding tasks:
@@ -105,52 +105,51 @@ function DigitalAnalogStagingShowcase({ onLaunchRoute, onOpenHandwrittenReview }
     <section className="adm-card adm-prototype-hero">
       <div className="adm-card-head">
         <div>
-          <span className="adm-prototype-pill">New Staging Prototypes &middot; Zero AI · Hidden From Students</span>
-          <h2>Digital-Analog Curriculum: Stylus Pen + 80% Mastery Lock-Out</h2>
+          <span className="adm-prototype-pill">NOW LIVE · Work-Based Rewards · Zero AI</span>
+          <h2>Live Digital-Analog Curriculum: Maths (25 Qs/Day) &amp; English (10 Classics)</h2>
           <p className="adm-muted">
-            Paper-and-pen learning on screen with zero AI costs and no timers. Every handwritten Maths working sheet (including mental maths)
-            and every stylus-written English sheet lands in <strong>Handwritten Review</strong> for fast 2-minute Parent approval or 1-click Redo.
-            Once a level hits <strong>80% mastery</strong>, it closes automatically and unlocks the next chapter so he cannot memorize old questions.
+            Timer gaming is retired for Maths &amp; English! Rewards (KSh 20/subject) unlock only after completing real, non-blank stylus work.
+            Maths auto-advances at <strong>80% mastery</strong>; English chapters advance when <strong>you unlock them in Handwritten &amp; Levels</strong>.
           </p>
         </div>
         <button
           type="button"
-          className="adm-btn-secondary"
+          className="adm-btn-primary"
           onClick={onOpenHandwrittenReview}
         >
-          Open Handwritten Review &rarr;
+          Review Work &amp; Advance English &rarr;
         </button>
       </div>
 
       <div className="adm-prototype-highlights">
         <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <strong>Maths 9-Level Curriculum (40 Qs/Day · 80% Lock-Out · Zero AI)</strong>
+          <strong>Live Maths · 9 Levels (25 Qs/Day · 80% Auto-Advance)</strong>
           <span>
-            Exact Galore Park CE 13+ PDF chapter order · Squared-grid stylus working pad on every question · Instant local answer engine · Mastered chapters lock at 80% and unlock the next chapter · All workings saved for Parent Review.
+            Squared-grid stylus working pad + anti-gibberish answer check on every question · Below 80% stays locked for parent review &amp; redo · All workings saved for Admin inspection.
           </span>
           <div>
             <button
               type="button"
-              className="adm-btn-primary"
-              onClick={() => onLaunchRoute('/staging/maths-worksheet')}
+              className="adm-btn-secondary"
+              onClick={() => onLaunchRoute('/maths-forge')}
             >
-              Launch Maths Curriculum (Staging) &rarr;
+              Preview Live Maths &rarr;
             </button>
           </div>
         </div>
 
         <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <strong>English 10-Level Classics (25 Items/Day · 80% Lock-Out · Stylus Pen)</strong>
+          <strong>Live English · 10 Classics (Full Passage/Day · Parent Unlocks)</strong>
           <span>
-            10 funny Project Gutenberg public-domain classics (UK Year 7–8, 8 paragraphs each) · Illuminated margin vocabulary · Stylus-written Audio Vocab (both directions) &amp; wide ruled-paper Comprehension · Saved for Parent Review + Model Answer Key.
+            10 Project Gutenberg UK Year 7–8 classics (8 paragraphs each) · Illuminated margin vocab · Stylus-written Audio Vocab (all 10) &amp; Comprehension (all 6) · Parent unlocks next chapter after review.
           </span>
           <div>
             <button
               type="button"
-              className="adm-btn-primary"
-              onClick={() => onLaunchRoute('/staging/english-studio')}
+              className="adm-btn-secondary"
+              onClick={() => onLaunchRoute('/reading')}
             >
-              Launch English Curriculum (Staging) &rarr;
+              Preview Live English &rarr;
             </button>
           </div>
         </div>
@@ -399,7 +398,7 @@ function AdminPage() {
     refreshQuestions
   } = useGame()
 
-  const [activeTab, setActiveTab] = useState('daily-log')
+  const [activeTab, setActiveTab] = useState('handwritten-review')
   const [selectedDate, setSelectedDate] = useState(() => getLocalDateString())
   const [range, setRange] = useState('day') // 'day' | '7d' | '30d' | 'all'
   const [attemptsJumpFilters, setAttemptsJumpFilters] = useState(null)

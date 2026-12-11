@@ -713,3 +713,59 @@
     text-align: left;
   }
 }
+
+.smw-daily-card.is-complete {
+  background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);
+  border-color: #4ade80;
+}
+
+.smw-mini-daily.is-complete {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.smw-tag-warn {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+.smw-ready-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.smw-ready-pill.is-ready {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.smw-ready-pill.is-pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.smw-reward-celebration {
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fef9c3 0%, #dcfce7 100%);
+  border: 1.5px solid #22c55e;
+  color: #14532d;
+  font-size: 0.94rem;
+}
+
+.smw-below-bar-box {
+  margin-top: 6px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.88rem;
+}
+
+.smw-below-bar-box p {
+  margin: 4px 0 0;
+}
+

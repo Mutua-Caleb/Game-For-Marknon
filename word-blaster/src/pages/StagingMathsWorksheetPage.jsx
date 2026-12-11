@@ -11,6 +11,12 @@ import {
   hasInkStrokes,
   stitchQuestionCanvases
 } from '../utils/canvasStitcher'
+import { useAdminPreviewMode } from '../utils/adminPreview'
+import {
+  DAILY_PAIR_REWARD_KSH,
+  FOCUS_REWARD_KSH,
+  saveDailySubjectsFromServer
+} from '../utils/dailySubjects'
 import TopNavBar from '../components/TopNavBar'
 import WritingCanvas from '../components/WritingCanvas'
 import { MathsVisualDiagram } from '../components/MathsVisualModels'
@@ -18,11 +24,36 @@ import { ObservatoryIcon } from '../components/RealmIcons'
 import './StagingMathsWorksheetPage.css'
 
 const PAGE_SIZE = 5
-const DEFAULT_DAILY_QUOTA = 40
+const DEFAULT_DAILY_QUOTA = 25
 const DEFAULT_MASTERY_THRESHOLD = 80
 
-const STAGING_MATHS_PROGRESS_KEY = 'wb-staging-maths-curriculum-v2'
-const STAGING_MATHS_DAILY_KEY = 'wb-staging-maths-daily-v2'
+const VALID_MATHS_WORDS = new Set([
+  'rhombus', 'a rhombus', 'square', 'rectangle', 'triangle', 'parallelogram',
+  'trapezium', 'kite', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'nonagon',
+  'decagon', 'circle', 'isosceles', 'equilateral', 'scalene', 'right',
+  'acute', 'obtuse', 'reflex', 'even', 'odd', 'prime', 'true', 'false',
+  'yes', 'no', 'north', 'south', 'east', 'west', 'clockwise', 'anticlockwise',
+  'impossible', 'unlikely', 'evens', 'likely', 'certain'
+])
+
+function isPlausibleMathsAnswer(raw = '') {
+  const trimmed = String(raw || '').trim()
+  if (!trimmed) return false
+  if (VALID_MATHS_WORDS.has(trimmed.toLowerCase())) return true
+  if (/\d/.test(trimmed)) return true
+  if (/^[a-z0-9\s+\-−×*/^=().,:°%£$€]+$/i.test(trimmed) && /[=+\-*/]/.test(trimmed) && trimmed.length <= 24) {
+    return true
+  }
+  return false
+}
+
+function readLearnerAccount() {
+  try {
+    return JSON.parse(localStorage.getItem('learnerAccount'))
+  } catch {
+    return null
+  }
+}
 
 function getTodayIso() {
   const now = new Date()
@@ -32,51 +63,70 @@ function getTodayIso() {
   return `${y}-${m}-${d}`
 }
 
-function readCurriculumProgress() {
+function progressStorageKey(learnerKey) {
+  return `wb-maths-curriculum-v3:${learnerKey}`
+}
+
+function dailyStorageKey(learnerKey) {
+  return `wb-maths-daily-v3:${learnerKey}`
+}
+
+function readLocalCurriculumProgress(learnerKey) {
   try {
-    const raw = localStorage.getItem(STAGING_MATHS_PROGRESS_KEY)
+    const raw = localStorage.getItem(progressStorageKey(learnerKey))
     return raw ? JSON.parse(raw) : {}
   } catch {
     return {}
   }
 }
 
-function saveCurriculumProgress(map) {
+function saveLocalCurriculumProgress(learnerKey, map) {
   try {
-    localStorage.setItem(STAGING_MATHS_PROGRESS_KEY, JSON.stringify(map))
+    localStorage.setItem(progressStorageKey(learnerKey), JSON.stringify(map))
   } catch {
     // Ignore storage quota errors
   }
   return map
 }
 
-function readDailyStats() {
+function readLocalDailyStats(learnerKey) {
   const today = getTodayIso()
   try {
-    const raw = localStorage.getItem(STAGING_MATHS_DAILY_KEY)
+    const raw = localStorage.getItem(dailyStorageKey(learnerKey))
     const parsed = raw ? JSON.parse(raw) : null
     if (parsed && parsed.date === today) return parsed
   } catch {
     // Fallback
   }
-  return { date: today, completedQuestionIds: [], pagesSubmitted: 0 }
+  return { date: today, completedCount: 0, pagesSubmitted: 0 }
 }
 
-function saveDailyStats(stats) {
+function saveLocalDailyStats(learnerKey, stats) {
   try {
-    localStorage.setItem(STAGING_MATHS_DAILY_KEY, JSON.stringify(stats))
+    localStorage.setItem(dailyStorageKey(learnerKey), JSON.stringify(stats))
   } catch {
     // Ignore
   }
   return stats
 }
 
-function StagingMathsWorksheetPage() {
+function StagingMathsWorksheetPage({ mode = 'staging' }) {
   const navigate = useNavigate()
   const { playSound } = useSound()
+  const isAdminPreview = useAdminPreviewMode()
+  const isStagingMode = mode === 'staging' || isAdminPreview
 
-  const [progressMap, setProgressMap] = useState(() => readCurriculumProgress())
-  const [dailyStats, setDailyStats] = useState(() => readDailyStats())
+  const learnerAccount = useMemo(() => readLearnerAccount(), [])
+  const learnerKey = !isStagingMode && learnerAccount?.id
+    ? `learner_${learnerAccount.id}`
+    : 'admin_staging'
+  const learnerName = !isStagingMode && learnerAccount?.name
+    ? learnerAccount.name
+    : 'Admin Staging'
+
+  const [progressMap, setProgressMap] = useState(() => readLocalCurriculumProgress(learnerKey))
+  const [dailyStats, setDailyStats] = useState(() => readLocalDailyStats(learnerKey))
+  const [serverTodayMathsDone, setServerTodayMathsDone] = useState(null)
   const [settings, setSettings] = useState({
     mathsDailyQuota: DEFAULT_DAILY_QUOTA,
     masteryThresholdPct: DEFAULT_MASTERY_THRESHOLD
@@ -95,6 +145,7 @@ function StagingMathsWorksheetPage() {
   const [expandedStepsQids, setExpandedStepsQids] = useState(() => new Set())
 
   const [submitting, setSubmitting] = useState(false)
+  const [validationError, setValidationError] = useState('')
   const [syncWarning, setSyncWarning] = useState('')
   const [pageReport, setPageReport] = useState(null)
   const [justMasteredChapterId, setJustMasteredChapterId] = useState(null)
@@ -102,23 +153,42 @@ function StagingMathsWorksheetPage() {
 
   const loadCurriculumMeta = useCallback(async () => {
     try {
-      const [cfg, redoRes] = await Promise.all([
-        handwrittenApi.getSettings().catch(() => null),
-        handwrittenApi.getRedoQueue('maths').catch(() => null)
+      const [stateRes, redoRes] = await Promise.all([
+        handwrittenApi.getCurriculumState(learnerKey).catch(() => null),
+        handwrittenApi.getRedoQueue('maths', learnerKey).catch(() => null)
       ])
-      if (cfg) {
-        setSettings({
-          mathsDailyQuota: Number(cfg.mathsDailyQuota) || DEFAULT_DAILY_QUOTA,
-          masteryThresholdPct: Number(cfg.masteryThresholdPct) || DEFAULT_MASTERY_THRESHOLD
-        })
+      if (stateRes) {
+        if (stateRes.settings) {
+          setSettings({
+            mathsDailyQuota: Number(stateRes.settings.mathsDailyQuota) || DEFAULT_DAILY_QUOTA,
+            masteryThresholdPct: Number(stateRes.settings.masteryThresholdPct) || DEFAULT_MASTERY_THRESHOLD
+          })
+        }
+        if (stateRes.mathsChapterProgress && typeof stateRes.mathsChapterProgress === 'object') {
+          setProgressMap(prev => {
+            const merged = { ...prev }
+            for (const [chId, serverRec] of Object.entries(stateRes.mathsChapterProgress)) {
+              const localRec = merged[chId] || {}
+              merged[chId] = {
+                masteredIds: Array.from(new Set([...(localRec.masteredIds || []), ...(serverRec?.masteredIds || [])])),
+                attemptedIds: Array.from(new Set([...(localRec.attemptedIds || []), ...(serverRec?.attemptedIds || [])])),
+                updatedAt: Math.max(Number(localRec.updatedAt) || 0, Number(serverRec?.updatedAt) || 0)
+              }
+            }
+            return saveLocalCurriculumProgress(learnerKey, merged)
+          })
+        }
+        if (stateRes.todayWork && typeof stateRes.todayWork.mathsDone === 'number') {
+          setServerTodayMathsDone(stateRes.todayWork.mathsDone)
+        }
       }
       if (redoRes && Array.isArray(redoRes.redoItems)) {
         setRedoItems(redoRes.redoItems)
       }
     } catch {
-      // Offline fallback uses default settings
+      // Offline fallback uses cached state
     }
-  }, [])
+  }, [learnerKey])
 
   useEffect(() => {
     loadCurriculumMeta()
@@ -127,10 +197,9 @@ function StagingMathsWorksheetPage() {
   const masteryThreshold = settings.masteryThresholdPct || DEFAULT_MASTERY_THRESHOLD
   const dailyTarget = settings.mathsDailyQuota || DEFAULT_DAILY_QUOTA
 
-  // Guided 9-level curriculum with 80% Mastery Lock-Out:
-  // - Once a level reaches >= 80% unique mastery, it locks as MASTERED · CLOSED (prevents memorization/farming)
-  //   and the next level automatically unlocks.
-  // - Future levels stay UPCOMING · LOCKED until the active level reaches >= 80%.
+  // Guided 9-level curriculum with 80% Mastery Auto-Advancement:
+  // - >= 80% correct -> MASTERED · CLOSED (auto-unlocks next level!)
+  // - < 80% after trying all chapter Qs -> Active · Needs Parent Review & Redo (next level stays locked!)
   const chapterSummaries = useMemo(() => {
     const list = []
     let activeAssigned = false
@@ -140,9 +209,12 @@ function StagingMathsWorksheetPage() {
       const qs = CE_MATHS_QUESTIONS.filter(q => q.chapterId === ch.id)
       const rec = progressMap[ch.id] || {}
       const masteredSet = new Set(rec.masteredIds || [])
+      const attemptedSet = new Set([...(rec.attemptedIds || []), ...(rec.masteredIds || [])])
       const masteredCount = qs.filter(q => masteredSet.has(q.id)).length
+      const attemptedCount = qs.filter(q => attemptedSet.has(q.id)).length
       const pct = qs.length > 0 ? Math.round((masteredCount / qs.length) * 100) : 0
       const isMasteredClosed = pct >= masteryThreshold
+      const needsReviewRedo = !isMasteredClosed && attemptedCount >= qs.length
 
       let status = 'upcoming'
       if (isMasteredClosed) {
@@ -154,7 +226,7 @@ function StagingMathsWorksheetPage() {
         status = 'upcoming'
       }
 
-      const canOpen = adminOverrideLocks || status === 'active'
+      const canOpen = (isStagingMode && adminOverrideLocks) || status === 'active'
       const mentalCount = qs.filter(q => (q.marks || 1) <= 1).length
       const multiMarkCount = qs.length - mentalCount
       const hasRedo = redoItems.some(r => r.reference_id === ch.id)
@@ -168,15 +240,18 @@ function StagingMathsWorksheetPage() {
         mentalCount,
         multiMarkCount,
         masteredCount,
+        attemptedCount,
+        missedCount: Math.max(0, qs.length - masteredCount),
         pct,
         status, // 'mastered_closed' | 'active' | 'upcoming'
         isMasteredClosed,
+        needsReviewRedo,
         canOpen,
         hasRedo
       })
     }
     return list
-  }, [progressMap, masteryThreshold, adminOverrideLocks, redoItems])
+  }, [progressMap, masteryThreshold, isStagingMode, adminOverrideLocks, redoItems])
 
   const currentActiveChapter = useMemo(() => {
     return chapterSummaries.find(c => c.status === 'active') || chapterSummaries[chapterSummaries.length - 1]
@@ -197,21 +272,27 @@ function StagingMathsWorksheetPage() {
     [chapterSummaries, activeChapterId]
   )
 
-  const dailyCompletedCount = dailyStats.completedQuestionIds.length
+  const dailyCompletedCount = serverTodayMathsDone !== null
+    ? Math.max(serverTodayMathsDone, dailyStats.completedCount || 0)
+    : (dailyStats.completedCount || 0)
+  const dailyComplete = dailyCompletedCount >= dailyTarget
   const dailyPct = Math.min(100, Math.round((dailyCompletedCount / Math.max(1, dailyTarget)) * 100))
   const dailyPagesTarget = Math.max(1, Math.ceil(dailyTarget / PAGE_SIZE))
 
-  // Launch a sequential 5-question worksheet page from a chapter (unseen/missed first in exact PDF order)
+  // Launch a sequential 5-question worksheet page from a chapter (unattempted first, then missed)
   const openChapterPage = (chapterSummary, specificQuestions = null, customPageNum = null, redoSub = null) => {
-    const masteredSet = new Set(progressMap[chapterSummary.id]?.masteredIds || [])
+    const rec = progressMap[chapterSummary.id] || {}
+    const masteredSet = new Set(rec.masteredIds || [])
+    const attemptedSet = new Set([...(rec.attemptedIds || []), ...(rec.masteredIds || [])])
     let batch = specificQuestions
     let computedPageNum = customPageNum
 
     if (!batch) {
-      const remaining = chapterSummary.questions.filter(q => !masteredSet.has(q.id))
-      const source = remaining.length > 0 ? remaining : chapterSummary.questions
+      const unattempted = chapterSummary.questions.filter(q => !attemptedSet.has(q.id))
+      const missed = chapterSummary.questions.filter(q => !masteredSet.has(q.id))
+      const source = unattempted.length > 0 ? unattempted : (missed.length > 0 ? missed : chapterSummary.questions)
       batch = source.slice(0, PAGE_SIZE)
-      const donePages = Math.floor((chapterSummary.total - remaining.length) / PAGE_SIZE)
+      const donePages = Math.floor((chapterSummary.total - source.length) / PAGE_SIZE)
       computedPageNum = Math.max(1, donePages + 1)
     }
 
@@ -225,6 +306,7 @@ function StagingMathsWorksheetPage() {
     setExpandedStepsQids(new Set())
     setPageReport(null)
     setJustMasteredChapterId(null)
+    setValidationError('')
     setSyncWarning('')
     setCanvasResetCounter(c => c + 1)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -249,6 +331,7 @@ function StagingMathsWorksheetPage() {
     setPageQuestions([])
     setPageReport(null)
     setJustMasteredChapterId(null)
+    setValidationError('')
     setSyncWarning('')
     loadCurriculumMeta()
   }
@@ -273,7 +356,36 @@ function StagingMathsWorksheetPage() {
 
   const handleSubmitPage = async () => {
     if (!activeChapter || pageQuestions.length === 0 || submitting) return
+    setValidationError('')
     setSyncWarning('')
+
+    // Strict Anti-Gibberish + Required Working check on Live student submissions
+    if (!isStagingMode) {
+      const missingWorking = []
+      const badAnswers = []
+      pageQuestions.forEach((q, idx) => {
+        const strokes = strokesByQid[q.id] || []
+        if (!hasInkStrokes(strokes)) {
+          missingWorking.push(`Q${idx + 1}`)
+        }
+        if (!isPlausibleMathsAnswer(typedByQid[q.id] || '')) {
+          badAnswers.push(`Q${idx + 1}`)
+        }
+      })
+
+      if (missingWorking.length > 0 || badAnswers.length > 0) {
+        const parts = []
+        if (missingWorking.length > 0) {
+          parts.push(`show your working with your stylus pen on ${missingWorking.join(', ')}`)
+        }
+        if (badAnswers.length > 0) {
+          parts.push(`type a real maths answer (no blanks or random letters) for ${badAnswers.join(', ')}`)
+        }
+        setValidationError(`Before checking this page, please ${parts.join(' and ')}.`)
+        playSound?.('wrong')
+        return
+      }
+    }
 
     // 1. Instant 100% local deterministic evaluation (Zero AI, $0 cost)
     const evaluatedItems = pageQuestions.map((q) => {
@@ -301,7 +413,7 @@ function StagingMathsWorksheetPage() {
     const autoTotal = evaluatedItems.length
     const autoPercent = autoTotal > 0 ? Math.round((autoCorrect / autoTotal) * 100) : 0
 
-    // 2. Stitch ALL 5 handwritten working pads (including mental maths) into 1 crisp PNG for Parent Review
+    // 2. Stitch ALL 5 handwritten working pads into 1 crisp PNG for Parent Review
     const stripItems = pageQuestions.map((q, idx) => {
       const item = evaluatedItems[idx]
       const statusMark = item.isCorrect ? 'CORRECT' : 'CHECK'
@@ -314,54 +426,21 @@ function StagingMathsWorksheetPage() {
     })
     const sheetImage = stitchQuestionCanvases(stripItems, { includeEmpty: true, maxWidth: 940 })
 
-    // 3. Update local guided-curriculum progress & check 80% Mastery Lock-Out immediately
-    const wasAlreadyMastered = activeChapter.isMasteredClosed
-    const newlyMasteredIds = evaluatedItems.filter(i => i.isCorrect).map(i => i.questionId)
-    let updatedChapterPct = activeChapter.pct
-
-    if (newlyMasteredIds.length > 0) {
-      const nextMap = { ...progressMap }
-      const prevRec = nextMap[activeChapter.id] || { masteredIds: [] }
-      const merged = Array.from(new Set([...(prevRec.masteredIds || []), ...newlyMasteredIds]))
-      nextMap[activeChapter.id] = { masteredIds: merged, updatedAt: Date.now() }
-      setProgressMap(saveCurriculumProgress(nextMap))
-      updatedChapterPct = activeChapter.total > 0
-        ? Math.round((merged.length / activeChapter.total) * 100)
-        : 0
-    }
-
-    if (!wasAlreadyMastered && updatedChapterPct >= masteryThreshold) {
-      setJustMasteredChapterId(activeChapter.id)
-    }
-
-    // Update daily quota counter
-    const todayStats = readDailyStats()
-    const mergedDailyIds = Array.from(new Set([
-      ...todayStats.completedQuestionIds,
-      ...pageQuestions.map(q => q.id)
-    ]))
-    setDailyStats(saveDailyStats({
-      date: todayStats.date,
-      completedQuestionIds: mergedDailyIds,
-      pagesSubmitted: todayStats.pagesSubmitted + 1
-    }))
-
-    playSound?.(autoPercent >= 80 ? 'correct' : 'click')
-
-    // 4. Save stitched working PNG to server for Parent/Admin Review
+    // 3. Submit to backend (saves working PNG, updates Postgres chapter mastery & settles KSh reward!)
     setSubmitting(true)
     let savedSubmissionId = null
-    try {
-      const learnerRaw = localStorage.getItem('learnerAccount')
-      const learner = learnerRaw ? JSON.parse(learnerRaw) : null
+    let awardKsh = 0
+    let justCompletedDaily = false
+    let updatedTodayCount = dailyCompletedCount + pageQuestions.length
 
+    try {
       const serverRes = await handwrittenApi.submitMaths({
-        learnerId: learner?.id ? `learner_${learner.id}` : 'admin_staging',
-        learnerName: learner?.name ? `${learner.name} (Staging)` : 'Admin Staging',
+        learnerId: learnerKey,
+        learnerName,
         chapterId: activeChapter.id,
         chapterTitle: activeChapter.title,
         pageNumber,
-        isStaging: true,
+        isStaging: isStagingMode,
         sheetImage,
         questions: pageQuestions.map((q, idx) => ({
           id: q.id,
@@ -378,14 +457,66 @@ function StagingMathsWorksheetPage() {
           strokeCount: evaluatedItems[idx].strokeCount
         }))
       })
+
       savedSubmissionId = serverRes.submissionId
+      awardKsh = Number(serverRes.awardKsh) || 0
+
+      if (serverRes.todayWork) {
+        const prevDone = dailyCompletedCount
+        updatedTodayCount = Number(serverRes.todayWork.mathsDone) || updatedTodayCount
+        setServerTodayMathsDone(updatedTodayCount)
+        if (prevDone < dailyTarget && updatedTodayCount >= dailyTarget) {
+          justCompletedDaily = true
+        }
+      }
+
+      if (serverRes.dailyFocus && learnerAccount?.id && !isStagingMode) {
+        saveDailySubjectsFromServer(learnerAccount.id, serverRes.dailyFocus)
+      }
     } catch (err) {
+      if (err?.status === 400) {
+        setValidationError(err.message || 'Please complete all working and valid answers before submitting.')
+        setSubmitting(false)
+        return
+      }
       setSyncWarning(
-        `Graded locally, but could not upload your working sheet to Parent Review right now (${err.message || 'offline'}).`
+        `Graded locally, but could not upload your working sheet right now (${err.message || 'offline'}).`
       )
     } finally {
       setSubmitting(false)
     }
+
+    // 4. Update local chapter progress & check 80% Mastery Auto-Advance
+    const wasAlreadyMastered = activeChapter.isMasteredClosed
+    const newlyMasteredIds = evaluatedItems.filter(i => i.isCorrect).map(i => i.questionId)
+    const attemptedIds = evaluatedItems.map(i => i.questionId)
+    const nextMap = { ...progressMap }
+    const prevRec = nextMap[activeChapter.id] || { masteredIds: [], attemptedIds: [] }
+    const mergedMastered = Array.from(new Set([...(prevRec.masteredIds || []), ...newlyMasteredIds]))
+    const mergedAttempted = Array.from(new Set([...(prevRec.attemptedIds || []), ...attemptedIds]))
+    nextMap[activeChapter.id] = {
+      masteredIds: mergedMastered,
+      attemptedIds: mergedAttempted,
+      updatedAt: Date.now()
+    }
+    setProgressMap(saveLocalCurriculumProgress(learnerKey, nextMap))
+
+    const updatedChapterPct = activeChapter.total > 0
+      ? Math.round((mergedMastered.length / activeChapter.total) * 100)
+      : 0
+
+    if (!wasAlreadyMastered && updatedChapterPct >= masteryThreshold) {
+      setJustMasteredChapterId(activeChapter.id)
+    }
+
+    const todayLocal = readLocalDailyStats(learnerKey)
+    setDailyStats(saveLocalDailyStats(learnerKey, {
+      date: todayLocal.date,
+      completedCount: Math.max((todayLocal.completedCount || 0) + pageQuestions.length, updatedTodayCount),
+      pagesSubmitted: (todayLocal.pagesSubmitted || 0) + 1
+    }))
+
+    playSound?.(awardKsh > 0 ? 'focusBlockComplete' : autoPercent >= 80 ? 'correct' : 'click')
 
     setPageReport({
       submissionId: savedSubmissionId,
@@ -393,6 +524,9 @@ function StagingMathsWorksheetPage() {
       autoTotal,
       autoPercent,
       updatedChapterPct,
+      chapterAttemptedAll: mergedAttempted.length >= activeChapter.total,
+      awardKsh,
+      justCompletedDaily,
       items: evaluatedItems,
       withWorkingCount: evaluatedItems.filter(i => i.hasWorking).length
     })
@@ -411,14 +545,16 @@ function StagingMathsWorksheetPage() {
 
   const handleNextStep = () => {
     if (!activeChapter) return
-    const fresh = readCurriculumProgress()
-    const masteredSet = new Set(fresh[activeChapter.id]?.masteredIds || [])
+    const fresh = readLocalCurriculumProgress(learnerKey)
+    const rec = fresh[activeChapter.id] || { masteredIds: [], attemptedIds: [] }
+    const masteredSet = new Set(rec.masteredIds || [])
+    const attemptedSet = new Set([...(rec.attemptedIds || []), ...(rec.masteredIds || [])])
     const freshPct = activeChapter.total > 0
       ? Math.round((masteredSet.size / activeChapter.total) * 100)
       : 0
 
-    // If chapter just hit >= 80% Mastery Lock-Out (and not overriding locks), advance to next level!
-    if (freshPct >= masteryThreshold && !adminOverrideLocks) {
+    // Auto-advance once >= 80% mastered!
+    if (freshPct >= masteryThreshold && !(isStagingMode && adminOverrideLocks)) {
       const nextCh = chapterSummaries[activeChapter.index + 1]
       if (nextCh) {
         openChapterPage(nextCh)
@@ -428,38 +564,40 @@ function StagingMathsWorksheetPage() {
       return
     }
 
-    const remaining = activeChapter.questions.filter(q => !masteredSet.has(q.id))
-    if (remaining.length > 0) {
-      openChapterPage(activeChapter, remaining.slice(0, PAGE_SIZE), pageNumber + 1)
+    const unattempted = activeChapter.questions.filter(q => !attemptedSet.has(q.id))
+    if (unattempted.length > 0) {
+      openChapterPage(activeChapter, unattempted.slice(0, PAGE_SIZE), pageNumber + 1)
     } else {
-      const nextCh = chapterSummaries[activeChapter.index + 1]
-      if (nextCh) openChapterPage(nextCh)
-      else exitWorksheet()
+      // Chapter attempted completely, still < 80% -> serve missed questions to redo!
+      const missed = activeChapter.questions.filter(q => !masteredSet.has(q.id))
+      if (missed.length > 0) {
+        openChapterPage(activeChapter, missed.slice(0, PAGE_SIZE), pageNumber + 1)
+      } else {
+        exitWorksheet()
+      }
     }
   }
 
   // =========================================================================
-  // VIEW 1: GUIDED 9-LEVEL CURRICULUM ROADMAP (80% MASTERY LOCK-OUT · NO AI)
+  // VIEW 1: GUIDED 9-LEVEL MATHS CURRICULUM ROADMAP
   // =========================================================================
   if (!activeChapter) {
     return (
       <div className="smw-page">
-        <TopNavBar
-          activeRealm="maths"
-          title="CE 13+ Maths · Digital-Analog Curriculum (Staging)"
-          subtitle={`Guided 9-Level PDF Path · ${dailyTarget} Qs/Day · ${masteryThreshold}% Mastery Lock-Out · Zero AI`}
-        />
+        <TopNavBar />
 
         <main className="smw-shell">
-          <div className="stg-banner-bar">
-            <div>
-              <span className="stg-pill">Admin Staging Preview · Hidden From Learners</span>
-              <strong>Digital-Analog Maths Curriculum (Zero AI)</strong> — Pen-on-grid working pad for every question + instant local answer engine. Once a level hits <strong>{masteryThreshold}% mastery</strong>, it closes automatically and unlocks the next chapter so he always moves forward.
+          {isStagingMode && (
+            <div className="stg-banner-bar">
+              <div>
+                <span className="stg-pill">Admin Preview Mode</span>
+                <strong>Maths Guided Curriculum</strong> — Changes tested here do not award learner KSh rewards.
+              </div>
+              <button type="button" className="tp-btn-secondary" onClick={() => navigate('/admin-dashboard')}>
+                &larr; Back to Admin
+              </button>
             </div>
-            <button type="button" className="tp-btn-secondary" onClick={() => navigate('/admin-dashboard')}>
-              &larr; Back to Admin
-            </button>
-          </div>
+          )}
 
           {/* Parent "Sent Back to Redo" Banner */}
           {redoItems.length > 0 && (
@@ -492,19 +630,21 @@ function StagingMathsWorksheetPage() {
             </section>
           )}
 
-          {/* Daily Quota & Active Level Hero */}
+          {/* Daily 25-Question Quota & Active Level Hero */}
           <section className="tp-card smw-hero">
             <div className="smw-hero-left">
               <div className="smw-badges">
-                <span className="tp-pill is-blue">Galore Park CE 13+ PDF Order</span>
-                <span className="tp-pill is-green">Zero AI · Instant Local Engine</span>
-                <span className="tp-pill is-amber">{dailyTarget} Questions / Day · No Timer</span>
+                <span className="tp-pill is-blue">Galore Park CE 13+ Curriculum</span>
+                <span className="tp-pill is-green">Show Working + Answer · No Timer</span>
+                <span className="tp-pill is-amber">
+                  {dailyTarget} Qs / Day · KSh {FOCUS_REWARD_KSH} Reward
+                </span>
               </div>
               <h1>Guided 9-Level Maths Curriculum</h1>
               <p className="smw-muted">
-                Work through each chapter with your stylus pen on squared maths paper, then type your final answer at the bottom.
-                Every handwritten working sheet (including mental maths) is saved for Parent Review.
-                Hit <strong>{masteryThreshold}% mastery</strong> on a level to close it and unlock the next chapter — no repeating old answers!
+                Work through each chapter neatly with your stylus pen on the squared pad and enter your final answer.
+                Reach <strong>{masteryThreshold}% mastery</strong> to automatically close the chapter and unlock the next level!
+                If a chapter finishes below {masteryThreshold}%, review your mistakes with your parent and redo missed questions until you pass.
               </p>
 
               <div className="smw-hero-actions">
@@ -517,7 +657,9 @@ function StagingMathsWorksheetPage() {
                     <span>
                       {currentActiveChapter.isMasteredClosed
                         ? 'All 9 Curriculum Levels Mastered!'
-                        : `Continue Level ${currentActiveChapter.levelNumber}: ${currentActiveChapter.shortTitle} — Next 5 Qs`}
+                        : currentActiveChapter.needsReviewRedo
+                          ? `Redo Missed Qs in Level ${currentActiveChapter.levelNumber} (${currentActiveChapter.pct}% / ${masteryThreshold}%)`
+                          : `Continue Level ${currentActiveChapter.levelNumber}: ${currentActiveChapter.shortTitle} — Next 5 Qs`}
                     </span>
                     <ObservatoryIcon name="arrow-right" size={17} />
                   </button>
@@ -525,16 +667,23 @@ function StagingMathsWorksheetPage() {
               </div>
             </div>
 
-            <div className="smw-daily-card">
+            <div className={`smw-daily-card ${dailyComplete ? 'is-complete' : ''}`}>
               <div className="smw-daily-top">
-                <span>Today&apos;s Question Quota</span>
+                <span>Today&apos;s Maths Goal</span>
                 <strong>{dailyCompletedCount} / {dailyTarget} Qs</strong>
               </div>
               <div className="tp-progress-track smw-daily-track">
-                <div className="tp-progress-fill" style={{ width: `${dailyPct}%` }} />
+                <div
+                  className="tp-progress-fill"
+                  style={{ width: `${dailyPct}%`, background: dailyComplete ? '#16a34a' : undefined }}
+                />
               </div>
               <div className="smw-daily-meta">
-                <span>Pages submitted today: <strong>{dailyStats.pagesSubmitted} / {dailyPagesTarget}</strong></span>
+                <span>
+                  {dailyComplete
+                    ? `✓ Daily goal complete! (KSh ${FOCUS_REWARD_KSH} credited toward today's KSh ${DAILY_PAIR_REWARD_KSH} pair)`
+                    : `${Math.max(0, dailyTarget - dailyCompletedCount)} worked Qs left today (${dailyPagesTarget} pages × 5 Qs)`}
+                </span>
                 <span>Levels mastered &amp; closed: <strong>{masteredLevelsCount} / {MATHS_CHAPTERS.length}</strong></span>
                 <span>Total unique Qs mastered: <strong>{totalMasteredAll} / {CE_MATHS_QUESTIONS.length}</strong></span>
               </div>
@@ -544,19 +693,21 @@ function StagingMathsWorksheetPage() {
           {/* Guided Curriculum Roadmap */}
           <section className="smw-roadmap-head">
             <div>
-              <h2>Guided Curriculum Ladder ({masteryThreshold}% Mastery Lock-Out)</h2>
+              <h2>9-Level Curriculum Ladder ({masteryThreshold}% Auto-Advance)</h2>
               <p className="smw-muted">
-                Mastered chapters lock automatically at {masteryThreshold}% so the learner progresses into new chapters instead of memorizing old questions.
+                Score {masteryThreshold}%+ to close a chapter and unlock the next level automatically. Chapters below {masteryThreshold}% stay open for review &amp; redo.
               </p>
             </div>
-            <label className="smw-unlock-toggle">
-              <input
-                type="checkbox"
-                checked={adminOverrideLocks}
-                onChange={(e) => setAdminOverrideLocks(e.target.checked)}
-              />
-              <span>Admin Testing: Override Level Locks</span>
-            </label>
+            {isStagingMode && (
+              <label className="smw-unlock-toggle">
+                <input
+                  type="checkbox"
+                  checked={adminOverrideLocks}
+                  onChange={(e) => setAdminOverrideLocks(e.target.checked)}
+                />
+                <span>Admin Preview: Override Level Locks</span>
+              </label>
+            )}
           </section>
 
           <section className="smw-chapter-list">
@@ -572,16 +723,17 @@ function StagingMathsWorksheetPage() {
                     'tp-card smw-chapter-card',
                     isActive ? 'is-current' : '',
                     isMastered ? 'is-mastered-closed' : '',
-                    isUpcoming && !adminOverrideLocks ? 'is-locked' : ''
+                    isUpcoming && !(isStagingMode && adminOverrideLocks) ? 'is-locked' : ''
                   ].join(' ')}
                   style={{ '--ch-accent': ch.accent }}
                 >
                   <div className="smw-ch-num-col">
                     <span className="smw-ch-badge">Level {ch.levelNumber}</span>
-                    {isActive && <span className="smw-now-tag">▶ Active Level</span>}
+                    {isActive && !ch.needsReviewRedo && <span className="smw-now-tag">▶ Active Level</span>}
+                    {isActive && ch.needsReviewRedo && <span className="smw-redo-mini">Review &amp; Redo</span>}
                     {isMastered && <span className="smw-closed-tag">✓ Mastered · Closed</span>}
-                    {isUpcoming && <span className="smw-lock-tag">🔒 Upcoming</span>}
-                    {ch.hasRedo && <span className="smw-redo-mini">↺ Redo</span>}
+                    {isUpcoming && <span className="smw-lock-tag">🔒 Locked</span>}
+                    {ch.hasRedo && <span className="smw-redo-mini">↺ Parent Redo</span>}
                   </div>
 
                   <div className="smw-ch-main">
@@ -589,9 +741,12 @@ function StagingMathsWorksheetPage() {
                     <p className="smw-ch-sub">{ch.subtitle}</p>
                     <div className="smw-ch-tags">
                       <span>{ch.total} Questions ({Math.ceil(ch.total / PAGE_SIZE)} pages)</span>
-                      <span>{ch.mentalCount} Mental (1m)</span>
-                      <span>{ch.multiMarkCount} Working (2–3m)</span>
                       <span>Pass bar: {masteryThreshold}%</span>
+                      {ch.needsReviewRedo && (
+                        <span className="smw-tag-warn">
+                          Below {masteryThreshold}% — review with parent &amp; redo {ch.missedCount} missed Qs
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -608,13 +763,15 @@ function StagingMathsWorksheetPage() {
                       disabled={!ch.canOpen}
                       onClick={() => openChapterPage(ch)}
                     >
-                      {isMastered && !adminOverrideLocks
+                      {isMastered && !(isStagingMode && adminOverrideLocks)
                         ? `✓ Closed (${ch.pct}% ≥ ${masteryThreshold}%)`
-                        : isUpcoming && !adminOverrideLocks
-                          ? `Reach ${masteryThreshold}% in Level ${ch.levelNumber - 1}`
+                        : isUpcoming && !(isStagingMode && adminOverrideLocks)
+                          ? `Score ${masteryThreshold}% in Level ${ch.levelNumber - 1}`
                           : isMastered
                             ? 'Admin Inspect Level →'
-                            : 'Open 5-Q Worksheet →'}
+                            : ch.needsReviewRedo
+                              ? 'Redo Missed Questions →'
+                              : 'Open 5-Q Worksheet →'}
                     </button>
                   </div>
                 </article>
@@ -627,10 +784,12 @@ function StagingMathsWorksheetPage() {
   }
 
   // =========================================================================
-  // VIEW 2: 5-QUESTION DIGITAL-ANALOG WORKSHEET (STYLUS PAD + LOCAL ENGINE)
+  // VIEW 2: 5-QUESTION WORKSHEET (SQUARED STYLUS PAD + ANTI-GIBBERISH CHECK)
   // =========================================================================
   const totalPageMarks = pageQuestions.reduce((s, q) => s + (q.marks || 1), 0)
-  const drawnCountOnPage = pageQuestions.filter(q => hasInkStrokes(strokesByQid[q.id])).length
+  const readyCountOnPage = pageQuestions.filter(q =>
+    hasInkStrokes(strokesByQid[q.id]) && isPlausibleMathsAnswer(typedByQid[q.id] || '')
+  ).length
   const missedCount = pageReport
     ? (pageReport.items || []).filter(i => !i.isCorrect).length
     : 0
@@ -638,11 +797,7 @@ function StagingMathsWorksheetPage() {
 
   return (
     <div className="smw-page">
-      <TopNavBar
-        activeRealm="maths"
-        title={`Level ${activeChapter.levelNumber}: ${activeChapter.shortTitle} · Page ${pageNumber}`}
-        subtitle={`Today: ${dailyCompletedCount}/${dailyTarget} Qs · No Timer · Show Working & Enter Answer`}
-      />
+      <TopNavBar />
 
       <main className="smw-worksheet-shell">
         {/* Sticky Top Worksheet Strip */}
@@ -653,21 +808,21 @@ function StagingMathsWorksheetPage() {
             </button>
             <div>
               <h2>
-                Level {activeChapter.levelNumber}: {activeChapter.title} — {activeRedoSubmission ? 'Parent Redo' : `Page ${pageNumber}`}
+                Level {activeChapter.levelNumber}: {activeChapter.shortTitle} — {activeRedoSubmission ? 'Parent Redo' : `Page ${pageNumber}`}
               </h2>
               <span className="smw-muted">
-                {pageQuestions.length} questions · {totalPageMarks} marks · Show your working on the squared pad, then type your final answer
+                {pageQuestions.length} questions · {totalPageMarks} marks · Show your working on the squared pad &amp; enter every final answer
               </span>
             </div>
           </div>
 
           <div className="smw-ws-top-right">
             <div className="smw-token-preview">
-              <span className="smw-chip-local">✍️ {drawnCountOnPage}/{pageQuestions.length} Working Drawn</span>
-              <span className="smw-chip-ai">Level Mastery: {activeChapter.pct}% / {masteryThreshold}%</span>
+              <span className="smw-chip-local">✓ {readyCountOnPage}/{pageQuestions.length} Complete</span>
+              <span className="smw-chip-ai">Chapter: {activeChapter.pct}% / {masteryThreshold}%</span>
             </div>
-            <div className="smw-mini-daily">
-              Today: <strong>{dailyCompletedCount}/{dailyTarget}</strong> Qs
+            <div className={`smw-mini-daily ${dailyComplete ? 'is-complete' : ''}`}>
+              Today: <strong>{dailyCompletedCount}/{dailyTarget}</strong> Qs {dailyComplete ? '✓' : ''}
             </div>
           </div>
         </div>
@@ -678,35 +833,42 @@ function StagingMathsWorksheetPage() {
           </div>
         )}
 
-        {/* Instant Local Evaluation Summary (after Submit) */}
+        {/* Instant Evaluation Summary (after Submit) */}
         {pageReport && (
           <section className="tp-card smw-report-banner">
             <div className="smw-report-head">
               <div>
                 <span className="tp-pill is-green">
-                  Checked Instantly (Local Engine · Zero AI)
+                  Checked Instantly · Working Sheet Saved for Parent
                 </span>
                 <h2>
                   Page Score: {pageReport.autoCorrect} / {pageReport.autoTotal} Correct ({pageReport.autoPercent}%)
                 </h2>
               </div>
               <div className="smw-report-tokens">
-                <span>Working Drawn: {pageReport.withWorkingCount}/{pageReport.autoTotal}</span>
-                <span>{pageReport.submissionId ? '✓ Saved for Parent Review' : 'Local Only'}</span>
+                <span>Today: {dailyCompletedCount}/{dailyTarget} Qs</span>
+                <span>Chapter Mastery: {pageReport.updatedChapterPct}%</span>
               </div>
             </div>
-            <p className="smw-muted">
-              Your full 5-question handwritten working sheet (including mental maths) has been stitched and saved for Parent Review in Admin.
-            </p>
+
+            {(pageReport.justCompletedDaily || pageReport.awardKsh > 0) && (
+              <div className="smw-reward-celebration">
+                <strong>
+                  {pageReport.awardKsh > 0
+                    ? `🎉 Daily Goal Complete! +KSh ${pageReport.awardKsh} added to your Reward Vault!`
+                    : `🎉 Daily Maths Goal Complete (${dailyTarget}/${dailyTarget} worked Qs)! Finish your second subject today to unlock KSh ${DAILY_PAIR_REWARD_KSH}!`}
+                </strong>
+              </div>
+            )}
 
             {justMasteredChapterId === activeChapter.id && (
               <div className="smw-level-unlocked-box">
                 <div>
-                  <strong>🎉 Level {activeChapter.levelNumber} Mastered ({pageReport.updatedChapterPct}% ≥ {masteryThreshold}%) — Chapter Closed!</strong>
+                  <strong>🏆 Level {activeChapter.levelNumber} Mastered ({pageReport.updatedChapterPct}% ≥ {masteryThreshold}%) — Next Level Unlocked!</strong>
                   <p>
                     {nextLevelChapter
-                      ? `This chapter is now locked so you don't repeat old material. Level ${nextLevelChapter.levelNumber} (${nextLevelChapter.shortTitle}) is now OPEN!`
-                      : 'Incredible work! You have mastered and closed all 9 chapters of the Galore Park CE 13+ Maths curriculum!'}
+                      ? `Level ${activeChapter.levelNumber} is now closed so you keep advancing. Level ${nextLevelChapter.levelNumber} (${nextLevelChapter.shortTitle}) is OPEN!`
+                      : 'Outstanding! You have mastered all 9 chapters of the Galore Park CE 13+ Maths curriculum!'}
                   </p>
                 </div>
                 {nextLevelChapter && (
@@ -721,6 +883,17 @@ function StagingMathsWorksheetPage() {
               </div>
             )}
 
+            {pageReport.chapterAttemptedAll && pageReport.updatedChapterPct < masteryThreshold && (
+              <div className="smw-below-bar-box">
+                <strong>
+                  Level {activeChapter.levelNumber} is at {pageReport.updatedChapterPct}% — needs {masteryThreshold}% to unlock Level {activeChapter.levelNumber + 1}
+                </strong>
+                <p>
+                  This chapter stays open until you reach {masteryThreshold}%. Review your mistakes with your parent, then redo the missed questions!
+                </p>
+              </div>
+            )}
+
             {syncWarning && <div className="stg-gemini-notice">{syncWarning}</div>}
           </section>
         )}
@@ -728,10 +901,11 @@ function StagingMathsWorksheetPage() {
         {/* 5 Question Cards with Squared Stylus Writing Pad */}
         <section className="smw-questions-stack">
           {pageQuestions.map((q, idx) => {
-            const isMental = (q.marks || 1) <= 1
             const isExpanded = expandedCanvasQids.has(q.id)
             const stepsOpen = expandedStepsQids.has(q.id)
             const strokes = strokesByQid[q.id] || []
+            const hasInk = hasInkStrokes(strokes)
+            const hasAnswer = isPlausibleMathsAnswer(typedByQid[q.id] || '')
             const graded = pageReport?.items?.find(i => i.questionId === q.id) || null
 
             return (
@@ -745,8 +919,14 @@ function StagingMathsWorksheetPage() {
                     </span>
                   </div>
                   <div className="smw-q-badges">
-                    <span className={`smw-mark-pill ${isMental ? 'is-local' : 'is-ai'}`}>
-                      [{q.marks} {q.marks === 1 ? 'mark · Mental' : 'marks · Full Working'}] · Saved for Parent
+                    <span className={`smw-ready-pill ${hasInk && hasAnswer ? 'is-ready' : 'is-pending'}`}>
+                      {hasInk && hasAnswer
+                        ? '✓ Working + Answer Ready'
+                        : !hasInk && !hasAnswer
+                          ? 'Needs working & answer'
+                          : !hasInk
+                            ? 'Draw working on pad'
+                            : 'Enter valid answer'}
                     </span>
                   </div>
                 </div>
@@ -779,11 +959,7 @@ function StagingMathsWorksheetPage() {
                     guideLines
                     compact
                     height={isExpanded ? 420 : 250}
-                    placeholderText={
-                      isMental
-                        ? 'Jot down your mental method or quick working here (saved for Parent review)...'
-                        : 'Show every step of your working neatly with your stylus pen (saved for Parent review)...'
-                    }
+                    placeholderText="Show your steps neatly here with your stylus pen (required before submitting)..."
                     onStrokesChange={(nextStrokes) => {
                       setStrokesByQid(prev => ({ ...prev, [q.id]: nextStrokes }))
                     }}
@@ -819,7 +995,7 @@ function StagingMathsWorksheetPage() {
                       </strong>
                       <div className="smw-grade-meta">
                         <span className="smw-source-pill">
-                          {graded.hasWorking ? '✍️ Working Recorded' : '⚠ No Working Drawn'}
+                          {graded.hasWorking ? '✍️ Working Saved' : '⚠ No Working Drawn'}
                         </span>
                         <button
                           type="button"
@@ -830,12 +1006,6 @@ function StagingMathsWorksheetPage() {
                         </button>
                       </div>
                     </div>
-
-                    {!graded.hasWorking && !isMental && (
-                      <p className="smw-feedback-line">
-                        Tip: Remember to show your method on the squared grid so your parent can check every step.
-                      </p>
-                    )}
 
                     {stepsOpen && (
                       <div className="smw-official-steps">
@@ -854,10 +1024,12 @@ function StagingMathsWorksheetPage() {
           })}
         </section>
 
+        {validationError && <div className="stg-error-banner">{validationError}</div>}
+
         {/* Bottom Action Bar */}
         <div className="tp-card smw-submit-footer">
           <div className="smw-footer-note">
-            <strong>Digital-Analog Mode:</strong> Your final answers are checked instantly with zero AI cost, and all {pageQuestions.length} squared-grid workings are stitched into one sheet for Parent Review.
+            <strong>{readyCountOnPage} / {pageQuestions.length} questions ready:</strong> Every question needs working on the squared pad plus a real final answer to count toward your daily {dailyTarget}-question goal.
           </div>
 
           <div className="smw-footer-btns">
@@ -880,7 +1052,7 @@ function StagingMathsWorksheetPage() {
                     className="tp-btn-secondary"
                     onClick={handleRetryMissed}
                   >
-                    Retry {missedCount} Missed Question{missedCount === 1 ? '' : 's'}
+                    Redo {missedCount} Missed Question{missedCount === 1 ? '' : 's'}
                   </button>
                 )}
                 <button
@@ -890,7 +1062,7 @@ function StagingMathsWorksheetPage() {
                 >
                   {justMasteredChapterId === activeChapter.id && nextLevelChapter
                     ? `Advance to Level ${nextLevelChapter.levelNumber} →`
-                    : 'Next 5 Questions in Curriculum →'}
+                    : 'Next 5 Questions →'}
                 </button>
               </>
             )}

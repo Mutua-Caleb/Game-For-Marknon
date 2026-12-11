@@ -1014,4 +1014,56 @@
   font-size: 0.88rem;
 }
 
+.stg-daily-quota-panel.is-complete {
+  background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);
+  border-color: #4ade80;
+}
+
+.stg-level-badge.is-waiting {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.stg-ready-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.stg-ready-pill.is-ready {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.stg-ready-pill.is-pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.stg-reward-celebration {
+  margin-top: 10px;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fef9c3 0%, #dcfce7 100%);
+  border: 1.5px solid #22c55e;
+  color: #14532d;
+  font-size: 0.92rem;
+}
+
+.stg-parent-gate-box {
+  margin-top: 10px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1.5px solid #60a5fa;
+  color: #1e3a8a;
+  font-size: 0.88rem;
+}
+
+.stg-parent-gate-box p {
+  margin: 4px 0 0;
+}
+
+
 

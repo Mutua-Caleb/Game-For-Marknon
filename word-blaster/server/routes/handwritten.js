@@ -137,7 +137,7 @@ async function getOrCreateCurriculumState(dbClient, learnerKey) {
     [learnerKey]
   )
   const res = await dbClient.query(
-    `SELECT learner_id, english_current_level, maths_chapter_progress_json, english_passage_progress_json, updated_at
+    `SELECT learner_id, english_current_level, maths_chapter_progress_json, english_passage_progress_json, french_progress_json, updated_at
      FROM learner_curriculum_state
      WHERE learner_id = $1`,
     [learnerKey]
@@ -146,7 +146,8 @@ async function getOrCreateCurriculumState(dbClient, learnerKey) {
     learner_id: learnerKey,
     english_current_level: 1,
     maths_chapter_progress_json: {},
-    english_passage_progress_json: {}
+    english_passage_progress_json: {},
+    french_progress_json: {}
   }
 }
 
@@ -160,7 +161,7 @@ router.get('/settings', async (req, res) => {
     )
     const row = result.rows[0] || {
       maths_daily_quota: 25,
-      english_daily_quota: 16,
+      english_daily_quota: 20,
       mastery_threshold_pct: 80
     }
     res.json({
@@ -179,7 +180,7 @@ router.put('/settings', authenticateToken, async (req, res) => {
   try {
     const pool = getPool()
     const mathsDailyQuota = Math.max(5, Math.min(100, Number(req.body?.mathsDailyQuota) || 25))
-    const englishDailyQuota = Math.max(5, Math.min(60, Number(req.body?.englishDailyQuota) || 16))
+    const englishDailyQuota = Math.max(5, Math.min(60, Number(req.body?.englishDailyQuota) || 20))
     const masteryThresholdPct = Math.max(60, Math.min(100, Number(req.body?.masteryThresholdPct) || 80))
 
     await pool.query(
@@ -201,7 +202,7 @@ router.put('/settings', authenticateToken, async (req, res) => {
   }
 })
 
-// GET /api/handwritten/curriculum-state - Learner's persistent Maths mastery, Admin-controlled English level & today's work
+// GET /api/handwritten/curriculum-state - Learner's persistent Maths, French & English curriculum state + today's work
 router.get('/curriculum-state', async (req, res) => {
   try {
     const pool = getPool()
@@ -214,12 +215,13 @@ router.get('/curriculum-state', async (req, res) => {
       numericId !== null ? getTodayWorkProgress(pool, numericId) : Promise.resolve(null)
     ])
 
-    const cfg = cfgRes.rows[0] || { maths_daily_quota: 25, english_daily_quota: 16, mastery_threshold_pct: 80 }
+    const cfg = cfgRes.rows[0] || { maths_daily_quota: 25, english_daily_quota: 20, mastery_threshold_pct: 80 }
     res.json({
       learnerId: learnerKey,
       englishCurrentLevel: Math.max(1, Number(stateRow.english_current_level) || 1),
       mathsChapterProgress: stateRow.maths_chapter_progress_json || {},
       englishPassageProgress: stateRow.english_passage_progress_json || {},
+      frenchProgress: stateRow.french_progress_json || {},
       settings: {
         mathsDailyQuota: cfg.maths_daily_quota,
         englishDailyQuota: cfg.english_daily_quota,
@@ -526,6 +528,141 @@ router.post('/english-submit', async (req, res) => {
   }
 })
 
+function mergeFrenchProgressServer(existingRaw, incomingRaw) {
+  const existing = existingRaw && typeof existingRaw === 'object' ? existingRaw : {}
+  const incoming = incomingRaw && typeof incomingRaw === 'object' ? incomingRaw : {}
+  const existingItems = existing.items && typeof existing.items === 'object' ? existing.items : {}
+  const incomingItems = incoming.items && typeof incoming.items === 'object' ? incoming.items : {}
+  const mergedItems = { ...existingItems }
+
+  for (const [itemId, inc] of Object.entries(incomingItems)) {
+    if (!inc || typeof inc !== 'object') continue
+    const prev = mergedItems[itemId]
+    if (!prev) {
+      mergedItems[itemId] = inc
+      continue
+    }
+    const prevUpdated = Number(prev.lastReviewedAt) || 0
+    const incUpdated = Number(inc.lastReviewedAt) || 0
+    const primary = incUpdated >= prevUpdated ? inc : prev
+    const secondary = incUpdated >= prevUpdated ? prev : inc
+    mergedItems[itemId] = {
+      ...secondary,
+      ...primary,
+      seenCount: Math.max(Number(prev.seenCount) || 0, Number(inc.seenCount) || 0),
+      correctCount: Math.max(Number(prev.correctCount) || 0, Number(inc.correctCount) || 0),
+      wrongCount: Math.max(Number(prev.wrongCount) || 0, Number(inc.wrongCount) || 0),
+      modesPassed: Array.from(new Set([...(secondary.modesPassed || []), ...(primary.modesPassed || [])])),
+      mastered: Boolean(primary.mastered)
+    }
+  }
+
+  return {
+    items: mergedItems,
+    roundsCompleted: Math.max(Number(existing.roundsCompleted) || 0, Number(incoming.roundsCompleted) || 0),
+    totalCorrect: Math.max(Number(existing.totalCorrect) || 0, Number(incoming.totalCorrect) || 0),
+    totalAttempted: Math.max(Number(existing.totalAttempted) || 0, Number(incoming.totalAttempted) || 0),
+    lastPracticedAt: Math.max(Number(existing.lastPracticedAt) || 0, Number(incoming.lastPracticedAt) || 0)
+  }
+}
+
+// POST /api/handwritten/french-submit - Persist French mixed-mode round & spaced-repetition schedule
+router.post('/french-submit', async (req, res) => {
+  const pool = getPool()
+  const client = await pool.connect()
+  try {
+    const {
+      learnerId = 'admin_staging',
+      learnerName = 'Admin Staging',
+      chapterId = 'ch2',
+      chapterTitle = 'French Curriculum',
+      roundAnswers = [],
+      frenchProgress = null,
+      durationSeconds = 60,
+      isStaging = false
+    } = req.body || {}
+
+    const learnerKey = canonicalLearnerKey(learnerId)
+    const numericLearnerId = parseNumericLearnerId(learnerId)
+
+    await client.query('BEGIN')
+
+    const stateRow = await getOrCreateCurriculumState(client, learnerKey)
+    const mergedFrench = mergeFrenchProgressServer(stateRow.french_progress_json, frenchProgress)
+
+    if (!isStaging) {
+      await client.query(
+        `UPDATE learner_curriculum_state
+         SET french_progress_json = $2, updated_at = NOW()
+         WHERE learner_id = $1`,
+        [learnerKey, JSON.stringify(mergedFrench)]
+      )
+
+      // Log into quiz_sessions & quiz_session_answers so Admin Daily Test Log shows every French mixed round
+      if (Array.isArray(roundAnswers) && roundAnswers.length > 0) {
+        const correctCount = roundAnswers.filter(a => a.isCorrect).length
+        const wrongCount = roundAnswers.length - correctCount
+        const sessionRes = await client.query(
+          `INSERT INTO quiz_sessions
+            (learner_id, player_name, subject, topics, game_mode, score, correct_answers, wrong_answers,
+             best_streak, duration_seconds, finished_at, completed)
+           VALUES ($1, $2, 'French', $3, 'french-mixed', $4, $5, $6, $7, $8, NOW(), TRUE)
+           RETURNING id`,
+          [
+            numericLearnerId,
+            learnerName,
+            JSON.stringify([chapterTitle]),
+            correctCount * 10,
+            correctCount,
+            wrongCount,
+            correctCount,
+            Math.max(10, Number(durationSeconds) || 60)
+          ]
+        )
+
+        const sessionId = sessionRes.rows[0]?.id
+        if (sessionId) {
+          for (const ans of roundAnswers) {
+            const modeLabel = ans.mode === 'dictation'
+              ? '[Dictation] Listen & Type French'
+              : ans.mode === 'translation'
+                ? '[Translation] English → French'
+                : '[Typing] Copy & Learn'
+            await client.query(
+              `INSERT INTO quiz_session_answers
+                (session_id, question_id, subject, topic, question_text, correct_answer, given_answer, is_correct, outcome, time_taken_ms)
+               VALUES ($1, $2, 'French', $3, $4, $5, $6, $7, $8, $9)`,
+              [
+                sessionId,
+                String(ans.itemId || `${chapterId}_item`),
+                chapterTitle,
+                `${modeLabel}: ${ans.promptText || ''}`,
+                String(ans.expectedFrench || ''),
+                String(ans.givenAnswer || ''),
+                Boolean(ans.isCorrect),
+                ans.isCorrect ? 'correct' : 'wrong',
+                Math.max(0, Number(ans.timeTakenMs) || 0)
+              ]
+            )
+          }
+        }
+      }
+    }
+
+    await client.query('COMMIT')
+    res.json({
+      saved: !isStaging,
+      frenchProgress: mergedFrench
+    })
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {})
+    console.error('French curriculum submit error:', err)
+    res.status(500).json({ error: 'Failed to save French curriculum progress.' })
+  } finally {
+    client.release()
+  }
+})
+
 // GET /api/handwritten/redo - Fetch items sent back by Parent to Redo + parent-approved statuses
 router.get('/redo', async (req, res) => {
   try {
@@ -560,7 +697,7 @@ router.get('/redo', async (req, res) => {
   }
 })
 
-// GET /api/handwritten/learners-progress - Admin overview of each learner's English level, Maths mastery & today's work
+// GET /api/handwritten/learners-progress - Admin overview of each learner's English level, Maths & French mastery & today's work
 router.get('/learners-progress', authenticateToken, async (req, res) => {
   try {
     const pool = getPool()
@@ -591,6 +728,7 @@ router.get('/learners-progress', authenticateToken, async (req, res) => {
         englishCurrentLevel: Math.max(1, Number(stateRow.english_current_level) || 1),
         mathsChapterProgress: stateRow.maths_chapter_progress_json || {},
         englishPassageProgress: stateRow.english_passage_progress_json || {},
+        frenchProgress: stateRow.french_progress_json || {},
         todayWork,
         pendingEnglish: pendingRes.rows[0]?.pending_english || 0,
         pendingMaths: pendingRes.rows[0]?.pending_maths || 0

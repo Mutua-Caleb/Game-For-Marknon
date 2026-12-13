@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { handwrittenApi } from '../../utils/api'
 import { STAGING_ENGLISH_PASSAGES } from '../../data/stagingEnglishPassages'
 import { CE_MATHS_QUESTIONS } from '../../data/ceMathsCurriculum'
+import { computeFrenchChapterSummaries, getOverallFrenchMastery } from '../../utils/frenchEngine'
 
 function formatDateTime(iso) {
   if (!iso) return ''
@@ -102,12 +103,12 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
     try {
       const updated = await handwrittenApi.updateSettings({
         mathsDailyQuota: Number(mathsQuota),
-        englishDailyQuota: 16,
+        englishDailyQuota: 20,
         masteryThresholdPct: Number(masteryPct)
       })
       setMathsQuota(updated.mathsDailyQuota)
       setMasteryPct(updated.masteryThresholdPct)
-      showNotification?.(`Saved! Maths quota: ${updated.mathsDailyQuota} Qs/day · Maths auto-advance bar: ${updated.masteryThresholdPct}%`)
+      showNotification?.(`Saved! Maths quota: ${updated.mathsDailyQuota} Qs/day · Maths & French auto-advance bar: ${updated.masteryThresholdPct}%`)
     } catch (err) {
       showNotification?.(err.message || 'Failed to save settings', 'error')
     } finally {
@@ -208,8 +209,8 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
             <span className="adm-staging-pill">Live Digital-Analog Hub · Zero AI · Work-Based Rewards</span>
             <h2>Handwritten Work Review &amp; Chapter Advancement</h2>
             <p className="adm-muted">
-              Review stitched Maths working sheets and stylus-written English Vocabulary &amp; Comprehension sheets.
-              Maths chapters advance automatically at <strong>{masteryPct}%</strong>; English chapters advance when <strong>you unlock the next chapter below</strong>.
+              Review stitched Maths working sheets and stylus-written English Comprehension (10 Qs) &amp; Vocabulary (10 words) sheets.
+              Maths &amp; French chapters advance automatically at <strong>{masteryPct}%</strong>; English chapters advance when <strong>you unlock the next chapter below</strong>.
             </p>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -226,6 +227,13 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
               onClick={() => onLaunchRoute?.('/reading')}
             >
               Preview Live English &rarr;
+            </button>
+            <button
+              type="button"
+              className="adm-btn-secondary"
+              onClick={() => onLaunchRoute?.('/french')}
+            >
+              Preview Live French &rarr;
             </button>
             <button type="button" className="adm-btn-primary" onClick={load}>
               Refresh
@@ -249,11 +257,11 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
           </div>
           <div className="adm-proto-chip">
             <strong>Reward Rule (No Timer)</strong>
-            <span>Maths: {mathsQuota} worked Qs/day · English: 1 full passage/day · KSh 20 each</span>
+            <span>Maths: {mathsQuota} worked Qs/day · English: 10 Comp + 10 Vocab/day · KSh 20 each</span>
           </div>
         </div>
 
-        {/* Editable Daily Quota & Maths Auto-Advance Threshold */}
+        {/* Editable Daily Quota & Maths/French Auto-Advance Threshold */}
         <form
           onSubmit={handleSaveSettings}
           style={{
@@ -281,7 +289,7 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
-            Maths Auto-Advance Bar (%)
+            Chapter Auto-Advance Bar (%)
             <input
               type="number"
               min={60}
@@ -293,16 +301,16 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
           </label>
 
           <button type="submit" className="adm-btn-primary" disabled={savingSettings}>
-            {savingSettings ? 'Saving...' : 'Save Maths Rules'}
+            {savingSettings ? 'Saving...' : 'Save Rules'}
           </button>
         </form>
       </section>
 
-      {/* Parent Control: English Chapter Advancement Per Learner */}
+      {/* Parent Control: English Chapter Advancement & Learner Overview */}
       <section className="adm-card">
         <div className="adm-card-head" style={{ marginBottom: '12px' }}>
           <div>
-            <h3>English Chapter Advancement (Parent Control)</h3>
+            <h3>English Chapter Advancement &amp; Curriculum Progress</h3>
             <p className="adm-muted" style={{ marginTop: '4px' }}>
               Because English comprehension is open-ended reasoning, learners stay on their active classic until you unlock the next chapter here (or click &ldquo;Approve &amp; Advance&rdquo; on a submitted sheet below).
             </p>
@@ -319,6 +327,9 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
               const activePassage = !isAllDone ? STAGING_ENGLISH_PASSAGES[curLvl - 1] : null
               const passageRec = activePassage ? (learner.englishPassageProgress?.[activePassage.id] || {}) : {}
               const mathsMastered = countMathsMastered(learner.mathsChapterProgress)
+              const frenchOverall = getOverallFrenchMastery(learner.frenchProgress || {})
+              const frenchChapters = computeFrenchChapterSummaries(learner.frenchProgress || {}, { masteryThreshold: masteryPct })
+              const activeFrenchCh = frenchChapters.find(c => c.status === 'active') || frenchChapters[frenchChapters.length - 1]
               const busy = busyLearnerKey === learner.learnerKey
 
               return (
@@ -348,13 +359,16 @@ function HandwrittenReviewView({ showNotification, onLaunchRoute }) {
                       <span style={{ padding: '2px 9px', borderRadius: '999px', background: '#f1f5f9', color: '#334155', fontSize: '0.75rem', fontWeight: 700 }}>
                         Maths Mastered: {mathsMastered}/{CE_MATHS_QUESTIONS.length}
                       </span>
+                      <span style={{ padding: '2px 9px', borderRadius: '999px', background: '#ccfbf1', color: '#0f766e', fontSize: '0.75rem', fontWeight: 800 }}>
+                        French Ch. {activeFrenchCh?.number || 2}: {frenchOverall.mastered}/{frenchOverall.total} ({frenchOverall.percent}%)
+                      </span>
                     </div>
 
                     {activePassage && (
                       <div style={{ fontSize: '0.84rem', color: '#475569' }}>
                         Current Story: <strong>{activePassage.title}</strong> ({activePassage.author}) ·{' '}
-                        <span>{passageRec.vocabHandwrittenSubmitted ? '✓ Vocab submitted' : '○ Vocab pending'}</span> ·{' '}
-                        <span>{passageRec.compHandwrittenSubmitted ? '✓ Comprehension submitted' : '○ Comprehension pending'}</span>
+                        <span>{passageRec.compHandwrittenSubmitted ? '✓ Comprehension (10 Qs) submitted' : '○ Comprehension pending'}</span> ·{' '}
+                        <span>{passageRec.vocabHandwrittenSubmitted ? '✓ Vocab (10 words) submitted' : '○ Vocab pending'}</span>
                       </div>
                     )}
                   </div>

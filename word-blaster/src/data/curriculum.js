@@ -73,7 +73,7 @@ export const ACTIVE_REALMS = [
     title: 'English · Classic Literature & Pen Studio',
     shortTitle: 'English',
     kicker: '10 Public Domain Classics (UK Year 7–8) · Stylus Pen',
-    description: 'Read 8-paragraph witty classics with illuminated margin definitions, write all 10 vocabulary answers by ear with your pen, and handwrite 6 comprehension answers for parent review.',
+    description: 'Read 8-paragraph witty classics with illuminated margin definitions, handwrite all 10 comprehension answers first, and then finish all 10 audio vocabulary words for parent review.',
     accent: '#12a16b',
     accentSoft: '#e3f9ef',
     accentGlow: 'rgba(18, 161, 107, 0.18)',
@@ -81,32 +81,31 @@ export const ACTIVE_REALMS = [
     directRoute: '/reading',
     topics: [
       '8-Paragraph Classics',
-      'Margin Vocab Cards',
+      '10 Comprehension Qs',
       'Audio Vocab (Pen)',
-      'Ruled Comprehension'
+      'Margin Vocab Cards'
     ],
-    dailyGoalLabel: 'Complete 1 full passage (Read + 10 Vocab + 6 Comprehension)'
+    dailyGoalLabel: 'Complete 1 full passage (Read → 10 Comprehension → 10 Vocab)'
   },
   {
     id: 'french',
     subject: 'French',
-    title: 'French · Clavier Français',
+    title: 'French · Guided Curriculum (Ch. 2–6)',
     shortTitle: 'French',
-    kicker: 'Live Companion App · Typing & Native Voices',
-    description: 'Loads directly into Clavier Français for native French voice dictation, 20 essential verbs, paragraphs, and typing fluency.',
+    kicker: 'Typing · Translation · Audio Dictation · Spaced Review',
+    description: 'Mixed 9-question rounds guide you through Typing, English → French Translation, and French Audio Dictation. Reach 80% mastery to lock a chapter and unlock the next, with automatic spaced review!',
     accent: '#0ea5a4',
     accentSoft: '#dff7f6',
     accentGlow: 'rgba(14, 165, 164, 0.18)',
     secondary: '#1c88f5',
     directRoute: '/french',
-    externalUrl: EXTERNAL_COMPANION_APPS.french.url,
     topics: [
-      'French Lessons',
-      '20 Essential Verbs',
-      'Paragraph Typing',
-      'Phrasebook & Grammar'
+      'Typing & Audio',
+      'EN → FR Translation',
+      'French Dictation',
+      '80% Auto-Advance'
     ],
-    dailyGoalLabel: 'Complete 10-min focus session in Clavier Français'
+    dailyGoalLabel: 'Complete 10-min focus session in Guided French'
   },
   {
     id: 'cat4',

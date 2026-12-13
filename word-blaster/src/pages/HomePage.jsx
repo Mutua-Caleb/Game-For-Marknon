@@ -19,6 +19,7 @@ import {
 import { disableAdminPreviewMode, useAdminPreviewMode } from '../utils/adminPreview'
 import { CE_MATHS_QUESTIONS } from '../data/ceMathsCurriculum'
 import { STAGING_ENGLISH_PASSAGES } from '../data/stagingEnglishPassages'
+import { computeFrenchChapterSummaries, getOverallFrenchMastery } from '../utils/frenchEngine'
 import TopNavBar from '../components/TopNavBar'
 import { MasteryRing, ObservatoryIcon, RealmCrest } from '../components/RealmIcons'
 import './HomePage.css'
@@ -45,8 +46,8 @@ function formatSubjectStatusBadge(realmId, stat) {
   if (realmId === 'english') {
     if (stat.questDone) return '✓ Full Passage Done'
     const parts = []
-    if (stat.englishVocabDone) parts.push('Vocab ✓')
     if (stat.englishCompDone) parts.push('Comp ✓')
+    if (stat.englishVocabDone) parts.push('Vocab ✓')
     return parts.length > 0 ? `${parts.join(' · ')} (1/2)` : '0 / 2 Parts Written'
   }
   return stat.questDone
@@ -77,10 +78,10 @@ function formatSubjectChecklistDesc(realm, stat) {
       : `Show working + answer ${target} Maths questions (no timer)`
   }
   if (realm.id === 'english') {
-    if (stat.questDone) return 'Full passage (Read + 10 Vocab + 6 Comprehension) complete!'
-    if (stat.englishVocabDone && !stat.englishCompDone) return 'Vocab done! Finish all 6 handwritten Comprehension Qs'
-    if (!stat.englishVocabDone && stat.englishCompDone) return 'Comprehension done! Finish all 10 Audio Vocab words'
-    return 'Read passage + write all 10 Vocab & 6 Comprehension with pen'
+    if (stat.questDone) return 'Full passage (Read + 10 Comprehension + 10 Vocab) complete!'
+    if (stat.englishCompDone && !stat.englishVocabDone) return 'Comprehension done! Finish all 10 Audio Vocab words'
+    if (!stat.englishCompDone && stat.englishVocabDone) return 'Vocab done! Finish all 10 handwritten Comprehension Qs'
+    return 'Read passage → answer 10 Comprehension Qs → write 10 Audio Vocab'
   }
   return stat.questDone ? '10:00 focus session complete!' : realm.dailyGoalLabel
 }
@@ -148,6 +149,18 @@ function HomePage() {
   const englishCompletedLevels = Math.min(STAGING_ENGLISH_PASSAGES.length, Math.max(0, englishCurrentLevel - 1))
   const englishMasteryPct = Math.round((englishCompletedLevels / STAGING_ENGLISH_PASSAGES.length) * 100)
 
+  const frenchMasterySummary = useMemo(() => {
+    const progress = curriculumState?.frenchProgress || {}
+    const overall = getOverallFrenchMastery(progress)
+    const chapters = computeFrenchChapterSummaries(progress)
+    const activeChapter = chapters.find(c => c.status === 'active') || chapters[chapters.length - 1]
+    return {
+      ...overall,
+      activeChapterNumber: activeChapter?.number || 2,
+      activeChapterPct: activeChapter?.pct || 0
+    }
+  }, [curriculumState])
+
   // Aggregate work & focus metrics for visible subjects
   const realmMetrics = useMemo(() => {
     const progressById = new Map(
@@ -201,6 +214,17 @@ function HomePage() {
           focusPercent,
           questDone
         }
+      } else if (realm.id === 'french') {
+        metrics[realm.id] = {
+          mastery: frenchMasterySummary.percent,
+          questionCount: frenchMasterySummary.total,
+          masteredCount: frenchMasterySummary.mastered,
+          activeChapterNumber: frenchMasterySummary.activeChapterNumber,
+          activeChapterPct: frenchMasterySummary.activeChapterPct,
+          shownFocusMs,
+          focusPercent: sp.progressPercent,
+          questDone: sp.isComplete
+        }
       } else if (realm.externalUrl) {
         metrics[realm.id] = {
           mastery: sp.progressPercent,
@@ -234,7 +258,8 @@ function HomePage() {
     mathsMasterySummary,
     englishMasteryPct,
     englishCurrentLevel,
-    englishCompletedLevels
+    englishCompletedLevels,
+    frenchMasterySummary
   ])
 
   const overallMastery = useMemo(() => {
@@ -500,6 +525,23 @@ function HomePage() {
                 </div>
               </div>
             )}
+
+            {todaySubjectSet.has('French') && (
+              <div className="vault-maths-progress">
+                <div className="vault-progress-row">
+                  <span>French Ch. {frenchMasterySummary.activeChapterNumber} Mastered</span>
+                  <strong className="mono-num">
+                    {frenchMasterySummary.mastered} / {frenchMasterySummary.total}
+                  </strong>
+                </div>
+                <div className="tp-progress-track">
+                  <div
+                    className="tp-progress-fill"
+                    style={{ width: `${frenchMasterySummary.percent}%`, background: '#0ea5a4' }}
+                  />
+                </div>
+              </div>
+            )}
           </Motion.aside>
         </section>
 
@@ -650,7 +692,13 @@ function HomePage() {
 
                       {realm.id === 'english' && (
                         <span className="subject-count mono-num">
-                          Level {stat.currentLevel || 1}/{stat.totalPassages || 10} · Stylus Pen
+                          Level {stat.currentLevel || 1}/{stat.totalPassages || 10} · 10 Comp + 10 Vocab
+                        </span>
+                      )}
+
+                      {realm.id === 'french' && (
+                        <span className="subject-count mono-num">
+                          Ch. {stat.activeChapterNumber || 2}/6 · {stat.masteredCount || 0}/{stat.questionCount || 326} mastered · 80% pass bar
                         </span>
                       )}
 

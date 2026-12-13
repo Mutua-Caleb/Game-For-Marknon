@@ -206,14 +206,13 @@ function FocusRewardTracker() {
       const delta = Math.min(1000, now - lastTick)
       lastTick = now
 
-      const isEmbeddedCompanion = pathname === '/reading' || pathname === '/french'
       const iframeFocused = document.activeElement?.tagName === 'IFRAME'
       const recentInteraction = lastActivityRef.current > 0
         && now - lastActivityRef.current <= IDLE_AFTER_MS
 
       const isActive = document.visibilityState === 'visible'
         && document.hasFocus()
-        && (recentInteraction || (isEmbeddedCompanion && iframeFocused) || isEmbeddedCompanion)
+        && (recentInteraction || iframeFocused)
 
       setRunning(isActive)
       if (!isActive) return

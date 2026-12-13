@@ -1317,5 +1317,39 @@
   margin: 4px 0 0;
 }
 
+.eng-step-btn.is-locked {
+  opacity: 0.62;
+  background: #f1f5f9;
+  color: #64748b;
+  border-color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.eng-step-btn.is-locked:hover {
+  border-color: #cbd5e1;
+  color: #64748b;
+}
+
+.stg-lock-notice-wrap {
+  max-width: 1360px;
+  margin: 12px auto 0;
+  padding: 0 24px;
+}
+
+.stg-lock-notice-bar {
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 
 

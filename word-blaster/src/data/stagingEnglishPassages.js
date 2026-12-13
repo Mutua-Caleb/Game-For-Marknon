@@ -5,10 +5,10 @@
  *   verbatim from Project Gutenberg into publicDomainTexts.json).
  * - Strictly 8 paragraphs per passage (80 paragraphs total).
  * - 10 illuminated margin vocabulary words per passage (100 words total).
- * - 6 UK Year 7–8 open-ended written comprehension questions per passage (60 questions total)
- *   with mark schemes & model answers for batched Gemini AI marking.
- * - ZERO MCQs: Stage 1 (Illuminated Read & Margin Vocab) -> Stage 2 (Listen & Recall
- *   Word Meanings from Memory) -> Stage 3 (Typed Comprehension + Gemini AI Marking).
+ * - 10 UK Year 7–8 open-ended written comprehension questions per passage (100 questions total)
+ *   with mark schemes & model answers for stylus handwriting and Parent Review.
+ * - ZERO MCQs & Comprehension-First: Stage 1 (Illuminated Read & Margin Vocab) ->
+ *   Stage 2 (Handwritten Comprehension, All 10 Required) -> Stage 3 (Listen & Write Vocab, All 10 Required).
  */
 
 import PUBLIC_DOMAIN_TEXTS from './publicDomainTexts.json'

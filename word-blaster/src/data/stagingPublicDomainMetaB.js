@@ -215,6 +215,55 @@ export const PUBLIC_DOMAIN_META_B = [
           '“Sky-rocket” conveys the sheer explosive speed and height with which Bill is blasted straight out into the air.'
         ],
         modelAnswer: '“Jack-in-the-box” captures the sudden, startling pop from below, while “sky-rocket” hilariously conveys the explosive speed and height with which Alice’s kick launches Bill out of the chimney.'
+      },
+      {
+        id: 'al_q7',
+        skill: 'Retrieval & Escalation',
+        paragraphRef: 'Paragraphs 1–2',
+        maxMarks: 2,
+        question: 'Trace three physical stages showing how rapidly Alice runs out of space inside the White Rabbit’s tiny bedroom.',
+        markScheme: [
+          'First, before drinking half the bottle, her head presses against the ceiling and she has to stoop to avoid breaking her neck.',
+          'Second, she has to kneel on the floor and then lie down with one elbow jammed against the door and one arm curled around her head.',
+          'Third, as a last resource, she sticks one arm out of the window and one foot up the chimney.'
+        ],
+        modelAnswer: 'First she has to stoop as her head hits the ceiling, then she kneels and lies wedged with one elbow against the door, and finally as a last resource she pushes one arm out of the window and one foot up the chimney.'
+      },
+      {
+        id: 'al_q8',
+        skill: 'Character & Reflection',
+        paragraphRef: 'Paragraph 3',
+        maxMarks: 2,
+        question: 'In Paragraph 3, how does Alice show mixed feelings about her adventure down the rabbit-hole?',
+        markScheme: [
+          'She misses home where she was not constantly shrinking, growing, and being bossed about by mice and rabbits (“I almost wish I hadn’t gone down that rabbit-hole”).',
+          'At the same time, she admits it is “rather curious” and feels thrilled to be living inside a real fairy-tale worthy of its own book.'
+        ],
+        modelAnswer: 'Alice longs for the comfort of home where rabbits don’t order her around, yet she immediately adds “and yet—it’s rather curious” and excitedly realises she is living inside a real fairy-tale that deserves a book.'
+      },
+      {
+        id: 'al_q9',
+        skill: 'Inference & Cause-Effect',
+        paragraphRef: 'Paragraphs 4–5',
+        maxMarks: 2,
+        question: 'Why does the White Rabbit fail to get in through the bedroom door, and how does Alice defeat his second plan too?',
+        markScheme: [
+          'The door opens inwards, and giant Alice’s elbow is jammed solidly against it.',
+          'When the Rabbit tries to climb in through the window instead, Alice waits and makes a sudden snatch in the air, sending him shrieking and crashing into a glass cucumber-frame.'
+        ],
+        modelAnswer: 'The Rabbit cannot open the door because it opens inwards against Alice’s giant elbow. When he goes round to the window instead, Alice waits and snatches at him, startling him straight into a glass cucumber-frame.'
+      },
+      {
+        id: 'al_q10',
+        skill: 'Humour & Irony',
+        paragraphRef: 'Paragraph 6',
+        maxMarks: 2,
+        question: 'Why does Alice privately laugh at the idea of Pat and the Rabbit “pulling me out of the window” in Paragraph 6?',
+        markScheme: [
+          'The Rabbit orders Pat to “take it away” as if Alice’s giant arm is an unwanted object they can easily drag off.',
+          'Alice actually wishes they COULD pull her out, because she is desperately stuck and wants nothing more than to escape the tiny room!'
+        ],
+        modelAnswer: 'While the Rabbit treats Alice’s arm like a pest to be removed, Alice wryly wishes they really could pull her out of the window, since she is hopelessly wedged inside and desperate to escape!'
       }
     ]
   },
@@ -431,6 +480,54 @@ export const PUBLIC_DOMAIN_META_B = [
           'Mr. Pickwick hates dishonesty, so he bluntly calls Winkle “a humbug” and “an impostor”.'
         ],
         modelAnswer: 'Mr. Pickwick is furious because Winkle lied and pretended to have a skill he didn’t possess, risking injury and making a fool of himself—so he sternly labels him “a humbug” and “an impostor”.'
+      },
+      {
+        id: 'wk_q7',
+        skill: 'Contrast & Foil',
+        paragraphRef: 'Paragraph 2',
+        maxMarks: 2,
+        question: 'Why does Dickens describe Bob Sawyer’s skating in such dazzling detail in Paragraph 2 right before Mr. Winkle steps onto the ice?',
+        markScheme: [
+          'Bob Sawyer glides effortlessly, cutting figures of eight and circles without stopping for breath while everyone cheers.',
+          'Putting this brilliant skill right before Winkle’s hopeless, backwards-skates disaster creates sharp comic contrast and raises the pressure on Winkle.'
+        ],
+        modelAnswer: 'Showing Bob Sawyer effortlessly cutting circles and figures of eight to loud applause builds up the contrast—making Mr. Winkle’s clumsy, terrified disaster moments later even funnier.'
+      },
+      {
+        id: 'wk_q8',
+        skill: 'Humour & Dialogue',
+        paragraphRef: 'Paragraph 3',
+        maxMarks: 2,
+        question: 'How does Sam Weller’s deadpan reply, “Not an uncommon thing upon ice, Sir”, make fun of Mr. Winkle?',
+        markScheme: [
+          'Mr. Winkle panics and exclaims “How slippery it is, Sam!” as if slippery ice is a surprising flaw.',
+          'Sam’s dry, polite understatement mocks Winkle for acting shocked by the most obvious fact about ice, exposing that he has never skated before.'
+        ],
+        modelAnswer: 'When Winkle gasps in shock that the ice is slippery, Sam’s dry, deadpan reply (“Not an uncommon thing upon ice, Sir”) politely teases him for not even knowing the first thing about skating.'
+      },
+      {
+        id: 'wk_q9',
+        skill: 'Cause & Slapstick',
+        paragraphRef: 'Paragraphs 5–6',
+        maxMarks: 2,
+        question: 'What accidentally triggers Mr. Winkle’s high-speed crash into Bob Sawyer in Paragraphs 5 and 6?',
+        markScheme: [
+          'Mr. Pickwick innocently calls Sam Weller across from the opposite bank.',
+          'To pull free from Winkle’s terrified death-grip, Sam has to use a violent effort that unintentionally gives Winkle a huge shove straight into the middle of the skaters.'
+        ],
+        modelAnswer: 'Mr. Pickwick innocently calls Sam away; when Sam pulls free with a violent tug, he accidentally launches Mr. Winkle like a missile straight into Bob Sawyer in the centre of the reel.'
+      },
+      {
+        id: 'wk_q10',
+        skill: 'Comic Detail & Period Humour',
+        paragraphRef: 'Paragraph 7',
+        maxMarks: 2,
+        question: 'What is funny about Mr. Benjamin Allen’s “helpful” medical offer after Winkle’s fall in Paragraph 7?',
+        markScheme: [
+          'Mr. Winkle says he is “not much” hurt (just rubbing his bruised back), yet Benjamin Allen—an over-enthusiastic medical student—eagerly begs twice to “bleed” him (an old Victorian medical treatment)!',
+          'Winkle has to decline hurriedly twice to escape Allen’s terrifying eagerness to practise medicine on him.'
+        ],
+        modelAnswer: 'Although Winkle only has a bruised back, eager medical student Benjamin Allen keeps begging to “bleed” him—forcing Winkle to refuse twice in a hurry to escape his alarming “help”.'
       }
     ]
   },
@@ -646,6 +743,54 @@ export const PUBLIC_DOMAIN_META_B = [
           'Example: wealthy English gentlemen pay lots of money to drive four-horse passenger coaches for fun, yet would resign immediately if offered wages for it.'
         ],
         modelAnswer: 'Twain argues that Work is simply whatever you are forced to do, while Play is what you choose freely. He proves this with wealthy English gentlemen who gladly pay to drive four-horse coaches for fun, but would quit on the spot if anyone paid them wages to do it.'
+      },
+      {
+        id: 'ts_q7',
+        skill: 'Contrast & Mood',
+        paragraphRef: 'Paragraph 1',
+        maxMarks: 2,
+        question: 'How does Mark Twain contrast the mood of Saturday morning in Paragraph 1 with Tom’s feelings when he sees the fence?',
+        markScheme: [
+          'The summer world is bright, fresh, full of blossoms, songs, and cheerful energy (Cardiff Hill looks like a “Delectable Land”).',
+          'The instant Tom surveys the thirty-yard fence, all gladness leaves him, a “deep melancholy” settles on him, and life feels hollow and burdensome.'
+        ],
+        modelAnswer: 'Twain fills the village with sunshine, blossoms, and cheerful energy—making Tom’s sudden plunge into “deep melancholy” the moment he stares at the thirty-yard fence feel even heavier.'
+      },
+      {
+        id: 'ts_q8',
+        skill: 'Retrieval & Problem-Solving',
+        paragraphRef: 'Paragraph 2',
+        maxMarks: 2,
+        question: 'Why does Tom abandon his first idea of bribing the other boys to paint the fence in Paragraph 2?',
+        markScheme: [
+          'He empties his pockets and checks his “worldly wealth” (bits of toys, marbles, and trash).',
+          'He realises it is not even enough to buy half an hour of pure freedom, forcing him to think of a much smarter plan instead.'
+        ],
+        modelAnswer: 'When Tom inspects his pockets, he sees that his little collection of marbles and bits of toys isn’t nearly enough to buy even half an hour of freedom—forcing him to invent a cleverer psychological plan.'
+      },
+      {
+        id: 'ts_q9',
+        skill: 'Inference & Character',
+        paragraphRef: 'Paragraph 5',
+        maxMarks: 2,
+        question: 'How does Tom show impressive self-control when Ben Rogers walks up nibbling an apple in Paragraph 5?',
+        markScheme: [
+          'Tom’s mouth is literally watering for Ben’s apple, and Ben tries to tease him about going swimming.',
+          'Yet Tom refuses to look jealous—he pretends not to notice Ben at first and calmly acts as if whitewashing suits him better than swimming.'
+        ],
+        modelAnswer: 'Even though Tom’s mouth is watering for Ben’s apple and Ben taunts him about going swimming, Tom ignores the bait and smoothly pretends he wouldn’t trade whitewashing for anything.'
+      },
+      {
+        id: 'ts_q10',
+        skill: 'Hyperbole & Humour',
+        paragraphRef: 'Paragraphs 7–8',
+        maxMarks: 2,
+        question: 'What proves how wildly successful Tom’s trick turned out to be by the middle of the afternoon?',
+        markScheme: [
+          'The fence ended up with three full coats of whitewash while Tom sat idly in the shade enjoying company and snacks.',
+          'Twain jokes that if Tom hadn’t run out of whitewash, he would have “bankrupted every boy in the village”.'
+        ],
+        modelAnswer: 'Not only did Tom lounge in the shade while the fence got three whole coats of whitewash, he collected a mountain of boyish treasures—and would have “bankrupted every boy in the village” if the paint hadn’t run out.'
       }
     ]
   },
@@ -860,6 +1005,54 @@ export const PUBLIC_DOMAIN_META_B = [
           'Makes the reader eager to hear what could possibly amuse the great detective that much.'
         ],
         modelAnswer: 'Because Holmes is normally calm and serious, watching him fall helplessly back into his armchair choking with laughter immediately makes the reader desperate to find out what happened.'
+      },
+      {
+        id: 'sh_q7',
+        skill: 'Inference & Observation',
+        paragraphRef: 'Paragraph 2',
+        maxMarks: 2,
+        question: 'What clue in Paragraph 2 immediately shows Holmes that the handsome visitor (Godfrey Norton) already knows Irene Adler very well?',
+        markScheme: [
+          'He jumps out of his hansom cab and “brushed past the maid who opened the door with the air of a man who was thoroughly at home”.',
+          'A stranger would have waited politely to be announced rather than striding straight inside.'
+        ],
+        modelAnswer: 'Instead of waiting to be announced, Norton brushes straight past the maid “with the air of a man who was thoroughly at home”, proving he is a close, familiar visitor.'
+      },
+      {
+        id: 'sh_q8',
+        skill: 'Retrieval & Deduction',
+        paragraphRef: 'Paragraph 5',
+        maxMarks: 2,
+        question: 'Why does Holmes say “It was twenty-five minutes to twelve, and of course it was clear enough what was in the wind” in Paragraph 5?',
+        markScheme: [
+          'Both Norton and Irene Adler are racing frantically to the Church of St. Monica with a 20-minute deadline before twelve o’clock noon (in Victorian England, legal church weddings had to take place before noon!).',
+          'Holmes immediately deduces they are rushing to get married before the midday deadline.'
+        ],
+        modelAnswer: 'Seeing both of them bribing drivers to reach St. Monica’s church within twenty minutes before noon, Holmes immediately deduces they are racing the clock to get married before the legal deadline.'
+      },
+      {
+        id: 'sh_q9',
+        skill: 'Character & Tactics',
+        paragraphRef: 'Paragraph 6',
+        maxMarks: 2,
+        question: 'How does Holmes try to blend in when he enters St. Monica’s church in Paragraph 6, and why does his plan backfire?',
+        markScheme: [
+          'He strolls casually up the side aisle (“lounged up the side aisle like any other idler who has dropped into a church”) to eavesdrop without drawing suspicion.',
+          'Because there isn’t another soul in the empty church, all three at the altar immediately spin round and Godfrey Norton sprints straight over to recruit him!'
+        ],
+        modelAnswer: 'Holmes tries to look like a casual idler strolling up the side aisle—but because the church is completely empty, he is the only person available, so Norton instantly sprints over to grab him as a witness.'
+      },
+      {
+        id: 'sh_q10',
+        skill: 'Humour & Irony',
+        paragraphRef: 'Paragraph 8',
+        maxMarks: 2,
+        question: 'What details in Paragraph 8 make Holmes’s role at the altar sound hilariously rushed and absurd?',
+        markScheme: [
+          'He is “half-dragged up to the altar”, finds himself “mumbling responses which were whispered in my ear”, and “vouching for things of which I knew nothing”.',
+          'Afterwards both the gentleman and the lady thank him warmly while the clergyman beams—all at a ragged, disguised spy who came there to investigate them!'
+        ],
+        modelAnswer: 'Holmes is half-dragged to the altar, mumbles whispered responses, and legally vouches for people he doesn’t even know—ending up warmly thanked by the newlyweds and the beaming clergyman while still in his scruffy spy disguise!'
       }
     ]
   },
@@ -1076,6 +1269,54 @@ export const PUBLIC_DOMAIN_META_B = [
           'His father can only hold him for ten minutes—and even though Bill is fat and it is pitch dark, sheer terror makes him sprint a mile and a half ahead toward Canada!'
         ],
         modelAnswer: 'In a final reversal, the boy clings to Bill like a leech howling to stay with his kidnappers—and the instant his father peels him off for ten minutes, terrified Bill outruns Sam by a mile and a half heading straight for Canada.'
+      },
+      {
+        id: 'rc_q7',
+        skill: 'Character & Foreshadowing',
+        paragraphRef: 'Paragraph 1',
+        maxMarks: 2,
+        question: 'Look at the opening line “It looked like a good thing: but wait till I tell you” and the description of Ebenezer Dorset. What clues hint early on that the kidnapping scheme will go badly wrong?',
+        markScheme: [
+          'The narrator repeats “but wait till I tell you” twice, warning the reader that their confident plan is about to backfire.',
+          'Bill already calls the plan “a moment of temporary mental apparition” (madness), and the father is described as “tight” and stern—hardly someone likely to hand over $2,000 easily.'
+        ],
+        modelAnswer: 'Sam warns twice “but wait till I tell you” and quotes Bill calling it temporary madness, while describing Ebenezer Dorset as “tight” and stern—strongly hinting the kidnappers are in for a nasty surprise.'
+      },
+      {
+        id: 'rc_q8',
+        skill: 'Language & Humour',
+        paragraphRef: 'Paragraph 3',
+        maxMarks: 2,
+        question: 'How does Bill’s exaggerated, grand vocabulary in Paragraph 3 (“martyrs”, “supernatural tortures”, “articles of depredation”) make his surrender even funnier?',
+        markScheme: [
+          'Bill compares himself to ancient martyrs enduring “supernatural tortures” and talks about kidnapping like a noble contract (“articles of depredation”).',
+          'Using such dramatic, high-flown language for being bossed around by one lively ten-year-old boy creates hilarious mock-heroic comedy.'
+        ],
+        modelAnswer: 'Comparing himself to ancient martyrs suffering “supernatural tortures” because he couldn’t handle one energetic ten-year-old boy uses dramatic exaggeration to make Bill’s total defeat hilariously funny.'
+      },
+      {
+        id: 'rc_q9',
+        skill: 'Retrieval & Cleverness',
+        paragraphRef: 'Paragraph 7',
+        maxMarks: 2,
+        question: 'How do Sam and Bill manage to persuade Johnny to walk back to his father’s house at midnight without suspecting anything?',
+        markScheme: [
+          'They trick him by claiming his father has bought him a silver-mounted rifle and a pair of moccasins.',
+          'They also promise they are all going to hunt bears together the very next day.'
+        ],
+        modelAnswer: 'They lure Johnny home by promising his father has bought him a silver-mounted rifle and moccasins, and claiming they will all go bear-hunting together the next day.'
+      },
+      {
+        id: 'rc_q10',
+        skill: 'Comparison & Simile',
+        paragraphRef: 'Paragraph 7',
+        maxMarks: 2,
+        question: 'Look at the two similes in Paragraph 7: Johnny “fastened himself as tight as a leech to Bill’s leg” and his father “peeled him away gradually, like a porous plaster.” What effect do these comparisons create?',
+        markScheme: [
+          '“Tight as a leech” shows Johnny clinging desperately and stubbornly to terrified Bill, refusing to let go.',
+          '“Peeled him away… like a porous plaster” creates a vivid, comical physical picture of the father slowly unsticking his shrieking son bit by bit from Bill’s leg.'
+        ],
+        modelAnswer: '“Tight as a leech” shows Johnny clamping onto Bill like a stubborn little parasite, while “peeled him away… like a porous plaster” paints a hilarious picture of his father slowly prising him off Bill’s leg bit by bit.'
       }
     ]
   }

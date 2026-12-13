@@ -415,17 +415,19 @@ export async function initializeDatabase() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
 
-    -- Per-Learner Guided Curriculum Progression (Maths chapter mastery + Admin-controlled English level)
+    -- Per-Learner Guided Curriculum Progression (Maths chapter mastery, French spaced-repetition mastery & Admin-controlled English level)
     CREATE TABLE IF NOT EXISTS learner_curriculum_state (
       learner_id TEXT PRIMARY KEY,
       english_current_level INTEGER NOT NULL DEFAULT 1,
       maths_chapter_progress_json JSONB NOT NULL DEFAULT '{}'::jsonb,
       english_passage_progress_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+      french_progress_json JSONB NOT NULL DEFAULT '{}'::jsonb,
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
   `)
 
-  // Ensure migration column exists on existing production databases BEFORE inserting/updating
+  // Ensure migration columns exist on existing production databases BEFORE inserting/updating
+  await p.query("ALTER TABLE learner_curriculum_state ADD COLUMN IF NOT EXISTS french_progress_json JSONB NOT NULL DEFAULT '{}'::jsonb")
   await p.query('ALTER TABLE staging_curriculum_settings ADD COLUMN IF NOT EXISTS quota_v2_migrated BOOLEAN DEFAULT FALSE')
   await p.query(`
     INSERT INTO staging_curriculum_settings (id, maths_daily_quota, english_daily_quota, mastery_threshold_pct, quota_v2_migrated)

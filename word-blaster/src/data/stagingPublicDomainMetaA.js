@@ -215,6 +215,54 @@ export const PUBLIC_DOMAIN_META_A = [
           'He looks at the crooked, ruined wall with “evident pride” and boasts that some people would have hired a professional—proving he is completely blind to his own incompetence.'
         ],
         modelAnswer: 'Even as he treads on the charwoman’s toes at midnight, Uncle Podger surveys his crooked, wrecked wall with beaming pride and boasts about not hiring a tradesman—showing he is hilariously clumsy and completely blind to the chaos he causes.'
+      },
+      {
+        id: 'up_q7',
+        skill: 'Retrieval & Sequence',
+        paragraphRef: 'Paragraph 3',
+        maxMarks: 2,
+        question: 'In Paragraph 3, how many people does it take just to get Uncle Podger onto the chair with a nail and a hammer, and what goes wrong immediately?',
+        markScheme: [
+          'Five helpers are needed: two to hold the chair, a third to help him up and hold him there, a fourth to hand him a nail, and a fifth to pass up the hammer.',
+          'The very instant he takes hold of the nail, he drops it.'
+        ],
+        modelAnswer: 'It takes five people—two holding the chair, one hoisting and steadying him, one handing up a nail, and one passing the hammer—and the moment he takes the nail, he immediately drops it.'
+      },
+      {
+        id: 'up_q8',
+        skill: 'Character & Blame',
+        paragraphRef: 'Paragraph 4',
+        maxMarks: 2,
+        question: 'How does Uncle Podger treat his family while they search for the dropped nail and the missing hammer in Paragraph 4?',
+        markScheme: [
+          'He speaks in an “injured tone” as if he is the victim, stands on the chair grunting impatiently, and complains about being kept waiting all evening.',
+          'When he loses the hammer himself, he scolds all seven helpers for “gaping round” and not knowing where he put it.'
+        ],
+        modelAnswer: 'Even though he dropped the nail and mislaid the hammer himself, he grunts impatiently from the chair in an “injured tone” and snaps at all seven helpers for “gaping round” while they crawl on the floor.'
+      },
+      {
+        id: 'up_q9',
+        skill: 'Humour & Escalation',
+        paragraphRef: 'Paragraphs 5–6',
+        maxMarks: 2,
+        question: 'Explain how the family’s attempt to calculate “half thirty-one and three-eighths inches” turns a simple measurement into a comedy.',
+        markScheme: [
+          'Uncle Podger tries to halve the awkward fraction in his head and “goes mad”.',
+          'Everyone else tries mentally too, gets completely different answers, sneers at one another, and in the argument everyone forgets the original number so he has to measure all over again.'
+        ],
+        modelAnswer: 'Everyone tries to halve “thirty-one and three-eighths inches” in their heads, arrives at different numbers, and starts sneering at each other—until they argue so loudly that the original measurement is completely forgotten.'
+      },
+      {
+        id: 'up_q10',
+        skill: 'Physical Comedy & Detail',
+        paragraphRef: 'Paragraph 7',
+        maxMarks: 2,
+        question: 'Compare what happens on Uncle Podger’s first hammer blow with what happens on his second blow in Paragraph 7.',
+        markScheme: [
+          'First blow: he smashes his own thumb and drops the hammer with a yell onto somebody’s toes.',
+          'Second blow: the nail shoots straight through the plaster with half the hammer after it, hurling Uncle Podger face-first against the wall so hard it nearly flattens his nose.'
+        ],
+        modelAnswer: 'On the first blow he smashes his thumb and drops the hammer on someone’s toes; on the second blow he swings so hard that the nail and half the hammer vanish into the plaster, flinging him face-first into the wall.'
       }
     ]
   },
@@ -431,6 +479,54 @@ export const PUBLIC_DOMAIN_META_A = [
           'Mirrors the aunt’s own pompous self-importance.'
         ],
         modelAnswer: 'Saki uses grand, formal language like “unmerited detention” to describe the absurdly silly sight of a strict aunt stuck in an empty water tank for thirty-five minutes—creating razor-sharp comic irony.'
+      },
+      {
+        id: 'lr_q7',
+        skill: 'Inference & Character',
+        paragraphRef: 'Paragraphs 3–4',
+        maxMarks: 2,
+        question: 'What does the exchange about Bobby’s tight boots in Paragraph 4 reveal about the aunt’s weaknesses as a guardian?',
+        markScheme: [
+          'Bobby told her twice that his boots were hurting him, yet she was not listening.',
+          'When Nicholas points this out, she gets snappy (“with some asperity”) and abruptly changes the subject instead of admitting she made a mistake.'
+        ],
+        modelAnswer: 'It shows the aunt is inattentive and stubborn: she ignored Bobby’s repeated complaints about his painful boots, and the moment Nicholas calls her out she snaps and immediately changes the subject.'
+      },
+      {
+        id: 'lr_q8',
+        skill: 'Preparation & Craftiness',
+        paragraphRef: 'Paragraph 5',
+        maxMarks: 2,
+        question: 'How do we know Nicholas’s entry into the forbidden lumber-room was carefully planned rather than pure luck?',
+        markScheme: [
+          'The plan had “long germinated in his brain” and he already knew the key was kept on a high shelf in the library reachable by standing on a chair.',
+          'Because he “did not believe in trusting too much to luck and accident”, he had practised turning stiff keys in the schoolroom door for days beforehand.'
+        ],
+        modelAnswer: 'Nicholas had been planning it for a long time: he knew exactly where the library key was hidden and had even practised turning stiff keys in the schoolroom lock for days so he wouldn’t rely on luck.'
+      },
+      {
+        id: 'lr_q9',
+        skill: 'Detail & Cunning',
+        paragraphRef: 'Paragraph 6',
+        maxMarks: 2,
+        question: 'When Nicholas hears his aunt shriek, what three clever steps does he take before leaving the lumber-room so she will never suspect he was inside?',
+        markScheme: [
+          'He shuts the book, puts it carefully back in its corner, and shakes dust from nearby newspapers over it so it looks untouched.',
+          'He creeps out, locks the lumber-room door again, and puts the key back in its exact spot on the library shelf.'
+        ],
+        modelAnswer: 'Nicholas closes the book, restores it to its corner, and dusts it with nearby newspapers to hide his tracks—then locks the door and replaces the key in its exact place before strolling casually outside.'
+      },
+      {
+        id: 'lr_q10',
+        skill: 'Ending & Imagination',
+        paragraphRef: 'Paragraph 8',
+        maxMarks: 2,
+        question: 'Why is Nicholas just as silent at tea as his furious aunt, and what is the difference between their two silences?',
+        markScheme: [
+          'The aunt sits in “frozen muteness” out of furious humiliation over being trapped in the water tank for thirty-five minutes.',
+          'Nicholas is happily silent because his imagination is absorbed in wondering about the tapestry/picture he saw in the lumber-room (whether the huntsman and his hounds could escape the wolves).'
+        ],
+        modelAnswer: 'While his aunt is frozen in humiliated rage after thirty-five minutes in the rain-water tank, Nicholas is peacefully absorbed in imagining the adventure of the huntsman, hounds, and wolves he discovered in the lumber-room.'
       }
     ]
   },
@@ -645,6 +741,53 @@ export const PUBLIC_DOMAIN_META_A = [
           'The rooster crows once and then stubbornly refuses to crow a second time all morning, until the housemaids arrive and the frustrated ghost has to stomp back to his coffin.'
         ],
         modelAnswer: 'After the ghost swears a dramatic ancient oath tied to the rooster crowing twice, the rooster crows once and refuses to crow again—leaving the furious ghost waiting for hours until the housemaids force him back to bed.'
+      },
+      {
+        id: 'cg_q7',
+        skill: 'Humour & Detail',
+        paragraphRef: 'Paragraph 2',
+        maxMarks: 2,
+        question: 'How does Mr. Otis’s polite sales pitch for the Tammany Rising Sun Lubricator sound absurdly out of place in a haunted English castle?',
+        markScheme: [
+          'He talks like a calm modern advert—mentioning “one application”, “testimonials on the wrapper from eminent native divines”, and leaving it neatly by the bedroom candles.',
+          'Treating a terrifying 300-year-old phantom like a polite household customer completely destroys the spooky Gothic atmosphere.'
+        ],
+        modelAnswer: 'Mr. Otis speaks like a polite modern salesman—quoting testimonials on the bottle wrapper and offering refills—turning a terrifying midnight haunting into an absurdly ordinary household chat.'
+      },
+      {
+        id: 'cg_q8',
+        skill: 'Gothic Imagery',
+        paragraphRef: 'Paragraph 4',
+        maxMarks: 2,
+        question: 'Pick two spooky details from Paragraph 4 that explain why the Canterville Ghost genuinely believes the twins’ dummy is a monstrous real spectre.',
+        markScheme: [
+          'Any two of: rays of scarlet light streaming from its eyes; a mouth like a “wide well of fire”; a bald, burnished white head twisted in an eternal grin; a snow-white shroud; a gleaming steel blade held aloft; a mysterious antique placard on its chest.'
+        ],
+        modelAnswer: 'In the dark corridor, scarlet light streams from its hollow eyes and its mouth glows like a “wide well of fire”, while it stands towering in a white shroud holding up a gleaming steel blade.'
+      },
+      {
+        id: 'cg_q9',
+        skill: 'Inference & Motivation',
+        paragraphRef: 'Paragraph 5',
+        maxMarks: 2,
+        question: 'Why does the Ghost gather his courage at dawn to go back and talk to the “other ghost”?',
+        markScheme: [
+          'His “brave old Canterville spirit” returns in the safety of daylight.',
+          'He figures “two ghosts were better than one” and hopes the new ghost will team up with him to defeat the mischievous twins!'
+        ],
+        modelAnswer: 'Once daylight arrives, he regains his Canterville pride and decides “two ghosts were better than one”—hoping to recruit the scary newcomer as an ally against the mischievous twins.'
+      },
+      {
+        id: 'cg_q10',
+        skill: 'Character & Research',
+        paragraphRef: 'Paragraph 8',
+        maxMarks: 2,
+        question: 'What is funny about the Ghost consulting “books of ancient chivalry” before climbing into his “comfortable lead coffin” in Paragraph 8?',
+        markScheme: [
+          'He treats haunting like a strict historical textbook rule and gets annoyed that the real rooster didn’t obey the old chivalry books.',
+          'Describing a grim lead coffin as “comfortable” makes the terrifying ancient phantom sound like a grumpy old man crawling back into a cosy bed.'
+        ],
+        modelAnswer: 'Checking old chivalry books to double-check why the rooster broke the rules—and then retreating into a “comfortable lead coffin”—makes the supposedly terrifying ghost seem like a fussy, grumpy old gentleman.'
       }
     ]
   },
@@ -860,6 +1003,53 @@ export const PUBLIC_DOMAIN_META_A = [
           'Exaggerating a noisy, dusty car that just wrecked his cart as a “heavenly vision” hilariously captures Toad’s over-the-top dramatic nature.'
         ],
         modelAnswer: 'Linking a graceful “swan”, a bright “sunbeam”, and a powerful “thunderbolt” hilariously exaggerates a dusty road-hogging car into a miracle—perfectly capturing Toad’s wildly dramatic imagination.'
+      },
+      {
+        id: 'tm_q7',
+        skill: 'Retrieval & Humour',
+        paragraphRef: 'Paragraph 1',
+        maxMarks: 2,
+        question: 'In Paragraph 1, how does Kenneth Grahame show that Rat is not really listening to Toad before the motor-car arrives?',
+        markScheme: [
+          'Toad is doing all the talking while Rat merely drops in polite autopilot replies like “Yes, precisely; and what did you say to him?”',
+          'Grahame reveals Rat is “thinking all the time of something very different”.'
+        ],
+        modelAnswer: 'While Toad chatters nonstop, Rat simply repeats polite filler lines like “Yes, precisely; and what did you say to him?” while actually thinking about something else entirely.'
+      },
+      {
+        id: 'tm_q8',
+        skill: 'Retrieval & Detail',
+        paragraphRef: 'Paragraphs 2–3',
+        maxMarks: 2,
+        question: 'Give three details from Paragraphs 2 and 3 that show how badly the canary-coloured caravan was damaged in the ditch.',
+        markScheme: [
+          'Any three of: panels and windows smashed; axles hopelessly bent; one wheel knocked off (shattered into pieces); sardine-tins scattered everywhere; the bird in the bird-cage sobbing pitifully to be let out.'
+        ],
+        modelAnswer: 'The caravan’s panels and windows were smashed, its axles were hopelessly bent, one wheel had come right off, and sardine-tins lay scattered all around while the caged bird sobbed to be let out.'
+      },
+      {
+        id: 'tm_q9',
+        skill: 'Character & Contrast',
+        paragraphRef: 'Paragraph 5',
+        maxMarks: 2,
+        question: 'How does the Water Rat show practical leadership in Paragraph 5 while Toad remains completely useless?',
+        markScheme: [
+          'Rat calmly inspects the cart and realises it cannot travel anymore.',
+          'He takes charge by knotting the horse’s reins over his back, leading the horse by the head, carrying the frightened bird-cage in his other hand, and setting off on the five- or six-mile walk to the nearest town.'
+        ],
+        modelAnswer: 'Rat sensibly inspects the wreck, leads the grey horse with the reins knotted over his back, carries the distressed bird-cage in his other hand, and organises the five- or six-mile walk to town.'
+      },
+      {
+        id: 'tm_q10',
+        skill: 'Comic Irony',
+        paragraphRef: 'Paragraphs 7–8',
+        maxMarks: 2,
+        question: 'Why does Toad’s grateful speech thanking Rat (“I owe it all to you, my best of friends!”) in Paragraph 8 clash comically with Rat’s plan in Paragraph 7?',
+        markScheme: [
+          'Rat had just ordered Toad sternly to report the motor-car to the police and pay a wheelwright to mend the cart.',
+          'Toad ignores every sensible word—instead of complaining to the police, he worships the car that smashed his cart and cheerfully declares he is “done with carts for ever”!'
+        ],
+        modelAnswer: 'Rat had sternly told Toad to report the car to the police and repair the cart, yet Toad dreamily refuses to complain about his “heavenly vision” and joyfully thanks Rat for bringing him on the trip so he could discover motor-cars!'
       }
     ]
   },
@@ -1073,6 +1263,54 @@ export const PUBLIC_DOMAIN_META_A = [
           'That playfully explains why people still dig up stone prehistoric bones (fossils) today!'
         ],
         modelAnswer: 'The Psammead explains that any uneaten Megatherium leftovers turned to stone at sunset—playfully inventing a magical reason why scientists still find fossilised dinosaur bones in the ground today.'
+      },
+      {
+        id: 'sf_q7',
+        skill: 'Foreshadowing & Magic Rules',
+        paragraphRef: 'Paragraphs 1–2',
+        maxMarks: 2,
+        question: 'Look closely at Anthea’s words “I wish you’d come out” and the voice’s reply “Oh, well—if that’s your wish.” What early clue does this give about the creature’s magical power?',
+        markScheme: [
+          'The creature immediately responds to the exact word “wish” and rolls out of the sand.',
+          'It hints right away that the Sand-fairy is bound to grant whatever wishes children make.'
+        ],
+        modelAnswer: 'The creature only comes out when Anthea uses the exact word “wish” (“if that’s your wish”), dropping an early clue that the Sand-fairy has the magical duty of granting wishes.'
+      },
+      {
+        id: 'sf_q8',
+        skill: 'Character & Diplomacy',
+        paragraphRef: 'Paragraphs 3–4',
+        maxMarks: 2,
+        question: 'How does Anthea’s behaviour in Paragraphs 3 and 4 show that she is polite, calm, and thoughtful?',
+        markScheme: [
+          'She gently defends Jane (“She doesn’t mean to be silly”) and reassures the creature they don’t want to hurt it.',
+          'When it still bristles, she stays patient and asks kindly who it is so they can avoid offending it again (“Everything we’ve said so far seems to have done so”).'
+        ],
+        modelAnswer: 'Anthea speaks gently, politely defends her sister, and stays remarkably calm when the Psammead gets grumpy—kindly asking its name so they can avoid saying anything else that upsets it.'
+      },
+      {
+        id: 'sf_q9',
+        skill: 'Humour & Time Contrast',
+        paragraphRef: 'Paragraph 6',
+        maxMarks: 2,
+        question: 'Why are the children completely bewildered by the Sand-fairy’s questions in Paragraph 6, and what does this show about how long it has been asleep?',
+        markScheme: [
+          'The Psammead casually asks where they get their Megatheriums and whether Pterodactyls are plentiful—expecting prehistoric beasts at breakfast while the children eat eggs, bacon, and porridge.',
+          'It shows the Sand-fairy is thousands of years old and has been buried so long that it has no idea prehistoric creatures went extinct ages ago.'
+        ],
+        modelAnswer: 'The children have never heard of eating Megatheriums or Pterodactyls because they eat ordinary eggs and porridge—comically proving the Psammead has slept for thousands of years and doesn’t realise prehistoric animals are extinct.'
+      },
+      {
+        id: 'sf_q10',
+        skill: 'Narrator’s Voice & Humour',
+        paragraphRef: 'Paragraphs 6 & 8',
+        maxMarks: 2,
+        question: 'How does E. Nesbit’s narrator make the story feel friendly and witty when talking directly to the reader in Paragraph 6?',
+        markScheme: [
+          'The narrator chats directly to “you” (“no more idea than you had”) and jokes playfully about manners (“It is very difficult always to remember that ‘what’ is not polite, especially in moments of surprise or agitation”).',
+          'This warm, teasing narrator’s voice makes the magical encounter feel real, relatable, and funny.'
+        ],
+        modelAnswer: 'Nesbit speaks directly to “you” like a witty friend, teasing about how hard it is to remember polite manners when a furry prehistoric creature asks where you buy your Megatheriums!'
       }
     ]
   }

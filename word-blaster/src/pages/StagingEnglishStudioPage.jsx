@@ -109,7 +109,8 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
 
   const [activePassageId, setActivePassageId] = useState(null)
   const [activeRedoSubmission, setActiveRedoSubmission] = useState(null)
-  const [stage, setStage] = useState('read') // 'read' | 'vocab-write' | 'comprehension'
+  const [stage, setStage] = useState('read') // 'read' | 'comprehension' | 'vocab-write'
+  const [stageLockNotice, setStageLockNotice] = useState('')
   const [fontScale, setFontScale] = useState('normal')
 
   // Stage 1: Illuminated Reader state
@@ -305,11 +306,21 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
     return () => observer.disconnect()
   }, [activePassage, stage])
 
+  const isCompDoneForPassage = Boolean(
+    compSubmittedSheet || activeRecord?.compHandwrittenSubmitted || activeLevel?.isMasteredClosed
+  )
+  const canOpenVocabStage = Boolean(
+    isStagingMode ||
+    isCompDoneForPassage ||
+    activeRedoSubmission?.stage_type === 'vocab'
+  )
+
   const openPassage = (passage, initialStage = 'read', redoSub = null) => {
     stopAudio()
     setActivePassageId(passage.id)
     setActiveRedoSubmission(redoSub)
     setStage(initialStage)
+    setStageLockNotice('')
     setActiveVocabId(passage.vocab[0]?.id || null)
     setSeenParagraphs(new Set([0]))
 
@@ -340,6 +351,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
     setActivePassageId(null)
     setActiveRedoSubmission(null)
     setStage('read')
+    setStageLockNotice('')
     loadCurriculumMeta()
   }
 
@@ -368,9 +380,17 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
     speak(text, tag)
   }
 
-  const handleCompleteReading = (targetStage = 'vocab-write') => {
+  const handleCompleteReading = (targetStage = 'comprehension') => {
     if (!activePassage) return
     stopAudio()
+    if (targetStage === 'vocab-write' && !canOpenVocabStage) {
+      setStageLockNotice(
+        `Complete and submit Stage 2: Comprehension (all ${activePassage.comprehension.length} questions) first to unlock Stage 3: Vocabulary Work.`
+      )
+      playSound?.('wrong')
+      return
+    }
+    setStageLockNotice('')
     const next = updateStagingPassageProgress(activePassage.id, prev => ({
       ...prev,
       hasReadPassage: true
@@ -384,6 +404,14 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
   const switchStage = (targetStage) => {
     if (!activePassage) return
     stopAudio()
+    if (targetStage === 'vocab-write' && !canOpenVocabStage) {
+      setStageLockNotice(
+        `Complete and submit Stage 2: Comprehension (all ${activePassage.comprehension.length} questions) first to unlock Stage 3: Vocabulary Work.`
+      )
+      playSound?.('wrong')
+      return
+    }
+    setStageLockNotice('')
     if (targetStage !== 'read' && !activeRecord?.hasReadPassage) {
       const next = updateStagingPassageProgress(activePassage.id, prev => ({
         ...prev,
@@ -748,7 +776,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
               </div>
               <h1>10-Level Classic Literature Curriculum</h1>
               <p className="eng-hero-lead">
-                Read witty literary classics with illuminated margin definitions, write all 10 vocabulary answers by ear with your stylus pen, and handwrite all 6 comprehension answers.
+                Read witty literary classics with illuminated margin definitions, handwrite all 10 comprehension answers with your stylus pen first, and then complete all 10 audio vocabulary words.
                 Once your parent reviews your handwritten reasoning, they unlock the next classic chapter!
               </p>
 
@@ -763,15 +791,15 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                 <div className="eng-method-step">
                   <span className="eng-step-badge">2</span>
                   <div>
-                    <strong>Listen &amp; Write Vocab (All 10)</strong>
-                    <span>5 Hear Def → Write Word + 5 Hear Word → Write Meaning</span>
+                    <strong>Write Comprehension (All 10)</strong>
+                    <span>Ruled-paper answers with stylus pen (unlocks Vocab)</span>
                   </div>
                 </div>
                 <div className="eng-method-step">
                   <span className="eng-step-badge">3</span>
                   <div>
-                    <strong>Write Comprehension (All 6)</strong>
-                    <span>Ruled-paper answers sent to Parent to unlock next level</span>
+                    <strong>Listen &amp; Write Vocab (All 10)</strong>
+                    <span>5 Hear Def → Write Word + 5 Hear Word → Write Meaning</span>
                   </div>
                 </div>
               </div>
@@ -807,10 +835,10 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
               </div>
               <div className="stg-daily-meta">
                 <span>
-                  {todayEnglishWork.englishVocabDone ? '✓ Stage 2: All 10 Audio Vocab written' : '○ Stage 2: Write all 10 Audio Vocab words'}
+                  {todayEnglishWork.englishCompDone ? '✓ Stage 2: All 10 Comprehension Qs written' : '○ Stage 2: Write all 10 Comprehension answers'}
                 </span>
                 <span>
-                  {todayEnglishWork.englishCompDone ? '✓ Stage 3: All 6 Comprehension Qs written' : '○ Stage 3: Write all 6 Comprehension answers'}
+                  {todayEnglishWork.englishVocabDone ? '✓ Stage 3: All 10 Audio Vocab written' : '○ Stage 3: Write all 10 Audio Vocab words'}
                 </span>
                 <span>
                   Current unlocked level: <strong>Level {Math.min(STAGING_ENGLISH_PASSAGES.length, englishCurrentLevel)} / {STAGING_ENGLISH_PASSAGES.length}</strong> ({completedLevelsCount} closed)
@@ -824,7 +852,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
             <div>
               <h2>Guided 10-Level Classic Ladder (Parent-Approved Progression)</h2>
               <p className="stg-muted">
-                Complete your active passage with neat handwriting — your parent reviews your work in Admin and unlocks the next chapter! ({TOTAL_STAGING_VOCAB_COUNT} vocab words · {TOTAL_STAGING_COMPREHENSION_COUNT} written questions)
+                Read the passage, answer all 10 comprehension questions first, then finish all 10 vocabulary words — your parent reviews your work in Admin and unlocks the next chapter! ({TOTAL_STAGING_COMPREHENSION_COUNT} comprehension Qs · {TOTAL_STAGING_VOCAB_COUNT} vocab words)
               </p>
             </div>
             {isStagingMode && (
@@ -882,11 +910,11 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                     <span className={rec.hasReadPassage || isMasteredClosed ? 'is-done' : ''}>
                       {rec.hasReadPassage || isMasteredClosed ? '✓ Read' : '○ 8 Paras'}
                     </span>
+                    <span className={rec.compHandwrittenSubmitted || isMasteredClosed ? 'is-done' : ''}>
+                      ✍️ {rec.compHandwrittenSubmitted || isMasteredClosed ? `✓ ${passage.comprehension.length}/${passage.comprehension.length} Comp` : `${passage.comprehension.length} Comp Qs`}
+                    </span>
                     <span className={rec.vocabHandwrittenSubmitted || isMasteredClosed ? 'is-done' : ''}>
                       🎧 {rec.vocabHandwrittenSubmitted || isMasteredClosed ? '✓ 10/10 Vocab' : '10 Audio Vocab'}
-                    </span>
-                    <span className={rec.compHandwrittenSubmitted || isMasteredClosed ? 'is-done' : ''}>
-                      ✍️ {rec.compHandwrittenSubmitted || isMasteredClosed ? '✓ 6/6 Comp' : '6 Comp Qs'}
                     </span>
                   </div>
 
@@ -954,22 +982,25 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
 
             <button
               type="button"
-              className={`eng-step-btn ${stage === 'vocab-write' ? 'is-active' : ''} ${activeRecord?.vocabHandwrittenSubmitted ? 'is-complete' : ''}`}
-              onClick={() => switchStage('vocab-write')}
+              className={`eng-step-btn ${stage === 'comprehension' ? 'is-active' : ''} ${isCompDoneForPassage ? 'is-complete' : ''}`}
+              onClick={() => switchStage('comprehension')}
             >
-              <span className="eng-step-num">{activeRecord?.vocabHandwrittenSubmitted ? '✓' : '2'}</span>
-              <span>Listen &amp; Write Vocab ({vocabDrawnCount}/10)</span>
+              <span className="eng-step-num">{isCompDoneForPassage ? '✓' : '2'}</span>
+              <span>Write Comprehension ({compDrawnCount}/{activePassage.comprehension.length})</span>
             </button>
 
             <span className="eng-step-connector" aria-hidden="true" />
 
             <button
               type="button"
-              className={`eng-step-btn ${stage === 'comprehension' ? 'is-active' : ''} ${activeRecord?.compHandwrittenSubmitted ? 'is-complete' : ''}`}
-              onClick={() => switchStage('comprehension')}
+              className={`eng-step-btn ${stage === 'vocab-write' ? 'is-active' : ''} ${activeRecord?.vocabHandwrittenSubmitted ? 'is-complete' : ''} ${!canOpenVocabStage ? 'is-locked' : ''}`}
+              onClick={() => switchStage('vocab-write')}
+              title={canOpenVocabStage ? 'Stage 3: Listen & Write Vocabulary' : 'Complete Stage 2: Comprehension first to unlock Vocabulary'}
             >
-              <span className="eng-step-num">{activeRecord?.compHandwrittenSubmitted ? '✓' : '3'}</span>
-              <span>Write Comprehension ({compDrawnCount}/{activePassage.comprehension.length})</span>
+              <span className="eng-step-num">
+                {activeRecord?.vocabHandwrittenSubmitted ? '✓' : !canOpenVocabStage ? '🔒' : '3'}
+              </span>
+              <span>Listen &amp; Write Vocab ({vocabDrawnCount}/10)</span>
             </button>
           </nav>
 
@@ -1013,6 +1044,21 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
           </div>
         </div>
       </div>
+
+      {stageLockNotice && (
+        <div className="stg-lock-notice-wrap">
+          <div className="stg-lock-notice-bar" role="alert">
+            <span>🔒 {stageLockNotice}</span>
+            <button
+              type="button"
+              className="tp-btn-primary"
+              onClick={() => switchStage('comprehension')}
+            >
+              Go to Stage 2: Comprehension &rarr;
+            </button>
+          </div>
+        </div>
+      )}
 
       {activeRedoSubmission?.parent_note && (
         <div className="stg-redo-inline-wrap">
@@ -1145,38 +1191,40 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
           <section className="eng-read-finish-card tp-card">
             <div className="eng-finish-copy">
               <span className="tp-pill is-green">All 8 Paragraphs Read</span>
-              <h2>Next: Pick Up Your Stylus Pen for Audio Vocabulary</h2>
+              <h2>Next: Answer All {activePassage.comprehension.length} Comprehension Questions</h2>
               <p className="eng-big-picture-recap">{activePassage.bigPictureSummary}</p>
             </div>
             <div className="eng-finish-actions">
               <button
                 type="button"
                 className="tp-btn-primary eng-unlock-btn"
-                onClick={() => handleCompleteReading('vocab-write')}
-              >
-                <span>Stage 2: Listen &amp; Write Vocabulary (All 10)</span>
-                <ObservatoryIcon name="arrow-right" size={17} />
-              </button>
-              <button
-                type="button"
-                className="tp-btn-secondary"
                 onClick={() => handleCompleteReading('comprehension')}
               >
-                Jump to Stage 3: Handwritten Comprehension &rarr;
+                <span>Stage 2: Write Comprehension (All {activePassage.comprehension.length})</span>
+                <ObservatoryIcon name="arrow-right" size={17} />
               </button>
+              {canOpenVocabStage && (
+                <button
+                  type="button"
+                  className="tp-btn-secondary"
+                  onClick={() => handleCompleteReading('vocab-write')}
+                >
+                  Open Stage 3: Audio Vocabulary (Unlocked) &rarr;
+                </button>
+              )}
             </div>
           </section>
         </main>
       )}
 
       {/* ================================================================= */}
-      {/* STAGE 2: LISTEN & WRITE VOCABULARY (STYLUS PEN — ALL 10 REQUIRED) */}
+      {/* STAGE 3: LISTEN & WRITE VOCABULARY (STYLUS PEN — ALL 10 REQUIRED) */}
       {/* ================================================================= */}
       {stage === 'vocab-write' && (
         <main className="stg-recall-shell">
           <section className="tp-card stg-recall-header">
             <div>
-              <span className="tp-pill is-blue">Stage 2 · Stylus Handwriting · All 10 Required</span>
+              <span className="tp-pill is-blue">Stage 3 · Stylus Handwriting · All 10 Required</span>
               <h1>Listen &amp; Write Vocabulary by Hand</h1>
               <p className="stg-muted">
                 <strong>Part A (Words 1–5):</strong> Listen to the meaning and write the exact vocabulary <strong>word</strong> on ruled paper.{' '}
@@ -1195,14 +1243,14 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
               <div className="stg-report-top">
                 <div>
                   <span className="tp-pill is-green">Saved for Parent Review · Answer Key Unlocked</span>
-                  <h2>Stage 2 Complete ({vocabSubmittedSheet.writtenCount}/{vocabSubmittedSheet.total} Written)</h2>
+                  <h2>Stage 3 Complete ({vocabSubmittedSheet.writtenCount}/{vocabSubmittedSheet.total} Written)</h2>
                 </div>
                 <button
                   type="button"
                   className="tp-btn-primary"
-                  onClick={() => switchStage('comprehension')}
+                  onClick={exitPassage}
                 >
-                  Continue to Stage 3: Comprehension &rarr;
+                  Back to 10-Level Classic Ladder &rarr;
                 </button>
               </div>
 
@@ -1216,9 +1264,12 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                 </div>
               )}
 
-              <p className="stg-overall-comment">
-                Compare your handwritten answers below with the official Answer Key. Your full sheet is now ready for Parent Review!
-              </p>
+              <div className="stg-parent-gate-box">
+                <strong>📬 Waiting for Parent Review to Unlock Level {Math.min(STAGING_ENGLISH_PASSAGES.length, activeLevel.levelNumber + 1)}</strong>
+                <p>
+                  Compare your handwritten vocabulary below with the official Answer Key. Your Comprehension &amp; Vocabulary sheets are now ready in Admin — once your parent reviews your work, they will unlock the next classic story!
+                </p>
+              </div>
               {vocabSyncNote && <div className="stg-gemini-notice">{vocabSyncNote}</div>}
             </section>
           )}
@@ -1413,9 +1464,9 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                 <button
                   type="button"
                   className="tp-btn-primary stg-submit-ai-btn"
-                  onClick={() => switchStage('comprehension')}
+                  onClick={exitPassage}
                 >
-                  Continue to Stage 3: Handwritten Comprehension &rarr;
+                  Back to 10-Level Classic Ladder &rarr;
                 </button>
               )}
             </div>
@@ -1424,17 +1475,19 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
       )}
 
       {/* ================================================================= */}
-      {/* STAGE 3: HANDWRITTEN COMPREHENSION (ALL 6 REQUIRED · PARENT UNLOCKS) */}
+      {/* STAGE 2: HANDWRITTEN COMPREHENSION (ALL 10 REQUIRED · UNLOCKS VOCAB) */}
       {/* ================================================================= */}
       {stage === 'comprehension' && (
         <main className="stg-comp-shell">
           <section className="tp-card stg-comp-banner">
             <div>
-              <span className="tp-pill is-blue">Stage 3 · Stylus Handwriting on Wide Ruled Paper · All 6 Required</span>
+              <span className="tp-pill is-blue">
+                Stage 2 · Stylus Handwriting on Wide Ruled Paper · All {activePassage.comprehension.length} Required
+              </span>
               <h1>Handwritten Comprehension — {activePassage.title}</h1>
               <p className="stg-muted">
                 Write neat full-sentence answers on the ruled lines for all {activePassage.comprehension.length} questions (blank answers don&apos;t count).
-                Your parent reads your handwriting and unlocks Level {activeLevel.levelNumber + 1} from Admin!
+                Submitting all {activePassage.comprehension.length} answers unlocks Stage 3: Audio Vocabulary Work!
               </p>
             </div>
             <div className="stg-comp-stats">
@@ -1483,17 +1536,24 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
               </aside>
             )}
 
-            {/* Right: 6 Wide-Lined Stylus Comprehension Cards */}
+            {/* Right: 10 Wide-Lined Stylus Comprehension Cards */}
             <section className="stg-comp-questions-pane">
               {compSubmittedSheet && (
                 <div className="tp-card stg-report-summary">
                   <div className="stg-report-top">
                     <div>
-                      <span className="tp-pill is-green">Submitted to Parent · Model Answers Unlocked</span>
+                      <span className="tp-pill is-green">Submitted to Parent · Stage 3 Vocabulary Unlocked!</span>
                       <h2>
-                        Stage 3 Complete ({compSubmittedSheet.writtenCount}/{compSubmittedSheet.total} Written)
+                        Stage 2 Complete ({compSubmittedSheet.writtenCount}/{compSubmittedSheet.total} Written)
                       </h2>
                     </div>
+                    <button
+                      type="button"
+                      className="tp-btn-primary"
+                      onClick={() => switchStage('vocab-write')}
+                    >
+                      Continue to Stage 3: Vocabulary (All 10) &rarr;
+                    </button>
                   </div>
 
                   {(compSubmittedSheet.justFinishedDaily || compSubmittedSheet.awardKsh > 0) && (
@@ -1507,12 +1567,21 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                   )}
 
                   <div className="stg-parent-gate-box">
-                    <strong>📬 Waiting for Parent Review to Unlock Level {Math.min(STAGING_ENGLISH_PASSAGES.length, activeLevel.levelNumber + 1)}</strong>
-                    <p>
-                      {!todayEnglishWork.englishVocabDone
-                        ? 'Reminder: make sure you also complete Stage 2 (all 10 Audio Vocabulary words) so today’s full English passage counts toward your reward!'
-                        : 'Great effort! Your handwritten sheet has been sent to Admin. Once your parent reviews your reasoning, they will unlock the next classic story for you.'}
-                    </p>
+                    {!todayEnglishWork.englishVocabDone ? (
+                      <>
+                        <strong>🎧 Next Up: Stage 3 — Listen &amp; Write Vocabulary (All 10 Words)</strong>
+                        <p>
+                          Great job completing all {activePassage.comprehension.length} comprehension questions! Compare your answers with the Model Answers below, then continue to Stage 3 to finish today&apos;s full English passage.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <strong>📬 Waiting for Parent Review to Unlock Level {Math.min(STAGING_ENGLISH_PASSAGES.length, activeLevel.levelNumber + 1)}</strong>
+                        <p>
+                          Great effort! Both your Comprehension and Vocabulary sheets have been sent to Admin. Once your parent reviews your reasoning, they will unlock the next classic story for you.
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   {compSyncNote && <div className="stg-gemini-notice">{compSyncNote}</div>}
@@ -1601,9 +1670,9 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                   <button
                     type="button"
                     className="tp-btn-primary stg-submit-ai-btn"
-                    onClick={exitPassage}
+                    onClick={() => switchStage('vocab-write')}
                   >
-                    Back to 10-Level Classic Ladder &rarr;
+                    Continue to Stage 3: Listen &amp; Write Vocabulary (All 10) &rarr;
                   </button>
                 )}
               </div>

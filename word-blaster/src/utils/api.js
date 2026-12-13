@@ -1106,6 +1106,15 @@ export const handwrittenApi = {
     return handleResponse(res)
   },
 
+  async submitFrench(payload) {
+    const res = await fetch(`${API_BASE}/handwritten/french-submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    return handleResponse(res)
+  },
+
   async getRedoQueue(subject, learnerId = null) {
     const search = new URLSearchParams()
     if (subject) search.set('subject', subject)

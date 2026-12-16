@@ -9,11 +9,10 @@ export const FOCUS_REWARD_KSH = 20
 export const DAILY_SUBJECTS_COUNT = 3
 export const DAILY_PAIR_REWARD_KSH = FOCUS_REWARD_KSH * DAILY_SUBJECTS_COUNT
 
-const DAILY_CACHE_PREFIX = 'wb-daily-subjects-v2:'
+const DAILY_CACHE_PREFIX = 'wb-daily-subjects-v3:'
 export const DAILY_SUBJECTS_EVENT = 'wordblaster:daily-subjects-updated'
 
-const COMPULSORY_REALM_IDS = ['maths', 'english']
-const ROTATING_ELECTIVE_IDS = ['french', 'cat4']
+export const COMPULSORY_REALM_IDS = ['maths', 'english', 'french']
 
 export function localDateKey() {
   const now = new Date()
@@ -39,30 +38,12 @@ export function formatFocusClock(ms) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-function hashString(str) {
-  let h = 2166136261
-  for (let i = 0; i < str.length; i += 1) {
-    h ^= str.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return h >>> 0
-}
-
-function dayEpochIndex(dateStr) {
-  const [y, m, d] = String(dateStr).split('-').map(Number)
-  if (!y || !m || !d) return 0
-  return Math.floor(Date.UTC(y, m - 1, d) / 86400000)
-}
-
 /**
  * Mirrors server/utils/dailySubjects.js pickDeterministicDailyPair identically:
- * Always assigns Maths + English (compulsory) + 1 alternating elective (French or CAT4).
+ * Always assigns all 3 compulsory daily subjects: Maths, English, and French.
  */
-export function pickDeterministicDailyRealmIds(learnerId, dateStr = localDateKey()) {
-  const offset = hashString(`wb-elective-offset:${String(learnerId || 'guest')}`) % 2
-  const idx = (Math.abs(dayEpochIndex(dateStr)) + offset) % ROTATING_ELECTIVE_IDS.length
-  const electiveId = ROTATING_ELECTIVE_IDS[idx]
-  return [...COMPULSORY_REALM_IDS, electiveId]
+export function pickDeterministicDailyRealmIds() {
+  return [...COMPULSORY_REALM_IDS]
 }
 
 export function readLearnerAccountSafe() {
@@ -79,7 +60,12 @@ function readCachedDailyPayload(learnerId) {
     const raw = localStorage.getItem(`${DAILY_CACHE_PREFIX}${learnerId}`)
     if (!raw) return null
     const parsed = JSON.parse(raw)
-    if (!parsed || !Array.isArray(parsed.dailyRealmIds) || parsed.dailyRealmIds.length !== DAILY_SUBJECTS_COUNT) {
+    if (
+      !parsed ||
+      !Array.isArray(parsed.dailyRealmIds) ||
+      parsed.dailyRealmIds.length !== DAILY_SUBJECTS_COUNT ||
+      !COMPULSORY_REALM_IDS.every(id => parsed.dailyRealmIds.includes(id))
+    ) {
       return null
     }
     const today = localDateKey()
@@ -97,25 +83,31 @@ function readCachedDailyPayload(learnerId) {
 export function saveDailySubjectsFromServer(learnerId, serverPayload) {
   if (!learnerId || !serverPayload) return
   const rawRealmIds = Array.isArray(serverPayload.dailyRealmIds)
-    ? serverPayload.dailyRealmIds
+    ? serverPayload.dailyRealmIds.filter(id => COMPULSORY_REALM_IDS.includes(id))
     : Array.isArray(serverPayload.dailySubjects)
-      ? serverPayload.dailySubjects.map(s => getRealmBySubject(s)?.id).filter(Boolean)
+      ? serverPayload.dailySubjects
+        .map(s => getRealmBySubject(s)?.id)
+        .filter(id => COMPULSORY_REALM_IDS.includes(id))
       : []
 
-  if (rawRealmIds.length !== DAILY_SUBJECTS_COUNT) return
+  const normalizedRealmIds = rawRealmIds.length === DAILY_SUBJECTS_COUNT
+    ? rawRealmIds
+    : [...COMPULSORY_REALM_IDS]
 
   const record = {
     learnerId,
     focusDate: serverPayload.focusDate || localDateKey(),
     localDate: localDateKey(),
-    dailySubjects: Array.isArray(serverPayload.dailySubjects)
-      ? serverPayload.dailySubjects
-      : rawRealmIds.map(id => getRealmById(id)?.subject).filter(Boolean),
-    dailyRealmIds: rawRealmIds,
+    dailySubjects: normalizedRealmIds
+      .map(id => getRealmById(id)?.subject)
+      .filter(Boolean),
+    dailyRealmIds: normalizedRealmIds,
     subjectProgress: Array.isArray(serverPayload.subjectProgress) ? serverPayload.subjectProgress : [],
     completedSubjectsCount: Number(serverPayload.completedSubjectsCount) || 0,
     bothSubjectsComplete: Boolean(serverPayload.bothSubjectsComplete),
-    remainingSubjects: Array.isArray(serverPayload.remainingSubjects) ? serverPayload.remainingSubjects : [],
+    remainingSubjects: Array.isArray(serverPayload.remainingSubjects)
+      ? serverPayload.remainingSubjects.filter(s => String(s).toLowerCase() !== 'cat4')
+      : [],
     pendingLockedKsh: Number(serverPayload.pendingLockedKsh) || 0,
     todayEarnings: typeof serverPayload.todayEarnings === 'number' ? serverPayload.todayEarnings : undefined,
     savedAt: Date.now()
@@ -136,13 +128,13 @@ export function getDailyAssignmentSnapshot(learnerAccount = readLearnerAccountSa
   const learnerId = learnerAccount?.id || null
   const cached = readCachedDailyPayload(learnerId)
   const focusDate = cached?.focusDate || localDateKey()
-  const realmIds = cached?.dailyRealmIds || pickDeterministicDailyRealmIds(learnerId, focusDate)
+  const realmIds = cached?.dailyRealmIds || pickDeterministicDailyRealmIds()
 
   const realms = realmIds
     .map(id => getRealmById(id))
     .filter(Boolean)
 
-  // Guarantee exactly 3 realms (Maths + English + French/CAT4)
+  // Guarantee all 3 compulsory realms (Maths, English, French)
   const safeRealms = realms.length === DAILY_SUBJECTS_COUNT ? realms : ACTIVE_REALMS.slice(0, DAILY_SUBJECTS_COUNT)
   const progressBySubject = new Map(
     (cached?.subjectProgress || []).map(item => [item.subject, item])

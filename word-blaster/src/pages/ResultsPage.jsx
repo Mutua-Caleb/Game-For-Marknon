@@ -51,8 +51,8 @@ function ResultsPage() {
   }
 
   return (
-    <div className="results-page" data-realm={realm?.id || 'cat4'}>
-      <AmbientBackdrop realm={realm?.id || 'cat4'} />
+    <div className="results-page" data-realm={realm?.id || 'english'}>
+      <AmbientBackdrop realm={realm?.id || 'english'} />
 
       <Motion.div
         className="results-content"

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useSound } from '../context/SoundContext'
+import { FEATURE_FLAGS } from '../data/curriculum'
 import { useDailySubjects } from '../utils/dailySubjects'
 import { disableAdminPreviewMode, useAdminPreviewMode } from '../utils/adminPreview'
 import { ObservatoryIcon } from './RealmIcons'
@@ -19,7 +20,9 @@ const ALL_NAV_TABS = [
   { id: 'maths', label: 'Maths', path: '/maths-forge', match: (p, s) => p === '/maths-forge' || p === '/math' || (p === '/topics' && s.includes('realm=maths')) },
   { id: 'english', label: 'English', path: '/reading', match: (p) => p === '/reading' },
   { id: 'french', label: 'French', path: '/french', match: (p) => p === '/french' },
-  { id: 'cat4', label: 'CAT4', path: '/topics?realm=cat4', match: (p, s) => p === '/cat4' || (p === '/topics' && s.includes('realm=cat4')) }
+  ...(FEATURE_FLAGS.showCat4
+    ? [{ id: 'cat4', label: 'CAT4', path: '/topics?realm=cat4', match: (p, s) => p === '/cat4' || (p === '/topics' && s.includes('realm=cat4')) }]
+    : [])
 ]
 
 function TopNavBar({ compact = false, rightSlot = null }) {
@@ -86,12 +89,12 @@ function TopNavBar({ compact = false, rightSlot = null }) {
               Word <span className="tp-brand-accent">Blaster</span>
             </span>
             <span className="tp-brand-sub">
-              {isAdminStaging ? 'Admin Staging · All 4 Subjects' : 'Study & Mastery Hub'}
+              {isAdminStaging ? 'Admin Staging · All 3 Subjects' : 'Study & Mastery Hub'}
             </span>
           </span>
         </button>
 
-        <nav className="tp-main-nav" aria-label={isAdminStaging ? 'All Subjects (Admin Staging)' : "Today's Assigned Subjects"}>
+        <nav className="tp-main-nav" aria-label={isAdminStaging ? 'All Subjects (Admin Staging)' : "Today's Compulsory Subjects"}>
           {visibleTabs.map(tab => {
             const active = tab.match(location.pathname, location.search)
             const done = !isAdminStaging && completedRealmIds.has(tab.id)

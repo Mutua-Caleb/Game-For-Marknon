@@ -80,7 +80,7 @@ function GamePage() {
 
   const activeRealm = isMistakeMode
     ? { id: 'mistakes', shortTitle: 'Mistake Forge' }
-    : (getRealmBySubject(selectedSubject) || { id: 'cat4', shortTitle: selectedSubject || 'Observatory' })
+    : (getRealmBySubject(selectedSubject) || { id: 'english', shortTitle: selectedSubject || 'Observatory' })
 
   const [questionPool, setQuestionPool] = useState(() => (
     isMistakeMode ? getActiveFailedQuestions(20) : getWeightedQuestions()

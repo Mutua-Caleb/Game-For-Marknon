@@ -1,14 +1,14 @@
 /**
  * Central curriculum configuration, companion app endpoints, and feature flags.
- * Focus areas:
+ * Focus areas (3 compulsory daily subjects):
  *   - Maths: Full 240-question Galore Park CE 13+ Curriculum (Chapters 1–7)
- *   - English: Direct embedded LexiType Quest (Comprehension-Learning)
- *   - French: Direct embedded Clavier Français (French-learning-Game)
- *   - CAT4: Visual Reasoning, Matrices, Spatial Folding, Verbal & Quantitative Prep
+ *   - English: Classic Literature & Stylus Pen Comprehension + Audio Vocab Studio
+ *   - French: Guided Mixed Typing / Translation / Audio Dictation Curriculum (Ch. 2–6)
  */
 
 export const FEATURE_FLAGS = {
   showLegacySubjects: false,
+  showCat4: false,
   showChemistry: false,
   showLatin: false,
   showDrawingWriting: false,
@@ -45,6 +45,7 @@ export const ACTIVE_REALMS = [
   {
     id: 'maths',
     subject: 'Maths',
+    compulsory: true,
     title: 'CE 13+ & Year 7 Maths',
     shortTitle: 'Maths',
     kicker: 'Galore Park 9-Level Curriculum · 240 Exam Questions',
@@ -70,6 +71,7 @@ export const ACTIVE_REALMS = [
   {
     id: 'english',
     subject: 'English',
+    compulsory: true,
     title: 'English · Classic Literature & Pen Studio',
     shortTitle: 'English',
     kicker: '10 Public Domain Classics (UK Year 7–8) · Stylus Pen',
@@ -90,6 +92,7 @@ export const ACTIVE_REALMS = [
   {
     id: 'french',
     subject: 'French',
+    compulsory: true,
     title: 'French · Guided Curriculum (Ch. 2–6)',
     shortTitle: 'French',
     kicker: 'Typing · Translation · Audio Dictation · Spaced Review',
@@ -106,7 +109,11 @@ export const ACTIVE_REALMS = [
       '80% Auto-Advance'
     ],
     dailyGoalLabel: 'Complete 10-min focus session in Guided French'
-  },
+  }
+]
+
+// Archived realms kept non-destructively so they can be re-enabled via FEATURE_FLAGS
+export const ARCHIVED_REALMS = [
   {
     id: 'cat4',
     subject: 'CAT4',
@@ -130,6 +137,7 @@ export const ACTIVE_REALMS = [
 ]
 
 export const LEGACY_SUBJECTS = [
+  'CAT4',
   'Christian Religious Education',
   'Creative Arts',
   'Agriculture',
@@ -137,6 +145,7 @@ export const LEGACY_SUBJECTS = [
 ]
 
 export const LEGACY_TOPICS = {
+  CAT4: ['Verbal Reasoning', 'Quantitative Reasoning', 'Non-Verbal Reasoning', 'Spatial Ability'],
   'Christian Religious Education': ['Old Testament', 'New Testament', 'Christian Living', 'The Church'],
   'Creative Arts': ['Drawing & Painting', 'Music', 'Drama', 'Crafts'],
   Agriculture: ['Crop Farming', 'Animal Husbandry', 'Soil Science', 'Farm Tools'],

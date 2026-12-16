@@ -321,13 +321,12 @@ function HomePage() {
 
   const handleLaunchMistakeForge = () => {
     playSound('gameStart')
-    const primaryMistakeSubject = failedQuestions[0]?.subject || 'CAT4'
+    const primaryMistakeSubject = failedQuestions[0]?.subject || 'English'
     setSelectedSubject(primaryMistakeSubject)
     setSelectedTopics([])
     navigate('/play?mode=mistakes')
   }
 
-  const rotatingRealm = todayRealms.find(r => r.id === 'french' || r.id === 'cat4') || null
   const assignedPairLabel = todayRealms.map(r => r.shortTitle).join(', ')
 
   return (
@@ -346,7 +345,7 @@ function HomePage() {
             <div className="home-hero-top">
               <div>
                 <span className="home-eyebrow">
-                  {scholarRank.title} &middot; Today&apos;s 3 Subjects (Maths &amp; English + {rotatingRealm?.shortTitle || 'French/CAT4'})
+                  {scholarRank.title} &middot; Today&apos;s 3 Compulsory Subjects (Maths, English &amp; French)
                 </span>
                 <h1 className="home-hero-title">
                   {bothSubjectsComplete
@@ -354,7 +353,7 @@ function HomePage() {
                     : `Welcome back, ${learnerAccount?.name || 'Scholar'}`}
                 </h1>
                 <p className="home-hero-sub">
-                  <strong>Maths</strong> &amp; <strong>English</strong> are compulsory every day, plus <strong>{rotatingRealm?.shortTitle || 'French/CAT4'}</strong> today. Finish all <strong>3 subjects</strong> (KSh {FOCUS_REWARD_KSH} each) to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>.
+                  <strong>Maths</strong>, <strong>English</strong>, and <strong>French</strong> are all compulsory every day. Finish all <strong>3 subjects</strong> (KSh {FOCUS_REWARD_KSH} each) to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>.
                 </p>
               </div>
 
@@ -376,9 +375,9 @@ function HomePage() {
             <div className="home-quota-bar-wrap">
               <div className="home-quota-meta">
                 <span>
-                  Work-based daily mission · Maths &amp; English compulsory + {rotatingRealm?.shortTitle || 'French/CAT4'}
+                  Daily compulsory mission &middot; Maths, English &amp; French
                 </span>
-                <span>{completedQuestsCount} of {todayRealms.length} subjects finished</span>
+                <span>{completedQuestsCount} of {todayRealms.length} compulsory subjects finished</span>
               </div>
               <div className="tp-progress-track">
                 <div className="tp-progress-fill" style={{ width: `${progressPercent}%` }} />
@@ -483,11 +482,11 @@ function HomePage() {
             <div className={`vault-rule-box ${bothSubjectsComplete ? 'is-unlocked' : ''}`}>
               {bothSubjectsComplete ? (
                 <span>
-                  All 3 subjects finished! Today&apos;s <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong> reward is unlocked.
+                  All 3 compulsory subjects finished! Today&apos;s <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong> reward is unlocked.
                 </span>
               ) : (
                 <span>
-                  Finish <strong>all 3 daily subjects</strong> — Maths (25 worked Qs), English (full passage with pen), and today&apos;s {rotatingRealm?.shortTitle || 'French/CAT4'} — to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>.
+                  Finish <strong>all 3 compulsory subjects</strong> — Maths (25 worked Qs), English (full passage with pen), and French (10:00 guided focus) — to unlock <strong>KSh {DAILY_PAIR_REWARD_KSH}</strong>.
                 </span>
               )}
             </div>
@@ -545,7 +544,7 @@ function HomePage() {
           </Motion.aside>
         </section>
 
-        {/* Mistake Forge Rematch Banner (for CAT4 legacy quiz questions) */}
+        {/* Mistake Forge Rematch Banner (for legacy quiz questions when present) */}
         {failedQuestions.length > 0 && (
           <section className="home-mistake-banner tp-card">
             <div className="mistake-banner-left">
@@ -555,7 +554,7 @@ function HomePage() {
                   Mistake Forge &middot; {failedQuestions.length}{' '}
                   {failedQuestions.length === 1 ? 'question' : 'questions'} to fix
                 </h2>
-                <p>Re-attempt missed questions from today&apos;s reasoning practice until you get them right.</p>
+                <p>Re-attempt missed questions from today&apos;s practice until you get them right.</p>
               </div>
             </div>
             <button
@@ -575,9 +574,9 @@ function HomePage() {
             <div className="staging-banner-copy">
               <span className="tp-pill is-amber">Admin Preview Mode</span>
               <div>
-                <h2>All 4 Subjects Unlocked for Testing</h2>
+                <h2>All 3 Compulsory Subjects Unlocked for Testing</h2>
                 <p>
-                  You can freely open <strong>Maths, English, French, and CAT4</strong> anytime without affecting learner rewards or daily logs. Today&apos;s learner schedule is <strong>{assignedPairLabel}</strong>.
+                  You can freely open <strong>Maths, English, and French</strong> anytime without affecting learner rewards or daily logs. Daily learner schedule: <strong>{assignedPairLabel}</strong>.
                 </p>
               </div>
             </div>
@@ -607,11 +606,11 @@ function HomePage() {
         <section className="home-subjects-section">
           <div className="home-section-head">
             <div>
-              <h2>{isAdminStaging ? 'All 4 Subjects (Admin Preview)' : "Today's 3 Daily Subjects"}</h2>
+              <h2>{isAdminStaging ? 'All 3 Subjects (Admin Preview)' : "Today's 3 Compulsory Subjects"}</h2>
               <p>
                 {isAdminStaging
-                  ? `Jump into any subject below to inspect the live experience. Today's learner lineup is ${assignedPairLabel}.`
-                  : `Maths & English every day + ${rotatingRealm?.shortTitle || 'French/CAT4'} today. Finish all 3 to earn KSh ${DAILY_PAIR_REWARD_KSH}.`}
+                  ? `Jump into any subject below to inspect the live experience. Daily compulsory lineup: ${assignedPairLabel}.`
+                  : `Maths, English & French are all compulsory every day. Finish all 3 to earn KSh ${DAILY_PAIR_REWARD_KSH}.`}
               </p>
             </div>
           </div>
@@ -626,7 +625,6 @@ function HomePage() {
                 questDone: false
               }
               const isAssignedToday = todayRealmIdSet.has(realm.id)
-              const isCompulsory = realm.id === 'maths' || realm.id === 'english'
               return (
                 <article
                   key={realm.id}
@@ -648,13 +646,13 @@ function HomePage() {
                     </div>
                     <span className={`subject-badge mono-num ${stat.questDone ? 'is-complete' : ''}`}>
                       {isAdminStaging
-                        ? (isAssignedToday ? "Today's Schedule · Preview" : 'Admin Unlocked')
+                        ? (isAssignedToday ? 'Compulsory Daily · Preview' : 'Admin Unlocked')
                         : formatSubjectStatusBadge(realm.id, stat)}
                     </span>
                   </div>
 
                   <span className="subject-kicker">
-                    {isCompulsory ? 'Compulsory Daily' : "Today's Rotating Subject"} · {realm.kicker}
+                    Compulsory Daily · {realm.kicker}
                   </span>
                   <h3 className="subject-title">{realm.title}</h3>
                   <p className="subject-desc">{realm.description}</p>
@@ -670,20 +668,6 @@ function HomePage() {
 
                   <div className="subject-card-footer">
                     <div className="subject-sub-actions">
-                      {realm.id === 'cat4' && (
-                        <button
-                          type="button"
-                          className="subject-mini-btn"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            playSound('click')
-                            navigate('/cat4')
-                          }}
-                        >
-                          Visual Matrices Lab
-                        </button>
-                      )}
-
                       {realm.id === 'maths' && (
                         <span className="subject-count mono-num">
                           {stat.masteredCount}/{stat.questionCount} mastered · 80% pass bar

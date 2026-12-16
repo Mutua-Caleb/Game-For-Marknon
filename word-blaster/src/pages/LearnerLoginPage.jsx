@@ -69,7 +69,7 @@ function LearnerLoginPage() {
           <span style={{ fontWeight: 800, fontSize: '1.15rem', letterSpacing: '-0.04em' }}>WB</span>
         </div>
 
-        <span className="login-eyebrow">CE 13+ Maths · English · French · CAT4</span>
+        <span className="login-eyebrow">CE 13+ Maths · English · French</span>
         <h1 className="login-title">Word <span style={{ color: '#1c88f5' }}>Blaster</span></h1>
 
         <p className="login-subtitle">

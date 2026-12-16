@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { useGame } from '../context/GameContext'
 import { authApi } from '../utils/api'
-import { ACTIVE_REALMS, EXTERNAL_COMPANION_APPS } from '../data/curriculum'
+import { ACTIVE_REALMS, EXTERNAL_COMPANION_APPS, FEATURE_FLAGS } from '../data/curriculum'
 import { MATHS_CHAPTERS, CE_MATHS_QUESTIONS } from '../data/ceMathsCurriculum'
 import { ENGLISH_PASSAGES, TOTAL_ENGLISH_VOCAB_COUNT } from '../data/englishPassages'
 import { disableAdminPreviewMode, enableAdminPreviewMode } from '../utils/adminPreview'
@@ -27,14 +27,14 @@ const NAV_GROUPS = [
     group: 'Review & Controls',
     items: [
       { id: 'handwritten-review', label: 'Handwritten & Levels', desc: 'Inspect Maths workings & English pen sheets, advance English chapters, and tune daily Maths goals' },
-      { id: 'staging', label: 'Preview Any Subject', desc: 'Admin sandbox — preview Live Maths, English, French & CAT4 anytime without recording learner rewards' },
+      { id: 'staging', label: 'Preview Any Subject', desc: 'Admin sandbox — preview Live Maths, English & French anytime without recording learner rewards' },
       { id: 'english-memory-beta', label: 'English Memory Lab', desc: 'Prototype (Admin-only): Vocab definition closeness recall, neural-voice 2-paragraph memory & essay bridge' }
     ]
   },
   {
     group: 'Student Monitoring',
     items: [
-      { id: 'daily-log', label: 'Daily Test Log', desc: 'Tests by day, time, duration & answers (Maths, English, French & CAT4)' },
+      { id: 'daily-log', label: 'Daily Test Log', desc: 'Tests by day, time, duration & answers (Maths, English & French)' },
       { id: 'attempts', label: 'Question Attempts', desc: 'Every question attempted, given answer & outcome' },
       { id: 'students', label: 'Students & Weak Spots', desc: 'Student accounts, goals & missed items' },
       { id: 'earnings', label: 'Focus Earnings', desc: 'Verified work rewards & payouts' }
@@ -43,8 +43,8 @@ const NAV_GROUPS = [
   {
     group: 'Curriculum & Bank',
     items: [
-      { id: 'curriculum', label: 'Curriculum & Live Apps', desc: 'Galore Park CE 13+ Maths chapters (240 Qs), 10 English Classics & French companion app' },
-      { id: 'questions', label: 'Question Bank', desc: 'Manage CE 13+ Maths, CAT4 & custom quiz questions' },
+      { id: 'curriculum', label: 'Curriculum & Live Apps', desc: 'Galore Park CE 13+ Maths chapters (240 Qs), 10 English Classics & Guided French' },
+      { id: 'questions', label: 'Question Bank', desc: 'Manage CE 13+ Maths & custom quiz questions' },
       { id: 'passages', label: 'Reading Passages', desc: 'Stored comprehension texts & questions' },
       { id: 'diagrams', label: 'Diagrams', desc: 'Labeled image challenges' },
       { id: 'writing', label: 'Writing Review', desc: 'Handwriting submissions & prompts' },
@@ -141,7 +141,7 @@ function DigitalAnalogStagingShowcase({ onLaunchRoute, onOpenHandwrittenReview }
         <div className="adm-proto-chip" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <strong>Live English · 10 Classics (Full Passage/Day · Parent Unlocks)</strong>
           <span>
-            10 Project Gutenberg UK Year 7–8 classics (8 paragraphs each) · Illuminated margin vocab · Stylus-written Audio Vocab (all 10) &amp; Comprehension (all 6) · Parent unlocks next chapter after review.
+            10 Project Gutenberg UK Year 7–8 classics (8 paragraphs each) · Illuminated margin vocab · Stylus-written Audio Vocab (all 10) &amp; Comprehension (all 10) · Parent unlocks next chapter after review.
           </span>
           <div>
             <button
@@ -173,7 +173,7 @@ function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
             <span className="adm-staging-pill">Admin Staging Sandbox</span>
             <h2>Pick Any Subject to Play &amp; Test Immediately</h2>
             <p className="adm-muted">
-              Learners do 3 daily subjects (compulsory Maths &amp; English every day + rotating French or CAT4), while your Admin Preview unlocks all 4 subjects anytime without affecting learner KSh rewards or logs.
+              Learners complete all 3 compulsory daily subjects (Maths, English, and French), while your Admin Preview unlocks all 3 anytime without affecting learner KSh rewards or logs.
             </p>
           </div>
           <button
@@ -181,7 +181,7 @@ function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
             className="adm-btn-primary"
             onClick={() => onLaunchRoute('/')}
           >
-            Open Full 4-Subject Hub &rarr;
+            Open Full 3-Subject Hub &rarr;
           </button>
         </div>
 
@@ -200,8 +200,8 @@ function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
                     : realm.id === 'maths'
                       ? `${CE_MATHS_QUESTIONS.length} Questions`
                       : realm.id === 'french'
-                        ? 'Live Companion App'
-                        : '4 Reasoning Batteries'}
+                        ? 'Guided Ch. 2–6 · 80% Auto-Advance'
+                        : 'Compulsory Daily'}
                 </span>
               </div>
 
@@ -255,7 +255,7 @@ function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
                   </>
                 )}
 
-                {realm.id === 'cat4' && (
+                {FEATURE_FLAGS.showCat4 && realm.id === 'cat4' && (
                   <button
                     type="button"
                     className="adm-btn-secondary"
@@ -506,7 +506,7 @@ function AdminPage() {
 
         <div className="adm-sidebar-footer">
           <button type="button" className="adm-side-btn is-staging" onClick={() => handleLaunchStaging('/')}>
-            Staging Hub (All 4 Subjects)
+            Staging Hub (All 3 Subjects)
           </button>
           <button type="button" className="adm-side-btn is-logout" onClick={handleLogout}>
             Sign Out
@@ -523,7 +523,7 @@ function AdminPage() {
           </div>
           <div className="adm-topbar-actions">
             <button type="button" className="adm-btn-primary" onClick={() => handleLaunchStaging('/')}>
-              Staging Mode (All 4) &rarr;
+              Staging Mode (All 3) &rarr;
             </button>
             <button type="button" className="adm-btn-danger-outline" onClick={handleLogout}>
               Logout

@@ -42,7 +42,7 @@ function RequireAdminStaging({ children }) {
   return children
 }
 
-// Enforce today's 2 randomly assigned subjects for learners; Admin Staging unlocks all 4 subjects
+// Enforce today's 3 compulsory subjects (Maths, English, French) for learners; Admin Staging unlocks preview mode
 function RequireTodaySubject({ realmId, children }) {
   const isAdminStaging = useAdminPreviewMode()
   const dailyMission = useDailySubjects()
@@ -82,9 +82,11 @@ function App() {
           path="/cat4"
           element={
             <RequireLearner>
-              <RequireTodaySubject realmId="cat4">
-                <Cat4LabPage />
-              </RequireTodaySubject>
+              <FeatureGate enabled={FEATURE_FLAGS.showCat4}>
+                <RequireTodaySubject realmId="cat4">
+                  <Cat4LabPage />
+                </RequireTodaySubject>
+              </FeatureGate>
             </RequireLearner>
           }
         />

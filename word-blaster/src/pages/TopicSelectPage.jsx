@@ -260,7 +260,7 @@ function TopicSelectPage() {
               </>
             )}
 
-            {activeRealm.id === 'cat4' && (
+            {FEATURE_FLAGS.showCat4 && activeRealm.id === 'cat4' && (
               <button
                 type="button"
                 className="tp-btn-primary"

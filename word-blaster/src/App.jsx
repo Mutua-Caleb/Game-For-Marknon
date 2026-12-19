@@ -15,6 +15,7 @@ import ChemistryPage from './pages/ChemistryPage'
 import EnglishMemoryLabPage from './pages/EnglishMemoryLabPage'
 import StagingEnglishStudioPage from './pages/StagingEnglishStudioPage'
 import StagingMathsWorksheetPage from './pages/StagingMathsWorksheetPage'
+import LatinStudioPage from './pages/LatinStudioPage'
 import Cat4LabPage from './pages/Cat4LabPage'
 import FrenchAtelierPage from './pages/FrenchAtelierPage'
 import FocusRewardTracker from './components/FocusRewardTracker'
@@ -195,6 +196,14 @@ function App() {
           element={
             <RequireAdminStaging>
               <StagingMathsWorksheetPage mode="staging" />
+            </RequireAdminStaging>
+          }
+        />
+        <Route
+          path="/staging/latin-studio"
+          element={
+            <RequireAdminStaging>
+              <LatinStudioPage />
             </RequireAdminStaging>
           }
         />

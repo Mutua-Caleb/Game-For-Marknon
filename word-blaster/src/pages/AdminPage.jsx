@@ -27,6 +27,7 @@ const NAV_GROUPS = [
     group: 'Review & Controls',
     items: [
       { id: 'handwritten-review', label: 'Handwritten & Levels', desc: 'Inspect Maths workings & English pen sheets, advance English chapters, and tune daily Maths goals' },
+      { id: 'latin-studio', label: 'Latin Prep Studio', desc: 'Personal Admin-only studio: Galore Park Common Entrance One (Ch. 1–6) + Restored Classical neural voice audition' },
       { id: 'staging', label: 'Preview Any Subject', desc: 'Admin sandbox — preview Live Maths, English & French anytime without recording learner rewards' },
       { id: 'english-memory-beta', label: 'English Memory Lab', desc: 'Prototype (Admin-only): Vocab definition closeness recall, neural-voice 2-paragraph memory & essay bridge' }
     ]
@@ -54,6 +55,49 @@ const NAV_GROUPS = [
 ]
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
+
+function LatinStudioAdminCard({ onLaunchRoute }) {
+  return (
+    <section className="adm-card adm-prototype-hero">
+      <div className="adm-card-head">
+        <div>
+          <span className="adm-prototype-pill">Personal Admin Studio &middot; Restored Classical Latin</span>
+          <h2>Galore Park Latin Prep Studio — Chapters 1–6 &amp; Voice Audition</h2>
+          <p className="adm-muted">
+            Standalone personal Latin studio separate from the learner&apos;s 3 compulsory daily subjects (Maths, English, French).
+            Includes the <strong>5-word + 2-sentence Restored Classical neural MP3 audition</strong> (Marcus &amp; Livia voices) plus all <strong>191 vocabulary, grammar, and sentence items</strong> across Chapters 1–6 of <em>Latin for Common Entrance One</em>.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="adm-btn-primary"
+          onClick={() => onLaunchRoute('/staging/latin-studio')}
+        >
+          Open Latin Prep Studio &rarr;
+        </button>
+      </div>
+
+      <div className="adm-prototype-highlights">
+        <div className="adm-proto-chip">
+          <strong>Restored Classical Voice Audition</strong>
+          <span>5 benchmark words (rēgīna, puellae, videō, dīcere, magnus) + 2 textbook sentences in Male &amp; Female neural MP3s</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>Galore Park Chapters 1–6 (191 Items)</strong>
+          <span>1st–4th conjugations, 1st &amp; 2nd declensions, sum, imperfect tense, adjectives, prepositions &amp; questions</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>French-Style 3-Phase Mastery</strong>
+          <span>Copy &amp; Pronounce (with Macron bar) &rarr; EN→LA Translation &rarr; Classical Audio Dictation + SM-2 spaced review</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>Zero Learner Clutter</strong>
+          <span>Admin-only route (/staging/latin-studio) — never appears in learner daily missions or KSh rewards</span>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 function EnglishMemoryPrototypeCard({ onLaunchRoute }) {
   return (
@@ -161,6 +205,7 @@ function DigitalAnalogStagingShowcase({ onLaunchRoute, onOpenHandwrittenReview }
 function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
   return (
     <div className="adm-curriculum-wrap">
+      <LatinStudioAdminCard onLaunchRoute={onLaunchRoute} />
       <DigitalAnalogStagingShowcase
         onLaunchRoute={onLaunchRoute}
         onOpenHandwrittenReview={onOpenHandwrittenReview}
@@ -558,6 +603,12 @@ function AdminPage() {
               showNotification={showNotification}
               onLaunchRoute={handleLaunchStaging}
             />
+          )}
+
+          {activeTab === 'latin-studio' && (
+            <div className="adm-curriculum-wrap">
+              <LatinStudioAdminCard onLaunchRoute={handleLaunchStaging} />
+            </div>
           )}
 
           {activeTab === 'english-memory-beta' && (

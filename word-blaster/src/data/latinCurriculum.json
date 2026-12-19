@@ -1,0 +1,617 @@
+{
+  "meta": {
+    "title": "Galore Park Latin for Common Entrance One — Chapters 1–6 (pp. 1–72)",
+    "source": "Latin for Common Entrance One by N. R. R. Oulton (Galore Park, 2016)",
+    "pronunciation": "Restored Classical Latin",
+    "version": "1.0.0"
+  },
+  "voiceAuditionSamples": [
+    {
+      "id": "sample_w1_regina",
+      "la": "rēgīna",
+      "en": "queen",
+      "kind": "word",
+      "ipa": "/reːˈɡiː.na/",
+      "phonetic": "reghìna",
+      "chapter": 2,
+      "ruleNote": "Hard 'g' before 'ī' (/ɡiː/, never 'jee') + penultimate long-vowel stress."
+    },
+    {
+      "id": "sample_w2_puellae",
+      "la": "puellae",
+      "en": "girls / of the girl",
+      "kind": "word",
+      "ipa": "/puˈel.lai̯/",
+      "phonetic": "puèllai",
+      "chapter": 2,
+      "ruleNote": "Crisp double 'll' + Restored Classical 'ae' diphthong (/ai̯/, like 'eye')."
+    },
+    {
+      "id": "sample_w3_video",
+      "la": "videō",
+      "en": "I see",
+      "kind": "word",
+      "ipa": "/ˈwi.de.oː/",
+      "phonetic": "wìdeo",
+      "chapter": 4,
+      "ruleNote": "Classical 'v' pronounced as 'w' (/w/) + pure vowels + antepenultimate stress."
+    },
+    {
+      "id": "sample_w4_dicere",
+      "la": "dīcere",
+      "en": "to say",
+      "kind": "word",
+      "ipa": "/ˈdiː.ke.re/",
+      "phonetic": "dìchere",
+      "chapter": 6,
+      "ruleNote": "Hard 'c' before 'e' (/k/, never 'ch' or 's') + rolled 'r' + stress on 'dī'."
+    },
+    {
+      "id": "sample_w5_magnus",
+      "la": "magnus",
+      "en": "big, great",
+      "kind": "word",
+      "ipa": "/ˈmaŋ.nus/",
+      "phonetic": "màg-nus",
+      "chapter": 5,
+      "ruleNote": "Hard Classical 'gn' (never Italian palatal 'ny' as in lasagna)."
+    },
+    {
+      "id": "sample_s1_puellae",
+      "la": "Puellae pulchrae librōs legēbant.",
+      "en": "The beautiful girls were reading books.",
+      "kind": "sentence",
+      "ipa": "/puˈel.lai̯ ˈpul.kʰrai̯ ˈli.broːs leˈɡeː.bant/",
+      "phonetic": "Puèllai pùlcrai lìbros leghébant.",
+      "chapter": 6,
+      "ruleNote": "Galore Park Ex. 6.5: tests 'ae' (/ai̯/), 'ch' (/k/), hard 'g' in 'legēbant', and sentence rhythm."
+    },
+    {
+      "id": "sample_s2_romani",
+      "la": "Rōmānī equōs dūcēbant et oppida oppugnābant.",
+      "en": "The Romans were leading horses and attacking the towns.",
+      "kind": "sentence",
+      "ipa": "/roːˈmaː.niː ˈe.kwoːs duːˈkeː.bant et ˈop.pi.da op.puŋˈnaː.bant/",
+      "phonetic": "Romàni èquos duchébant et òppida oppug-nàbant.",
+      "chapter": 6,
+      "ruleNote": "Galore Park Ch. 3–6: tests 'qu' (/kw/), hard 'c' in 'dūcēbant', double 'pp', and 'gn'."
+    }
+  ],
+  "grammarGuides": [
+    {
+      "chapter": 1,
+      "title": "Chapter 1 · 1st Conjugation Present (amō) & Pronouns",
+      "summary": "Latin verbs change their endings to show WHO is doing the action — no pronoun is needed unless you want emphasis.",
+      "table": [
+        { "form": "amō", "meaning": "I love (-ō)", "note": "1st person singular" },
+        { "form": "amās", "meaning": "you (sing.) love (-s)", "note": "2nd person singular" },
+        { "form": "amat", "meaning": "he / she / it loves (-t)", "note": "3rd person singular" },
+        { "form": "amāmus", "meaning": "we love (-mus)", "note": "1st person plural" },
+        { "form": "amātis", "meaning": "you (pl.) love (-tis)", "note": "2nd person plural" },
+        { "form": "amant", "meaning": "they love (-nt)", "note": "3rd person plural" }
+      ],
+      "tip": "Memorise the universal person endings: -ō, -s, -t, -mus, -tis, -nt. Place nōn directly before the verb to make it negative."
+    },
+    {
+      "chapter": 2,
+      "title": "Chapter 2 · 1st Declension (puella) & Present of sum",
+      "summary": "In Latin, noun endings (cases) tell you whether a noun is the Subject (Nominative) or Object (Accusative) — NOT word order!",
+      "table": [
+        { "form": "puella / puellae", "meaning": "Nominative (Subject)", "note": "girl / girls" },
+        { "form": "puellam / puellās", "meaning": "Accusative (Object)", "note": "girl / girls" },
+        { "form": "puellae / puellārum", "meaning": "Genitive ('of')", "note": "of the girl / girls" },
+        { "form": "puellae / puellīs", "meaning": "Dative ('to / for')", "note": "to the girl / girls" },
+        { "form": "puellā / puellīs", "meaning": "Ablative ('by / with / from')", "note": "with the girl / girls" },
+        { "form": "sum, es, est · sumus, estis, sunt", "meaning": "Present of 'to be'", "note": "Takes Nominative on both sides!" }
+      ],
+      "tip": "Golden Rule: Find the verb first, check its ending for the subject, then hunt for Nominative (S) and Accusative (O). Note: agricola, nauta, poēta are masculine 1st declension!"
+    },
+    {
+      "chapter": 3,
+      "title": "Chapter 3 · Imperfect Tense (-bam) & Prepositions",
+      "summary": "The imperfect tense describes ongoing, repeated, or past continuous action ('was/were …-ing', 'used to …').",
+      "table": [
+        { "form": "amābam, amābās, amābat", "meaning": "I / you / he was loving", "note": "Singular imperfect (-ba-)" },
+        { "form": "amābāmus, amābātis, amābant", "meaning": "we / you (pl.) / they were loving", "note": "Plural imperfect (-ba-)" },
+        { "form": "eram, erās, erat · erāmus, erātis, erant", "meaning": "was / were (imperfect of sum)", "note": "Irregular stem er-" },
+        { "form": "ad, contrā, in (into), per, prope, trāns", "meaning": "Prepositions + Accusative", "note": "Motion towards / through" },
+        { "form": "ā/ab, cum, dē, ē/ex, in (in/on)", "meaning": "Prepositions + Ablative", "note": "Position / away from / with" }
+      ],
+      "tip": "Bracket prepositional phrases first (e.g. [ad īnsulam], [cum agricolā]) so you never confuse them with the direct object."
+    },
+    {
+      "chapter": 4,
+      "title": "Chapter 4 · 2nd Conjugation (moneō) & 2nd Declension",
+      "summary": "2nd conjugation verbs keep an '-e-' before endings (moneō, monēre). 2nd declension nouns end in -us (masc. dominus) or -um (neut. bellum).",
+      "table": [
+        { "form": "moneō, monēs, monet, monēmus, monētis, monent", "meaning": "2nd conj. Present", "note": "Imperfect: monēbam…" },
+        { "form": "amāre / monēre", "meaning": "Present Infinitive ('to …')", "note": "ancilla cantāre amat" },
+        { "form": "dominus, dominum, dominī, dominō, dominō", "meaning": "2nd decl. Masc. Sing.", "note": "Vocative sing. is domine!" },
+        { "form": "dominī, dominōs, dominōrum, dominīs, dominīs", "meaning": "2nd decl. Masc. Pl.", "note": "Like amīcus, servus, equus" },
+        { "form": "bellum / bella (Nom & Acc)", "meaning": "2nd decl. Neuter Rule", "note": "Neuter Nom = Acc; plural ALWAYS ends in -a!" }
+      ],
+      "tip": "Watch the Neuter Golden Rule: bella can be Subject OR Object plural — check the verb ending and context to decide!"
+    },
+    {
+      "chapter": 5,
+      "title": "Chapter 5 · Adjectives & -er Nouns (puer, magister)",
+      "summary": "Adjectives must agree with their noun in Case, Number, and Gender — even if the endings look different (e.g. agricola bonus)!",
+      "table": [
+        { "form": "bonus (m.), bona (f.), bonum (n.)", "meaning": "2-1-2 Adjective endings", "note": "Follows dominus / puella / bellum" },
+        { "form": "puer, puerī (keeps 'e')", "meaning": "2nd decl. -er (keeps e)", "note": "Like miser, misera, miserum" },
+        { "form": "magister, magistrī (drops 'e')", "meaning": "2nd decl. -er (drops e)", "note": "Like ager (agrī), liber (librī), pulcher (pulchra)" },
+        { "form": "agricolae fessī", "meaning": "Masculine 1st decl. agreement", "note": "agricola is masc. → takes masc. fessī!" }
+      ],
+      "tip": "Most -er nouns and adjectives drop the 'e' (magister → magistrī, pulcher → pulchra). Only puer and miser keep it in Ch. 5!"
+    },
+    {
+      "chapter": 6,
+      "title": "Chapter 6 · 3rd & 4th Conjugations (regō, audiō) & Questions",
+      "summary": "Check the infinitive to spot conjugation: -āre (1st), -ēre (2nd), -ere (3rd: regō), -īre (4th: audiō). Add -ne to the first word for Yes/No questions.",
+      "table": [
+        { "form": "regō, regis, regit · regimus, regitis, regunt", "meaning": "3rd conj. Present (-ere)", "note": "Imperfect: regēbam…" },
+        { "form": "audiō, audīs, audit · audīmus, audītis, audiunt", "meaning": "4th conj. Present (-īre)", "note": "Imperfect: audiēbam…" },
+        { "form": "monetne? / amāsne?", "meaning": "Yes/No question (-ne)", "note": "Attach -ne to the 1st word" },
+        { "form": "quis? · quid? · cūr? · ubi?", "meaning": "Who? What? Why? Where?", "note": "Question words" }
+      ],
+      "tip": "Classical pronunciation check: in regis/regit the 'g' stays HARD (/reɡis/); in dīcis/dūcit the 'c' stays HARD (/diːkis/, /duːkit/)!"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "number": 1,
+      "title": "Verbs like amō & Personal Pronouns",
+      "englishTitle": "1st Conjugation Present Tense",
+      "pages": "pp. 1–7",
+      "description": "Master the 12 core 1st-conjugation verbs, all six present tense endings (-ō, -s, -t, -mus, -tis, -nt), personal pronouns, and your first Latin sentences.",
+      "accentColor": "#b45309",
+      "lessons": [
+        {
+          "id": "ch1-l1",
+          "number": "1.1",
+          "title": "Vocabulary 1 · 1st Conjugation Verbs",
+          "latinTitle": "Verba prīmae coniugātiōnis",
+          "pages": "pp. 2, 6–7",
+          "focus": "Words",
+          "description": "Learn all 12 core 1st-conjugation verbs from Galore Park Vocabulary 1 with Restored Classical pronunciation.",
+          "items": [
+            { "id": "l1_amo", "en": "I love, like", "la": "amō", "type": "word", "tag": "1st conj. verb", "hint": "Model verb of the 1st conjugation (amō, amāre)." },
+            { "id": "l1_aedifico", "en": "I build", "la": "aedificō", "type": "word", "tag": "1st conj. verb", "hint": "Classical 'ae' sounds like 'eye' (ai-DI-fi-ko). Gives English 'edifice'." },
+            { "id": "l1_canto", "en": "I sing", "la": "cantō", "type": "word", "tag": "1st conj. verb", "hint": "Hard 'c' (/k/). Gives English 'chant' and 'cantata'." },
+            { "id": "l1_clamo", "en": "I shout", "la": "clāmō", "type": "word", "tag": "1st conj. verb", "hint": "Long ā in the first syllable. Gives English 'exclaim'." },
+            { "id": "l1_festino", "en": "I hurry", "la": "festīnō", "type": "word", "tag": "1st conj. verb", "hint": "Long ī puts stress on the middle syllable: fes-TĪ-nō." },
+            { "id": "l1_laboro", "en": "I work", "la": "labōrō", "type": "word", "tag": "1st conj. verb", "hint": "Long ō puts stress on -bō-: la-BŌ-rō. Gives English 'labour'." },
+            { "id": "l1_navigo", "en": "I sail", "la": "nāvigō", "type": "word", "tag": "1st conj. verb", "hint": "Classical 'v' = 'w' (NĀ-wi-gō). Gives English 'navigate'." },
+            { "id": "l1_paro", "en": "I prepare", "la": "parō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'prepare' and 'preparation'." },
+            { "id": "l1_pugno", "en": "I fight", "la": "pugnō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'pugnacious' and 'repugnant'." },
+            { "id": "l1_specto", "en": "I watch", "la": "spectō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'spectator' and 'inspect'." },
+            { "id": "l1_supero", "en": "I overcome", "la": "superō", "type": "word", "tag": "1st conj. verb", "hint": "Short e → stress on first syllable: SŪ/SU-pe-rō." },
+            { "id": "l1_voco", "en": "I call", "la": "vocō", "type": "word", "tag": "1st conj. verb", "hint": "Classical 'v' = 'w' (WO-kō). Gives English 'vocal' and 'vocation'." }
+          ]
+        },
+        {
+          "id": "ch1-l2",
+          "number": "1.2",
+          "title": "Pronouns, Conjunctions & Present Endings",
+          "latinTitle": "Prōnōmina et terminātiōnēs",
+          "pages": "pp. 2–5, 7",
+          "focus": "Forms",
+          "description": "Master personal pronouns, conjunctions (et, sed, nōn), and every present-tense person ending.",
+          "items": [
+            { "id": "l1_non", "en": "not", "la": "nōn", "type": "word", "tag": "Adverb", "hint": "Always goes directly in front of the verb it negates." },
+            { "id": "l1_et", "en": "and", "la": "et", "type": "word", "tag": "Conjunction", "hint": "Short crisp 'et' — links words or clauses." },
+            { "id": "l1_sed", "en": "but", "la": "sed", "type": "word", "tag": "Conjunction", "hint": "Contrasts two clauses: 'pugnat sed nōs labōrāmus'." },
+            { "id": "l1_ego", "en": "I", "la": "ego", "type": "word", "tag": "Pronoun (1st sg.)", "hint": "Used for emphasis (Textbook Vocabulary 1: egŏ)." },
+            { "id": "l1_tu", "en": "you (singular)", "la": "tū", "type": "word", "tag": "Pronoun (2nd sg.)", "hint": "Singular 'you' for emphasis." },
+            { "id": "l1_nos", "en": "we", "la": "nōs", "type": "word", "tag": "Pronoun (1st pl.)", "hint": "Plural 'we' — pairs with -mus verb ending." },
+            { "id": "l1_vos", "en": "you (plural)", "la": "vōs", "type": "word", "tag": "Pronoun (2nd pl.)", "hint": "Classical 'v' = 'w' (wōs) — pairs with -tis verb ending." },
+            { "id": "l1_amas", "en": "you (sing.) love", "la": "amās", "type": "word", "tag": "Present (2nd sg.)", "hint": "2nd person singular ending is -ās." },
+            { "id": "l1_amat", "en": "he / she / it loves", "la": "amat", "type": "word", "tag": "Present (3rd sg.)", "hint": "3rd person singular ending is -at." },
+            { "id": "l1_amamus", "en": "we love", "la": "amāmus", "type": "word", "tag": "Present (1st pl.)", "hint": "1st person plural ending is -āmus (stress on -mā-)." },
+            { "id": "l1_amatis", "en": "you (pl.) love", "la": "amātis", "type": "word", "tag": "Present (2nd pl.)", "hint": "2nd person plural ending is -ātis (stress on -mā-)." },
+            { "id": "l1_amant", "en": "they love", "la": "amant", "type": "word", "tag": "Present (3rd pl.)", "hint": "3rd person plural ending is -ant." }
+          ]
+        },
+        {
+          "id": "ch1-l3",
+          "number": "1.3",
+          "title": "Chapter 1 Practice Sentences",
+          "latinTitle": "Sententiae · Caput I",
+          "pages": "pp. 1, 3–5",
+          "focus": "Sentences",
+          "description": "Translate and dictate authentic Galore Park Chapter 1 sentences combining present verbs, pronouns, et, sed, and nōn.",
+          "items": [
+            { "id": "l1_cogito_ergo_sum", "en": "I think, therefore I am.", "la": "Cōgitō ergō sum.", "type": "sentence", "tag": "Motto (p. 1)", "hint": "Descartes' famous motto opening Chapter 1! Hard 'g' in cōgitō." },
+            { "id": "l1_non_cantat", "en": "He / she is not singing.", "la": "Nōn cantat.", "type": "sentence", "tag": "Ex. 1.6", "hint": "Put nōn right before the verb cantat." },
+            { "id": "l1_vocamus", "en": "We call. / We are calling.", "la": "Vocāmus.", "type": "sentence", "tag": "Ex. 1.4", "hint": "v = w (wo-KĀ-mus)." },
+            { "id": "l1_festinatis_et_laboratis", "en": "You (pl.) hurry and work.", "la": "Festīnātis et labōrātis.", "type": "sentence", "tag": "Ex. 1.6", "hint": "Both verbs use the 2nd person plural -ātis ending." },
+            { "id": "l1_pugnant_et_superant", "en": "They fight and overcome.", "la": "Pugnant et superant.", "type": "sentence", "tag": "Ex. 1.6", "hint": "3rd person plural -ant on both verbs." },
+            { "id": "l1_vos_spectatis_sed_nos_cantamus", "en": "You (pl.) watch, but we sing.", "la": "Vōs spectātis sed nōs cantāmus.", "type": "sentence", "tag": "Ex. 1.6", "hint": "Pronouns vōs and nōs highlight the contrast." },
+            { "id": "l1_tu_pugnas_sed_ego_supero", "en": "You (sing.) fight, but I overcome.", "la": "Tū pugnās sed ego superō.", "type": "sentence", "tag": "Ex. 1.6", "hint": "Contrasting singular pronouns tū and ego." },
+            { "id": "l1_vocat_et_festinat", "en": "He / she calls and hurries.", "la": "Vocat et festīnat.", "type": "sentence", "tag": "Ex. 1.6", "hint": "3rd person singular -at on both verbs." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch2",
+      "number": 2,
+      "title": "Nouns like puella; Six Cases & sum",
+      "englishTitle": "1st Declension & Present of 'To Be'",
+      "pages": "pp. 8–21",
+      "description": "Master all 18 1st-declension nouns, Nominative vs. Accusative endings, the irregular verb sum ('I am'), and Latin word-order rules.",
+      "accentColor": "#0ea5a4",
+      "lessons": [
+        {
+          "id": "ch2-l1",
+          "number": "2.1",
+          "title": "Vocabulary 2 · 1st Declension Nouns",
+          "latinTitle": "Nōmina prīmae dēclīnātiōnis",
+          "pages": "p. 20",
+          "focus": "Words",
+          "description": "Learn all 18 1st-declension nouns from Galore Park Vocabulary 2 — watch the three masculine exceptions (agricola, nauta, poēta)!",
+          "items": [
+            { "id": "l2_puella", "en": "girl", "la": "puella", "type": "word", "tag": "1st decl. f.", "hint": "Model noun: puella, puellae, f. Crisp double 'll'." },
+            { "id": "l2_agricola", "en": "farmer", "la": "agricola", "type": "word", "tag": "1st decl. m.", "hint": "Masculine despite ending in -a! (agricola, -ae, m.)." },
+            { "id": "l2_ancilla", "en": "slave-girl", "la": "ancilla", "type": "word", "tag": "1st decl. f.", "hint": "Hard 'c' (/k/): an-KIL-la." },
+            { "id": "l2_aqua", "en": "water", "la": "aqua", "type": "word", "tag": "1st decl. f.", "hint": "Gives English 'aquatic' and 'aquarium'." },
+            { "id": "l2_dea", "en": "goddess", "la": "dea", "type": "word", "tag": "1st decl. f.", "hint": "dea, deae, f." },
+            { "id": "l2_femina", "en": "woman", "la": "fēmina", "type": "word", "tag": "1st decl. f.", "hint": "Long ē in first syllable: FĒ-mi-na." },
+            { "id": "l2_filia", "en": "daughter", "la": "fīlia", "type": "word", "tag": "1st decl. f.", "hint": "Long ī in first syllable: FĪ-li-a." },
+            { "id": "l2_hasta", "en": "spear", "la": "hasta", "type": "word", "tag": "1st decl. f.", "hint": "hasta, hastae, f." },
+            { "id": "l2_incola", "en": "inhabitant", "la": "incola", "type": "word", "tag": "1st decl. c.", "hint": "Common gender (can be masc. or fem.): IN-ko-la." },
+            { "id": "l2_insula", "en": "island", "la": "īnsula", "type": "word", "tag": "1st decl. f.", "hint": "Long ī: ĪN-su-la. Gives English 'insulate' and 'peninsula'." },
+            { "id": "l2_ira", "en": "anger", "la": "īra", "type": "word", "tag": "1st decl. f.", "hint": "Gives English 'irate'." },
+            { "id": "l2_nauta", "en": "sailor", "la": "nauta", "type": "word", "tag": "1st decl. m.", "hint": "Masculine 1st declension! 'au' = 'ow' (NOW-ta)." },
+            { "id": "l2_patria", "en": "country, fatherland", "la": "patria", "type": "word", "tag": "1st decl. f.", "hint": "Gives English 'patriot' and 'patriotic'." },
+            { "id": "l2_poeta", "en": "poet", "la": "poēta", "type": "word", "tag": "1st decl. m.", "hint": "Long ē breaks oe into two syllables: po-Ē-ta! Masculine." },
+            { "id": "l2_regina", "en": "queen", "la": "rēgīna", "type": "word", "tag": "1st decl. f.", "hint": "Hard 'g' (/g/) + long ī: rē-GĪ-na." },
+            { "id": "l2_sagitta", "en": "arrow", "la": "sagitta", "type": "word", "tag": "1st decl. f.", "hint": "Hard 'g' + double 'tt': sa-GIT-ta." },
+            { "id": "l2_terra", "en": "land, ground", "la": "terra", "type": "word", "tag": "1st decl. f.", "hint": "Rolled double 'rr'. Gives English 'territory'." },
+            { "id": "l2_via", "en": "road, street, way", "la": "via", "type": "word", "tag": "1st decl. f.", "hint": "Classical 'v' = 'w' (WI-a)." }
+          ]
+        },
+        {
+          "id": "ch2-l2",
+          "number": "2.2",
+          "title": "The Verb sum & Case Endings",
+          "latinTitle": "Verbum 'sum' et cāsūs",
+          "pages": "pp. 8–17",
+          "focus": "Forms",
+          "description": "Drill all six present forms of sum ('to be') plus Nominative/Accusative singular and plural noun forms.",
+          "items": [
+            { "id": "l2_sum", "en": "I am", "la": "sum", "type": "word", "tag": "sum (1st sg.)", "hint": "Irregular verb 'to be'." },
+            { "id": "l2_es", "en": "you (sing.) are", "la": "es", "type": "word", "tag": "sum (2nd sg.)", "hint": "2nd person singular of sum." },
+            { "id": "l2_est", "en": "he / she / it is", "la": "est", "type": "word", "tag": "sum (3rd sg.)", "hint": "3rd person singular of sum." },
+            { "id": "l2_sumus", "en": "we are", "la": "sumus", "type": "word", "tag": "sum (1st pl.)", "hint": "1st person plural of sum." },
+            { "id": "l2_estis", "en": "you (pl.) are", "la": "estis", "type": "word", "tag": "sum (2nd pl.)", "hint": "2nd person plural of sum." },
+            { "id": "l2_sunt", "en": "they are", "la": "sunt", "type": "word", "tag": "sum (3rd pl.)", "hint": "3rd person plural of sum." },
+            { "id": "l2_puellam", "en": "the girl (object, acc. sg.)", "la": "puellam", "type": "word", "tag": "Accusative sg.", "hint": "-am marks the 1st declension singular direct object." },
+            { "id": "l2_puellae", "en": "the girls (subject, nom. pl.)", "la": "puellae", "type": "word", "tag": "Nominative pl.", "hint": "-ae (pronounced 'eye') marks the 1st declension plural subject." },
+            { "id": "l2_puellas", "en": "the girls (object, acc. pl.)", "la": "puellās", "type": "word", "tag": "Accusative pl.", "hint": "-ās marks the 1st declension plural direct object." }
+          ]
+        },
+        {
+          "id": "ch2-l3",
+          "number": "2.3",
+          "title": "Chapter 2 Sentences · Subjects & Objects",
+          "latinTitle": "Sententiae · Caput II",
+          "pages": "pp. 10–19",
+          "focus": "Sentences",
+          "description": "Authentic Galore Park Chapter 2 sentences testing Subject (Nominative), Object (Accusative), and sum.",
+          "items": [
+            { "id": "l2_agricola_puellam_amat", "en": "The farmer loves the girl.", "la": "Agricola puellam amat.", "type": "sentence", "tag": "Ex. 2.3", "hint": "agricola (Nom. S) · puellam (Acc. O) · amat (V)." },
+            { "id": "l2_femina_aquam_non_parat", "en": "The woman does not prepare water.", "la": "Fēmina aquam nōn parat.", "type": "sentence", "tag": "Ex. 2.3", "hint": "nōn stands directly before parat." },
+            { "id": "l2_nauta_sagittas_parat", "en": "The sailor prepares arrows.", "la": "Nauta sagittās parat.", "type": "sentence", "tag": "Ex. 2.3", "hint": "sagittās is accusative plural (object)." },
+            { "id": "l2_agricolae_et_nautae_pugnant", "en": "The farmers and the sailors fight.", "la": "Agricolae et nautae pugnant.", "type": "sentence", "tag": "Ex. 2.5", "hint": "Both nouns are nominative plural (-ae) → verb is plural (-ant)." },
+            { "id": "l2_puellae_aquam_parant", "en": "The girls prepare water.", "la": "Puellae aquam parant.", "type": "sentence", "tag": "Ex. 2.8", "hint": "puellae (Nom. pl.) · aquam (Acc. sg.) · parant (3rd pl.)." },
+            { "id": "l2_regina_dea_non_est", "en": "The queen is not a goddess.", "la": "Rēgīna dea nōn est.", "type": "sentence", "tag": "Ex. 2.16", "hint": "sum takes Nominative on BOTH sides (rēgīna … dea)." },
+            { "id": "l2_agricola_sum", "en": "I am a farmer.", "la": "Agricola sum.", "type": "sentence", "tag": "Ex. 2.14", "hint": "Ex. 2.14: Complement stays in the Nominative case." },
+            { "id": "l2_nos_agricolae_sumus", "en": "We are farmers.", "la": "Nōs agricolae sumus.", "type": "sentence", "tag": "Ex. 2.16", "hint": "Plural nominative agricolae with sumus." },
+            { "id": "l2_regina_deam_spectat", "en": "The queen watches the goddess.", "la": "Rēgīna deam spectat.", "type": "sentence", "tag": "Ex. 2.19", "hint": "rēgīna (S) · deam (O) · spectat (V)." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch3",
+      "number": 3,
+      "title": "Imperfect Tense; All Six Cases & Prepositions",
+      "englishTitle": "Past Continuous & Prepositional Phrases",
+      "pages": "pp. 22–36",
+      "description": "Master the imperfect tense (-bam & eram), Vocabulary 3 verbs and prepositions, plus Genitive, Dative, and Ablative in action.",
+      "accentColor": "#1c88f5",
+      "lessons": [
+        {
+          "id": "ch3-l1",
+          "number": "3.1",
+          "title": "Vocabulary 3 · Verbs & Prepositions",
+          "latinTitle": "Verba et praepositiōnēs",
+          "pages": "p. 35",
+          "focus": "Words",
+          "description": "Learn all 9 new verbs and 11 essential prepositions (+ Accusative vs. + Ablative) from Vocabulary 3.",
+          "items": [
+            { "id": "l3_do", "en": "I give", "la": "dō", "type": "word", "tag": "1st conj. verb", "hint": "Watch short 'a' in dăbam, dăre (irregularly short stem vowel!)." },
+            { "id": "l3_habito", "en": "I live (in)", "la": "habitō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'inhabit' and 'habitat'." },
+            { "id": "l3_intro", "en": "I enter", "la": "intrō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'enter' and 'entrance'." },
+            { "id": "l3_laudo", "en": "I praise", "la": "laudō", "type": "word", "tag": "1st conj. verb", "hint": "'au' sounds like 'ow' (LOW-dō). Gives English 'applaud'." },
+            { "id": "l3_neco", "en": "I kill", "la": "necō", "type": "word", "tag": "1st conj. verb", "hint": "Hard 'c': NE-kō." },
+            { "id": "l3_oppugno", "en": "I attack", "la": "oppugnō", "type": "word", "tag": "1st conj. verb", "hint": "Double 'pp' + pugnō (fight against)." },
+            { "id": "l3_porto", "en": "I carry", "la": "portō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'portable' and 'transport'." },
+            { "id": "l3_rogo", "en": "I ask", "la": "rogō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'interrogate'." },
+            { "id": "l3_sto", "en": "I stand", "la": "stō", "type": "word", "tag": "1st conj. verb", "hint": "Gives English 'station' and 'statue'." },
+            { "id": "l3_ad", "en": "to, towards (+ acc.)", "la": "ad", "type": "word", "tag": "Prep. + Acc.", "hint": "Always takes the Accusative case (e.g. ad īnsulam)." },
+            { "id": "l3_contra", "en": "against (+ acc.)", "la": "contrā", "type": "word", "tag": "Prep. + Acc.", "hint": "Takes the Accusative case (e.g. contrā agricolās)." },
+            { "id": "l3_per", "en": "through (+ acc.)", "la": "per", "type": "word", "tag": "Prep. + Acc.", "hint": "Takes the Accusative case (e.g. per viās)." },
+            { "id": "l3_prope", "en": "near (+ acc.)", "la": "prope", "type": "word", "tag": "Prep. + Acc.", "hint": "Takes the Accusative case (e.g. prope aquam)." },
+            { "id": "l3_trans", "en": "across (+ acc.)", "la": "trāns", "type": "word", "tag": "Prep. + Acc.", "hint": "Takes the Accusative case (e.g. trāns aquam)." },
+            { "id": "l3_cum", "en": "with (+ abl.)", "la": "cum", "type": "word", "tag": "Prep. + Abl.", "hint": "Always takes the Ablative case (e.g. cum agricolā)." },
+            { "id": "l3_de", "en": "down from, concerning (+ abl.)", "la": "dē", "type": "word", "tag": "Prep. + Abl.", "hint": "Takes the Ablative case (e.g. dē īrā)." },
+            { "id": "l3_ab", "en": "by, from (+ abl.)", "la": "ab", "type": "word", "tag": "Prep. + Abl.", "hint": "ā before consonants, ab before vowels (+ Ablative)." },
+            { "id": "l3_ex", "en": "out of (+ abl.)", "la": "ex", "type": "word", "tag": "Prep. + Abl.", "hint": "ē before consonants, ex before vowels (+ Ablative)." }
+          ]
+        },
+        {
+          "id": "ch3-l2",
+          "number": "3.2",
+          "title": "Imperfect Forms & Prepositional Phrases",
+          "latinTitle": "Imperfectum et phrasēs",
+          "pages": "pp. 22–24, 31–33",
+          "focus": "Phrases",
+          "description": "Drill imperfect verb forms (-bam, eram) and core prepositional phrases from Exercises 3.1, 3.4, and 3.21.",
+          "items": [
+            { "id": "l3_amabam", "en": "I was loving", "la": "amābam", "type": "word", "tag": "Imperfect (1st sg.)", "hint": "-ba- signals the imperfect tense." },
+            { "id": "l3_clamabat", "en": "he / she was shouting", "la": "clāmābat", "type": "word", "tag": "Imperfect (3rd sg.)", "hint": "Ex. 3.1: clāmā- + -bat." },
+            { "id": "l3_laborabant", "en": "they were working", "la": "labōrābant", "type": "word", "tag": "Imperfect (3rd pl.)", "hint": "Ex. 3.1: -bant = they were …-ing." },
+            { "id": "l3_eram", "en": "I was", "la": "eram", "type": "word", "tag": "Imperfect of sum", "hint": "Imperfect of sum: eram, erās, erat, erāmus, erātis, erant." },
+            { "id": "l3_eramus", "en": "we were", "la": "erāmus", "type": "word", "tag": "Imperfect of sum", "hint": "Stress on long ā: e-RĀ-mus." },
+            { "id": "l3_ad_insulam", "en": "to / towards the island", "la": "ad īnsulam", "type": "phrase", "tag": "Ex. 3.21 (+ Acc.)", "hint": "ad + Accusative singular īnsulam." },
+            { "id": "l3_in_via", "en": "in / on the road", "la": "in viā", "type": "phrase", "tag": "Ex. 3.21 (+ Abl.)", "hint": "in + Ablative (long -ā) = position ('in / on')." },
+            { "id": "l3_in_viam", "en": "into / onto the road", "la": "in viam", "type": "phrase", "tag": "Ex. 3.21 (+ Acc.)", "hint": "in + Accusative (-am) = motion ('into / onto')." },
+            { "id": "l3_cum_agricola", "en": "with the farmer", "la": "cum agricolā", "type": "phrase", "tag": "Ex. 3.21 (+ Abl.)", "hint": "cum + Ablative singular (-ā)." },
+            { "id": "l3_ex_insula", "en": "out of the island", "la": "ex īnsulā", "type": "phrase", "tag": "Ex. 3.21 (+ Abl.)", "hint": "ex before vowel + Ablative singular (-ā)." }
+          ]
+        },
+        {
+          "id": "ch3-l3",
+          "number": "3.3",
+          "title": "Chapter 3 Sentences · Six Cases in Action",
+          "latinTitle": "Sententiae · Caput III",
+          "pages": "pp. 23–34",
+          "focus": "Sentences",
+          "description": "Authentic Galore Park Chapter 3 sentences featuring the imperfect tense, Genitive, Dative, and Prepositions.",
+          "items": [
+            { "id": "l3_agricolae_viam_parabant", "en": "The farmers were preparing the road.", "la": "Agricolae viam parābant.", "type": "sentence", "tag": "Ex. 3.3", "hint": "parābant = imperfect 3rd plural." },
+            { "id": "l3_feminae_reginam_spectabant", "en": "The women were watching the queen.", "la": "Fēminae rēgīnam spectābant.", "type": "sentence", "tag": "Ex. 3.3", "hint": "fēminae (Nom. pl.) · rēgīnam (Acc. sg.) · spectābant." },
+            { "id": "l3_tu_agricola_eras", "en": "You (sing.) were a farmer.", "la": "Tū agricola erās.", "type": "sentence", "tag": "Ex. 3.4", "hint": "erās = 2nd singular imperfect of sum." },
+            { "id": "l3_puella_feminis_cantabat", "en": "The girl was singing to the women.", "la": "Puella fēminīs cantābat.", "type": "sentence", "tag": "Ex. 3.17 (Dative)", "hint": "fēminīs is Dative plural ('to/for the women')." },
+            { "id": "l3_incolae_insulae_deam_amabant", "en": "The inhabitants of the island were loving the goddess.", "la": "Incolae īnsulae deam amābant.", "type": "sentence", "tag": "Ex. 3.17 (Genitive)", "hint": "īnsulae is Genitive singular ('of the island')." },
+            { "id": "l3_nauta_a_patria_navigabat", "en": "The sailor was sailing away from the country.", "la": "Nauta ā patriā nāvigābat.", "type": "sentence", "tag": "Ex. 3.23", "hint": "Bracket [ā patriā] first: ā + Ablative." },
+            { "id": "l3_nautae_cum_agricolis_pugnabant", "en": "The sailors were fighting with the farmers.", "la": "Nautae cum agricolīs pugnābant.", "type": "sentence", "tag": "Ex. 3.23", "hint": "cum + Ablative plural (-īs)." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch4",
+      "number": 4,
+      "title": "2nd Conjugation & 2nd Declension Nouns",
+      "englishTitle": "moneō, dominus & bellum",
+      "pages": "pp. 37–50",
+      "description": "Master 2nd-conjugation verbs (moneō, -ēre), present infinitives, and 2nd-declension masculine (-us) and neuter (-um) nouns.",
+      "accentColor": "#7c3aed",
+      "lessons": [
+        {
+          "id": "ch4-l1",
+          "number": "4.1",
+          "title": "Vocabulary 4 · 2nd Conjugation Verbs & Infinitives",
+          "latinTitle": "Verba secundae coniugātiōnis",
+          "pages": "pp. 37–39, 49",
+          "focus": "Words",
+          "description": "Learn the 2nd-conjugation verbs (-eō, -ēre) and how to pair infinitives ('to …') with amō.",
+          "items": [
+            { "id": "l4_moneo", "en": "I warn, advise", "la": "moneō", "type": "word", "tag": "2nd conj. verb", "hint": "Model 2nd conjugation verb (moneō, monēre). Gives 'monitor'." },
+            { "id": "l4_habeo", "en": "I have", "la": "habeō", "type": "word", "tag": "2nd conj. verb", "hint": "habeō, habēre. Very high-frequency verb!" },
+            { "id": "l4_moveo", "en": "I move", "la": "moveō", "type": "word", "tag": "2nd conj. verb", "hint": "Classical 'v' = 'w' (MO-we-ō)." },
+            { "id": "l4_rideo", "en": "I laugh", "la": "rīdeō", "type": "word", "tag": "2nd conj. verb", "hint": "rīdeō, rīdēre (note: Vocab 4 p. 49 has a misprint 'I hold'; rīdeō means 'I laugh', used in Ex. 4.6!)." },
+            { "id": "l4_teneo", "en": "I hold", "la": "teneō", "type": "word", "tag": "2nd conj. verb", "hint": "teneō, tenēre — gives English 'tenacious' and 'retain'." },
+            { "id": "l4_timeo", "en": "I fear", "la": "timeō", "type": "word", "tag": "2nd conj. verb", "hint": "timeō, timēre — gives English 'timid'." },
+            { "id": "l4_video", "en": "I see", "la": "videō", "type": "word", "tag": "2nd conj. verb", "hint": "Classical 'v' = 'w' (WI-de-ō). Gives English 'video' and 'vision'." },
+            { "id": "l4_amare", "en": "to love", "la": "amāre", "type": "word", "tag": "1st conj. inf.", "hint": "Present infinitive of 1st conjugation ends in -āre." },
+            { "id": "l4_monere", "en": "to warn, to advise", "la": "monēre", "type": "word", "tag": "2nd conj. inf.", "hint": "Present infinitive of 2nd conjugation ends in long -ēre." }
+          ]
+        },
+        {
+          "id": "ch4-l2",
+          "number": "4.2",
+          "title": "Vocabulary 4 · 2nd Declension Nouns (-us & -um)",
+          "latinTitle": "Nōmina secundae dēclīnātiōnis",
+          "pages": "pp. 40–45, 49",
+          "focus": "Words",
+          "description": "Master all 8 masculine (-us) and 6 neuter (-um) 2nd-declension nouns from Galore Park Vocabulary 4.",
+          "items": [
+            { "id": "l4_amicus", "en": "friend", "la": "amīcus", "type": "word", "tag": "2nd decl. m.", "hint": "amīcus, amīcī, m. Long ī → stress on -mī-." },
+            { "id": "l4_cibus", "en": "food", "la": "cibus", "type": "word", "tag": "2nd decl. m.", "hint": "Hard 'c' (/k/): KI-bus (never 'sibus' or 'chibus'!)." },
+            { "id": "l4_dominus", "en": "lord, master", "la": "dominus", "type": "word", "tag": "2nd decl. m.", "hint": "Model 2nd decl. masculine noun (Vocative sg.: domine!)." },
+            { "id": "l4_equus", "en": "horse", "la": "equus", "type": "word", "tag": "2nd decl. m.", "hint": "Gives English 'equestrian' and 'equine'." },
+            { "id": "l4_gladius", "en": "sword", "la": "gladius", "type": "word", "tag": "2nd decl. m.", "hint": "Gives English 'gladiator'." },
+            { "id": "l4_murus", "en": "wall", "la": "mūrus", "type": "word", "tag": "2nd decl. m.", "hint": "Long ū: MŪ-rus. Gives English 'mural'." },
+            { "id": "l4_nuntius", "en": "messenger", "la": "nūntius", "type": "word", "tag": "2nd decl. m.", "hint": "Keep 'ti' crisp (NŪN-ti-us, NOT 'nun-shus')." },
+            { "id": "l4_servus", "en": "slave", "la": "servus", "type": "word", "tag": "2nd decl. m.", "hint": "Classical 'v' = 'w' (SER-wus)." },
+            { "id": "l4_bellum", "en": "war", "la": "bellum", "type": "word", "tag": "2nd decl. n.", "hint": "Model neuter noun (bellum, bellī, n.). Plural: bella." },
+            { "id": "l4_oppidum", "en": "town", "la": "oppidum", "type": "word", "tag": "2nd decl. n.", "hint": "Double 'pp' + antepenultimate stress: OP-pi-dum." },
+            { "id": "l4_periculum", "en": "danger", "la": "perīculum", "type": "word", "tag": "2nd decl. n.", "hint": "Long ī: pe-RĪ-ku-lum. Gives English 'peril'." },
+            { "id": "l4_scutum", "en": "shield", "la": "scūtum", "type": "word", "tag": "2nd decl. n.", "hint": "Long ū: SKŪ-tum." },
+            { "id": "l4_templum", "en": "temple", "la": "templum", "type": "word", "tag": "2nd decl. n.", "hint": "Neuter plural: templa." },
+            { "id": "l4_verbum", "en": "word", "la": "verbum", "type": "word", "tag": "2nd decl. n.", "hint": "Classical 'v' = 'w' (WER-bum). Gives English 'verbal'." }
+          ]
+        },
+        {
+          "id": "ch4-l3",
+          "number": "4.3",
+          "title": "Chapter 4 Sentences · 2nd Conj. & 2nd Decl.",
+          "latinTitle": "Sententiae · Caput IV",
+          "pages": "pp. 39–46",
+          "focus": "Sentences",
+          "description": "Practice infinitive constructions, 2nd conjugation verbs, and masculine/neuter 2nd declension phrases from Chapter 4.",
+          "items": [
+            { "id": "l4_ancilla_cantare_amat", "en": "The slave-girl loves to sing.", "la": "Ancilla cantāre amat.", "type": "sentence", "tag": "Ex. 4.5", "hint": "cantāre = present infinitive ('to sing')." },
+            { "id": "l4_ancillae_aquam_movent", "en": "The slave-girls move the water.", "la": "Ancillae aquam movent.", "type": "sentence", "tag": "Ex. 4.6", "hint": "2nd conjugation 3rd plural ends in -ent (movent)." },
+            { "id": "l4_vos_cum_agricola_ridebatis", "en": "You (pl.) were laughing with the farmer.", "la": "Vōs cum agricolā rīdēbātis.", "type": "sentence", "tag": "Ex. 4.6", "hint": "2nd conjugation imperfect keeps -ē- before -bātis." },
+            { "id": "l4_ad_murum", "en": "to / towards the wall", "la": "ad mūrum", "type": "phrase", "tag": "Ex. 4.8 (+ Acc.)", "hint": "2nd declension accusative singular ends in -um." },
+            { "id": "l4_cum_domino", "en": "with the master", "la": "cum dominō", "type": "phrase", "tag": "Ex. 4.8 (+ Abl.)", "hint": "2nd declension ablative singular ends in -ō." },
+            { "id": "l4_cum_amicis", "en": "with friends", "la": "cum amīcīs", "type": "phrase", "tag": "Ex. 4.10 (+ Abl.)", "hint": "2nd declension ablative plural ends in -īs." },
+            { "id": "l4_servi_dominum_timent", "en": "The slaves fear the master.", "la": "Servī dominum timent.", "type": "sentence", "tag": "Ch. 4 drill", "hint": "servī (Nom. pl.) · dominum (Acc. sg.) · timent." },
+            { "id": "l4_incolae_bellum_non_amant", "en": "The inhabitants do not love war.", "la": "Incolae bellum nōn amant.", "type": "sentence", "tag": "Ch. 4 neuter", "hint": "bellum is neuter accusative singular." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch5",
+      "number": 5,
+      "title": "Adjectives & More on the 2nd Declension",
+      "englishTitle": "Agreement, puer & magister",
+      "pages": "pp. 51–62",
+      "description": "Master 2-1-2 adjectives (bonus, -a, -um), -er adjectives (miser, pulcher), and -er masculine nouns (puer, magister, ager, liber).",
+      "accentColor": "#12a16b",
+      "lessons": [
+        {
+          "id": "ch5-l1",
+          "number": "5.1",
+          "title": "Vocabulary 5 · Adjectives in -us, -a, -um",
+          "latinTitle": "Adiectīva in -us, -a, -um",
+          "pages": "pp. 51–54, 61",
+          "focus": "Words",
+          "description": "Learn all 11 core -us, -a, -um adjectives from Galore Park Vocabulary 5.",
+          "items": [
+            { "id": "l5_altus", "en": "high, deep", "la": "altus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "altus, alta, altum — gives English 'altitude'." },
+            { "id": "l5_bonus", "en": "good", "la": "bonus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Model 2-1-2 adjective: bonus, bona, bonum." },
+            { "id": "l5_fessus", "en": "tired", "la": "fessus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Double 'ss': FES-sus." },
+            { "id": "l5_magnus", "en": "big, great", "la": "magnus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Gives English 'magnify' and 'magnitude'." },
+            { "id": "l5_malus", "en": "bad", "la": "malus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Gives English 'malice' and 'malfunction'." },
+            { "id": "l5_multus", "en": "much, many", "la": "multus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Gives English 'multiply' and 'multitude'." },
+            { "id": "l5_novus", "en": "new", "la": "novus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Classical 'v' = 'w' (NO-wus). Gives English 'novel'." },
+            { "id": "l5_parvus", "en": "small", "la": "parvus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Classical 'v' = 'w' (PAR-wus)." },
+            { "id": "l5_romanus", "en": "Roman", "la": "Rōmānus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Long ō and ā: rō-MĀ-nus." },
+            { "id": "l5_saevus", "en": "savage", "la": "saevus", "type": "word", "tag": "Adj. (-us, -a, -um)", "hint": "Classical 'ae' = 'eye' + 'v' = 'w' (SAI-wus)." },
+            { "id": "l5_tuus", "en": "your (singular)", "la": "tuus", "type": "word", "tag": "Possessive adj.", "hint": "tuus, tua, tuum — agrees with the noun owned." }
+          ]
+        },
+        {
+          "id": "ch5-l2",
+          "number": "5.2",
+          "title": "Vocabulary 5 · -er Adjectives & -er Nouns",
+          "latinTitle": "Nōmina et adiectīva in -er",
+          "pages": "pp. 54–61",
+          "focus": "Words",
+          "description": "Master the 5 -er adjectives (miser, noster, pulcher, sacer, vester) and 4 -er nouns (puer, magister, ager, liber).",
+          "items": [
+            { "id": "l5_miser", "en": "miserable", "la": "miser", "type": "word", "tag": "-er adj. (keeps e)", "hint": "Keeps 'e': miser, misera, miserum." },
+            { "id": "l5_noster", "en": "our", "la": "noster", "type": "word", "tag": "-er adj. (drops e)", "hint": "Drops 'e': noster, nostra, nostrum." },
+            { "id": "l5_pulcher", "en": "beautiful", "la": "pulcher", "type": "word", "tag": "-er adj. (drops e)", "hint": "Drops 'e': pulcher, pulchra, pulchrum. Classical 'ch' = hard /kʰ/." },
+            { "id": "l5_sacer", "en": "sacred", "la": "sacer", "type": "word", "tag": "-er adj. (drops e)", "hint": "Hard 'c'! Drops 'e': sacer, sacra, sacrum." },
+            { "id": "l5_vester", "en": "your (plural)", "la": "vester", "type": "word", "tag": "-er adj. (drops e)", "hint": "Classical 'v' = 'w' (WES-ter). Drops 'e': vestra, vestrum." },
+            { "id": "l5_puer", "en": "boy", "la": "puer", "type": "word", "tag": "2nd decl. m. (keeps e)", "hint": "Keeps 'e' throughout: puer, puerī, m." },
+            { "id": "l5_magister", "en": "master, teacher", "la": "magister", "type": "word", "tag": "2nd decl. m. (drops e)", "hint": "Hard 'g' (/maɡister/). Drops 'e': magistrī." },
+            { "id": "l5_ager", "en": "field", "la": "ager", "type": "word", "tag": "2nd decl. m. (drops e)", "hint": "Hard 'g' (/aɡer/). Drops 'e': agrī. Gives 'agriculture'." },
+            { "id": "l5_liber", "en": "book", "la": "liber", "type": "word", "tag": "2nd decl. m. (drops e)", "hint": "Drops 'e': librī. Gives English 'library'." }
+          ]
+        },
+        {
+          "id": "ch5-l3",
+          "number": "5.3",
+          "title": "Chapter 5 Sentences · Noun-Adjective Agreement",
+          "latinTitle": "Sententiae · Caput V",
+          "pages": "pp. 53–59",
+          "focus": "Sentences",
+          "description": "Authentic Galore Park Chapter 5 sentences drilling adjective agreement in Case, Number, and Gender.",
+          "items": [
+            { "id": "l5_amicus_bonus_servum_malum_monebat", "en": "The good friend was warning the bad slave.", "la": "Amīcus bonus servum malum monēbat.", "type": "sentence", "tag": "Ex. 5.5", "hint": "Pair [amīcus bonus] (S) and [servum malum] (O)." },
+            { "id": "l5_nautae_fessi_aquam_altam_timebant", "en": "The tired sailors were fearing the deep water.", "la": "Nautae fessī aquam altam timēbant.", "type": "sentence", "tag": "Ex. 5.5", "hint": "nautae is masculine 1st declension → takes masc. fessī!" },
+            { "id": "l5_multi_incolae_templum_magnum_aedificabant", "en": "Many inhabitants were building a big temple.", "la": "Multī incolae templum magnum aedificābant.", "type": "sentence", "tag": "Ex. 5.5", "hint": "templum magnum = neuter accusative singular." },
+            { "id": "l5_dominus_malus_scutum_magnum_habebat", "en": "The bad master had a big shield.", "la": "Dominus malus scūtum magnum habēbat.", "type": "sentence", "tag": "Ex. 5.5", "hint": "scūtum magnum = neuter accusative singular." },
+            { "id": "l5_multa_pericula_belli_timebamus", "en": "We were fearing the many dangers of war.", "la": "Multa perīcula bellī timēbāmus.", "type": "sentence", "tag": "Ex. 5.5", "hint": "multa perīcula = neuter accusative plural; bellī = genitive ('of war')." },
+            { "id": "l5_magistri_nostri_puellas_fessas_monebant", "en": "Our masters were warning the tired girls.", "la": "Magistrī nostrī puellās fessās monēbant.", "type": "sentence", "tag": "Ex. 5.10", "hint": "Both magister and noster drop the 'e' in the plural!" },
+            { "id": "l5_pueri_libros_ad_oppidum_reginae_portant", "en": "The boys carry books to the queen's town.", "la": "Puerī librōs ad oppidum rēgīnae portant.", "type": "sentence", "tag": "Ex. 5.10", "hint": "puerī keeps 'e'; librōs drops 'e'; rēgīnae = genitive ('of the queen')." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch6",
+      "number": 6,
+      "title": "3rd & 4th Conjugations; Questions & Adverbs",
+      "englishTitle": "regō, audiō & Latin Questions",
+      "pages": "pp. 63–72",
+      "description": "Complete the core verb system with 3rd (-ere) and 4th (-īre) conjugations, plus question words (quis, quid, cūr, ubi, -ne) and adverbs.",
+      "accentColor": "#dc2626",
+      "lessons": [
+        {
+          "id": "ch6-l1",
+          "number": "6.1",
+          "title": "Vocabulary 6 · 3rd & 4th Conjugation Verbs",
+          "latinTitle": "Verba tertiae et quārtāe coniugātiōnis",
+          "pages": "pp. 63–71",
+          "focus": "Words",
+          "description": "Master all 12 new 3rd-conjugation (-ere) and 4th-conjugation (-īre) verbs from Vocabulary 6.",
+          "items": [
+            { "id": "l6_rego", "en": "I rule", "la": "regō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Model 3rd conjugation verb (regō, regere). Hard 'g' always!" },
+            { "id": "l6_audio", "en": "I hear", "la": "audiō", "type": "word", "tag": "4th conj. (-īre)", "hint": "Model 4th conjugation verb (audiō, audīre). Gives English 'audio'." },
+            { "id": "l6_bibo", "en": "I drink", "la": "bibō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "bibō, bibere — gives English 'imbibe'." },
+            { "id": "l6_curro", "en": "I run", "la": "currō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Rolled double 'rr': KUR-rō. Gives English 'current' and 'courier'." },
+            { "id": "l6_dormio", "en": "I sleep", "la": "dormiō", "type": "word", "tag": "4th conj. (-īre)", "hint": "dormiō, dormīre — gives English 'dormitory' and 'dormant'." },
+            { "id": "l6_dico", "en": "I say", "la": "dīcō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Hard 'c' (/k/): DĪ-kō. Infinitive dīcere (/DIː-ke-re/)." },
+            { "id": "l6_discedo", "en": "I depart", "la": "discēdō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Hard 'c' before ē: dis-KĒ-dō." },
+            { "id": "l6_duco", "en": "I lead", "la": "dūcō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Long ū + hard 'c': DŪ-kō. Gives English 'conduct' and 'duke'." },
+            { "id": "l6_lego", "en": "I read, choose", "la": "legō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Hard 'g' always (legere = LE-ge-re). Gives English 'legible'." },
+            { "id": "l6_mitto", "en": "I send", "la": "mittō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Crisp double 'tt': MIT-tō. Gives English 'transmit' and 'mission'." },
+            { "id": "l6_scribo", "en": "I write", "la": "scrībō", "type": "word", "tag": "3rd conj. (-ere)", "hint": "Long ī: SKRĪ-bō. Gives English 'scribe' and 'describe'." },
+            { "id": "l6_venio", "en": "I come", "la": "veniō", "type": "word", "tag": "4th conj. (-īre)", "hint": "Classical 'v' = 'w' (WE-ni-ō). Gives English 'intervene'." }
+          ]
+        },
+        {
+          "id": "ch6-l2",
+          "number": "6.2",
+          "title": "Questions, Adverbs & 3rd/4th Conjugation Forms",
+          "latinTitle": "Interrogātiōnēs et adverbia",
+          "pages": "pp. 66–71",
+          "focus": "Forms",
+          "description": "Learn all Ch. 6 question words, adverbs, and key 3rd/4th conjugation present and imperfect forms.",
+          "items": [
+            { "id": "l6_quis", "en": "Who?", "la": "quis?", "type": "word", "tag": "Question pronoun", "hint": "Asks about a person (subject)." },
+            { "id": "l6_quid", "en": "What?", "la": "quid?", "type": "word", "tag": "Question pronoun", "hint": "Asks about a thing." },
+            { "id": "l6_cur", "en": "Why?", "la": "cūr?", "type": "word", "tag": "Question adverb", "hint": "Long ū + hard 'c': KŪR." },
+            { "id": "l6_ubi", "en": "Where?", "la": "ubi?", "type": "word", "tag": "Question adverb", "hint": "Pure 'u' and 'i': U-bi." },
+            { "id": "l6_igitur", "en": "therefore", "la": "igitur", "type": "word", "tag": "Adverb", "hint": "Hard 'g' + antepenultimate stress: I-gi-tur. Often 2nd word in Latin." },
+            { "id": "l6_magnopere", "en": "greatly", "la": "magnopere", "type": "word", "tag": "Adverb", "hint": "Literally 'with great work' (mag-NO-pe-re)." },
+            { "id": "l6_numquam", "en": "never", "la": "numquam", "type": "word", "tag": "Adverb", "hint": "NUM-kwam." },
+            { "id": "l6_regunt", "en": "they rule", "la": "regunt", "type": "word", "tag": "3rd conj. (3rd pl.)", "hint": "3rd conjugation 3rd plural ends in -unt." },
+            { "id": "l6_audiunt", "en": "they hear", "la": "audiunt", "type": "word", "tag": "4th conj. (3rd pl.)", "hint": "4th conjugation keeps the 'i' → -iunt." },
+            { "id": "l6_audiebat", "en": "he / she was hearing", "la": "audiēbat", "type": "word", "tag": "4th conj. imperfect", "hint": "4th conjugation imperfect uses -iēba-." }
+          ]
+        },
+        {
+          "id": "ch6-l3",
+          "number": "6.3",
+          "title": "Chapter 6 Sentences · Reading & Questions",
+          "latinTitle": "Sententiae · Caput VI",
+          "pages": "pp. 65–70",
+          "focus": "Sentences",
+          "description": "Authentic Galore Park Chapter 6 sentences combining 3rd/4th conjugation verbs, adjectives, and questions.",
+          "items": [
+            { "id": "l6_puer_fessus_discedebat", "en": "The tired boy was departing.", "la": "Puer fessus discēdēbat.", "type": "sentence", "tag": "Ex. 6.5", "hint": "Hard 'c' in discēdēbat (dis-kē-DĒ-bat)." },
+            { "id": "l6_dominus_nuntios_mittit", "en": "The master sends messengers.", "la": "Dominus nūntiōs mittit.", "type": "sentence", "tag": "Ex. 6.5", "hint": "3rd conjugation 3rd sg. ends in -it." },
+            { "id": "l6_pueri_et_puellae_currunt", "en": "The boys and girls run.", "la": "Puerī et puellae currunt.", "type": "sentence", "tag": "Ex. 6.5", "hint": "3rd conjugation 3rd pl. ends in -unt." },
+            { "id": "l6_amici_nostri_aquam_bibebant", "en": "Our friends were drinking water.", "la": "Amīcī nostrī aquam bibēbant.", "type": "sentence", "tag": "Ex. 6.5", "hint": "bibēbant = imperfect 3rd plural of bibō." },
+            { "id": "l6_puellae_pulchrae_libros_legebant", "en": "The beautiful girls were reading books.", "la": "Puellae pulchrae librōs legēbant.", "type": "sentence", "tag": "Ex. 6.5", "hint": "Hard 'g' in legēbant (le-GĒ-bant)!" },
+            { "id": "l6_cur_dormiebant", "en": "Why were they sleeping?", "la": "Cūr dormiēbant?", "type": "sentence", "tag": "Ex. 6.12", "hint": "cūr? = Why? · 4th conj. imperfect -iēbant." },
+            { "id": "l6_puella_magistrum_non_audiebat", "en": "The girl was not listening to the master.", "la": "Puella magistrum nōn audiēbat.", "type": "sentence", "tag": "Ex. 6.14", "hint": "audiō takes a direct Accusative object (magistrum)." },
+            { "id": "l6_quis_puellam_de_periculo_monet", "en": "Who is warning the girl about the danger?", "la": "Quis puellam dē perīculō monet?", "type": "sentence", "tag": "Ex. 6.14", "hint": "quis? (Nom. S) · dē + Ablative (perīculō)." }
+          ]
+        }
+      ]
+    }
+  ]
+}

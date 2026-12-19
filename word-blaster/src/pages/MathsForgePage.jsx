@@ -68,7 +68,6 @@ function MathsForgePage() {
   const [userAnswer, setUserAnswer] = useState('')
   const [scratchpad, setScratchpad] = useState('')
   const [showScratchpad, setShowScratchpad] = useState(false)
-  const [showHint, setShowHint] = useState(false)
   const [status, setStatus] = useState('active') // 'active' | 'correct' | 'wrong' | 'timeout'
   const [isPaused, setIsPaused] = useState(false)
   const [score, setScore] = useState(0)
@@ -192,7 +191,6 @@ function MathsForgePage() {
     setUserAnswer('')
     setScratchpad('')
     setShowScratchpad(false)
-    setShowHint(false)
     setStatus('active')
     setIsPaused(false)
     setScore(0)
@@ -246,7 +244,6 @@ function MathsForgePage() {
       setSecondsLeft(getDurationForQuestion(nextQ))
       setUserAnswer('')
       setScratchpad('')
-      setShowHint(false)
       setStatus('active')
       questionStartRef.current = Date.now()
       window.setTimeout(() => inputRef.current?.focus(), 60)
@@ -713,13 +710,6 @@ function MathsForgePage() {
             </button>
             <button
               type="button"
-              className={`mf-toggle-pill ${showHint ? 'is-on' : ''}`}
-              onClick={() => setShowHint(v => !v)}
-            >
-              Hint
-            </button>
-            <button
-              type="button"
               className={`mf-toggle-pill ${isPaused ? 'is-on' : ''}`}
               onClick={() => setIsPaused(p => !p)}
             >
@@ -801,19 +791,9 @@ function MathsForgePage() {
 
               <h2 className="mf-q-prompt">{currentQuestion.prompt}</h2>
 
-              {currentQuestion.equation && (
-                <div className="mf-q-equation mono-num">{currentQuestion.equation}</div>
-              )}
-
               {currentQuestion.visual && (
                 <div className="mf-q-visual">
                   <MathsVisualDiagram visual={currentQuestion.visual} />
-                </div>
-              )}
-
-              {showHint && currentQuestion.hint && (
-                <div className="mf-hint-box">
-                  <strong>Method Hint:</strong> {currentQuestion.hint}
                 </div>
               )}
 

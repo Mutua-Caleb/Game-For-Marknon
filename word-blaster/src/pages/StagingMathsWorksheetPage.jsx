@@ -932,7 +932,6 @@ function StagingMathsWorksheetPage({ mode = 'staging' }) {
                 </div>
 
                 <p className="smw-q-prompt">{q.prompt}</p>
-                {q.equation && <div className="smw-q-equation">{q.equation}</div>}
 
                 {q.diagram && (
                   <div className="smw-q-diagram">
@@ -976,7 +975,7 @@ function StagingMathsWorksheetPage({ mode = 'staging' }) {
                       id={`ans-${q.id}`}
                       type="text"
                       className="smw-ans-input"
-                      placeholder="Enter final answer (e.g. 3/4, 42, 2.07)"
+                      placeholder="Enter final answer"
                       value={typedByQid[q.id] || ''}
                       onChange={(e) => setTypedByQid(prev => ({ ...prev, [q.id]: e.target.value }))}
                     />

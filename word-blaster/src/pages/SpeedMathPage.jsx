@@ -490,10 +490,6 @@ function SpeedMathPage() {
 
                   <h1 className="arena-prompt-text">{currentQuestion.prompt}</h1>
 
-                  {currentQuestion.equation && (
-                    <div className="arena-equation-banner mono-num">{currentQuestion.equation}</div>
-                  )}
-
                   <form onSubmit={handleSubmit} className="arena-answer-form">
                     <div className="arena-input-box">
                       <span className="arena-unit-label mono-num">{currentQuestion.unit}</span>

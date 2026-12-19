@@ -798,8 +798,8 @@ function GamePage() {
                   </form>
                 )}
 
-                {/* Optional Hint Toggle */}
-                {currentQuestion.hint && questionPhase === 'active' && (
+                {/* Optional Hint Toggle (disabled for Maths) */}
+                {currentQuestion.hint && selectedSubject !== 'Maths' && questionPhase === 'active' && (
                   <div className="focus-hint-row">
                     {!showHint ? (
                       <button

@@ -1187,20 +1187,22 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
             </div>
           </header>
 
-          <PassageAnnotationToolbar
-            isAnnotating={isAnnotating}
-            onToggleAnnotating={setIsAnnotating}
-            toolId={annotationTool}
-            onSelectTool={setAnnotationTool}
-            penOnly={annotationPenOnly}
-            onTogglePenOnly={setAnnotationPenOnly}
-            showInk={showAnnotations}
-            onToggleShowInk={setShowAnnotations}
-            canUndo={(passageAnnotations.history || []).length > 0}
-            onUndo={handleUndoAnnotation}
-            strokeCount={countAnnotationStrokes(passageAnnotations)}
-            onClearAll={handleClearPassageAnnotations}
-          />
+          {mode === 'staging' && (
+            <PassageAnnotationToolbar
+              isAnnotating={isAnnotating}
+              onToggleAnnotating={setIsAnnotating}
+              toolId={annotationTool}
+              onSelectTool={setAnnotationTool}
+              penOnly={annotationPenOnly}
+              onTogglePenOnly={setAnnotationPenOnly}
+              showInk={showAnnotations}
+              onToggleShowInk={setShowAnnotations}
+              canUndo={(passageAnnotations.history || []).length > 0}
+              onUndo={handleUndoAnnotation}
+              strokeCount={countAnnotationStrokes(passageAnnotations)}
+              onClearAll={handleClearPassageAnnotations}
+            />
+          )}
 
           <section className={`eng-illuminated-folio font-${fontScale}`} aria-label="Reading Passage with Margin Vocabulary">
             {activePassage.paragraphs.map((para, pIdx) => {
@@ -1210,7 +1212,8 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
               const segments = buildParagraphSegments(para.text, paraVocab)
               const isSpeakingPara = speakingTag === `para:${pIdx}`
               const isSeen = seenParagraphs.has(pIdx)
-              const paraStrokes = passageAnnotations.paragraphs?.[para.id] || []
+              const annotationsEnabled = mode === 'staging'
+              const paraStrokes = annotationsEnabled ? (passageAnnotations.paragraphs?.[para.id] || []) : []
               const paraInkCount = paraStrokes.filter(s => !s.isEraser).length
 
               return (
@@ -1224,11 +1227,11 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                     {leftVocab.map(renderMarginCard)}
                   </div>
 
-                  <article className={`eng-para-card ${isSeen ? 'is-seen' : ''} ${isSpeakingPara ? 'is-speaking' : ''} ${isAnnotating ? 'is-annotate-active' : ''}`}>
+                  <article className={`eng-para-card ${isSeen ? 'is-seen' : ''} ${isSpeakingPara ? 'is-speaking' : ''} ${annotationsEnabled && isAnnotating ? 'is-annotate-active' : ''}`}>
                     <div className="eng-para-head">
                       <span className="eng-para-heading">{para.heading}</span>
                       <div className="eng-para-head-actions">
-                        {paraInkCount > 0 && (
+                        {annotationsEnabled && paraInkCount > 0 && (
                           <span className="eng-para-ink-badge">
                             ✍️ {paraInkCount}
                           </span>
@@ -1243,7 +1246,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                       </div>
                     </div>
 
-                    <div className={`eng-para-annotatable ${isAnnotating ? 'is-annotate-mode' : ''}`}>
+                    <div className={`eng-para-annotatable ${annotationsEnabled && isAnnotating ? 'is-annotate-mode' : ''}`}>
                       <p className="eng-para-body">
                         {segments.map((seg, sIdx) => {
                           if (seg.type === 'text') return <span key={sIdx}>{seg.value}</span>
@@ -1266,14 +1269,16 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                         })}
                       </p>
 
-                      <PassageAnnotationCanvas
-                        strokes={paraStrokes}
-                        active={isAnnotating}
-                        visible={showAnnotations}
-                        toolId={annotationTool}
-                        penOnly={annotationPenOnly}
-                        onStrokeComplete={(stroke) => handleAddAnnotationStroke(para.id, stroke)}
-                      />
+                      {annotationsEnabled && (
+                        <PassageAnnotationCanvas
+                          strokes={paraStrokes}
+                          active={isAnnotating}
+                          visible={showAnnotations}
+                          toolId={annotationTool}
+                          penOnly={annotationPenOnly}
+                          onStrokeComplete={(stroke) => handleAddAnnotationStroke(para.id, stroke)}
+                        />
+                      )}
                     </div>
 
                     {paraVocab.length > 0 && (
@@ -1626,7 +1631,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                 </div>
                 <div className="stg-comp-passage-scroll">
                   {activePassage.paragraphs.map((para, idx) => {
-                    const refStrokes = passageAnnotations.paragraphs?.[para.id] || []
+                    const refStrokes = mode === 'staging' ? (passageAnnotations.paragraphs?.[para.id] || []) : []
                     return (
                       <div
                         key={para.id}
@@ -1636,7 +1641,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                         <h4>{para.heading}</h4>
                         <div className="stg-comp-para-body-wrap">
                           <p>{para.text}</p>
-                          {refStrokes.length > 0 && (
+                          {mode === 'staging' && refStrokes.length > 0 && (
                             <PassageAnnotationCanvas
                               strokes={refStrokes}
                               active={false}

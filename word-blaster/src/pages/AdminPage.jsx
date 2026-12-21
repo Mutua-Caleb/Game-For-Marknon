@@ -27,6 +27,7 @@ const NAV_GROUPS = [
     group: 'Review & Controls',
     items: [
       { id: 'handwritten-review', label: 'Handwritten & Levels', desc: 'Inspect Maths workings & English pen sheets, advance English chapters, and tune daily Maths goals' },
+      { id: 'english-annotations-staging', label: 'Passage Annotations (Staging)', desc: 'Experimental (Admin Staging only): Review learner 24h stylus passage annotations before pushing live' },
       { id: 'latin-studio', label: 'Latin Prep Studio', desc: 'Personal Admin-only studio: Galore Park Common Entrance One (Ch. 1–6) + Restored Classical neural voice audition' },
       { id: 'staging', label: 'Preview Any Subject', desc: 'Admin sandbox — preview Live Maths, English & French anytime without recording learner rewards' },
       { id: 'english-memory-beta', label: 'English Memory Lab', desc: 'Prototype (Admin-only): Vocab definition closeness recall, neural-voice 2-paragraph memory & essay bridge' }
@@ -202,9 +203,53 @@ function DigitalAnalogStagingShowcase({ onLaunchRoute, onOpenHandwrittenReview }
   )
 }
 
+function EnglishAnnotationsStagingCard({ onLaunchRoute }) {
+  return (
+    <section className="adm-card adm-prototype-hero">
+      <div className="adm-card-head">
+        <div>
+          <span className="adm-prototype-pill">Admin Staging Only · Ready for Review (Not Live Yet)</span>
+          <h2>Experimental: English Passage Stylus Annotations (24h Local)</h2>
+          <p className="adm-muted">
+            Staged strictly in <strong>Admin Staging</strong> (<code>/staging/english-studio</code>) — live learners on <code>/reading</code> do not see this yet.
+            Open any English passage in Staging to test circling words, underlining points, and highlighting with Black, Red, Blue, Green, Highlighter, Eraser, Palm Rejection, and 24-hour local persistence.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="adm-btn-primary"
+          onClick={() => onLaunchRoute('/staging/english-studio')}
+        >
+          Review Passage Annotations (Staging) &rarr;
+        </button>
+      </div>
+
+      <div className="adm-prototype-highlights">
+        <div className="adm-proto-chip">
+          <strong>Stylus Colors &amp; Highlighter</strong>
+          <span>Black, Red, Blue, Green pens + translucent Highlighter + transparent Eraser &amp; Undo</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>Read vs. Annotate Mode + Pen Only</strong>
+          <span>Switch cleanly between scrolling/vocab taps and stylus drawing with palm rejection</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>24-Hour Private Local Persistence</strong>
+          <span>Saved in browser localStorage per passage for 24h (never clutters Admin or Postgres)</span>
+        </div>
+        <div className="adm-proto-chip">
+          <strong>Visible in Stage 2 Reference</strong>
+          <span>Circled clues &amp; underlines carry over read-only into Stage 2 Comprehension Reference</span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function AdminStagingView({ onLaunchRoute, onOpenHandwrittenReview }) {
   return (
     <div className="adm-curriculum-wrap">
+      <EnglishAnnotationsStagingCard onLaunchRoute={onLaunchRoute} />
       <LatinStudioAdminCard onLaunchRoute={onLaunchRoute} />
       <DigitalAnalogStagingShowcase
         onLaunchRoute={onLaunchRoute}
@@ -603,6 +648,12 @@ function AdminPage() {
               showNotification={showNotification}
               onLaunchRoute={handleLaunchStaging}
             />
+          )}
+
+          {activeTab === 'english-annotations-staging' && (
+            <div className="adm-curriculum-wrap">
+              <EnglishAnnotationsStagingCard onLaunchRoute={handleLaunchStaging} />
+            </div>
           )}
 
           {activeTab === 'latin-studio' && (

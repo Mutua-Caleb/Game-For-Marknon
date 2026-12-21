@@ -27,6 +27,18 @@ import {
 } from '../utils/dailySubjects'
 import TopNavBar from '../components/TopNavBar'
 import WritingCanvas from '../components/WritingCanvas'
+import {
+  PassageAnnotationCanvas,
+  PassageAnnotationToolbar
+} from '../components/PassageAnnotationLayer'
+import {
+  clearPassageAnnotations,
+  countAnnotationStrokes,
+  createEmptyAnnotations,
+  pruneExpiredPassageAnnotations,
+  readPassageAnnotations,
+  savePassageAnnotations
+} from '../utils/passageAnnotations'
 import { ObservatoryIcon } from '../components/RealmIcons'
 import './ReadingStudioPage.css'
 import './StagingEnglishStudioPage.css'
@@ -113,10 +125,15 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
   const [stageLockNotice, setStageLockNotice] = useState('')
   const [fontScale, setFontScale] = useState('normal')
 
-  // Stage 1: Illuminated Reader state
+  // Stage 1: Illuminated Reader + Local 24h Stylus Annotations state
   const [activeVocabId, setActiveVocabId] = useState(null)
   const [seenParagraphs, setSeenParagraphs] = useState(() => new Set())
   const [speakingTag, setSpeakingTag] = useState(null)
+  const [passageAnnotations, setPassageAnnotations] = useState(() => createEmptyAnnotations())
+  const [isAnnotating, setIsAnnotating] = useState(false)
+  const [annotationTool, setAnnotationTool] = useState('red')
+  const [annotationPenOnly, setAnnotationPenOnly] = useState(false)
+  const [showAnnotations, setShowAnnotations] = useState(true)
 
   // Neural UK voice controls
   const [voices, setVoices] = useState(() => getRankedEnglishVoices())
@@ -143,6 +160,10 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
   const paragraphRefs = useRef({})
   const compParaRefs = useRef({})
   const peekTimerRef = useRef(null)
+
+  useEffect(() => {
+    pruneExpiredPassageAnnotations()
+  }, [])
 
   const loadCurriculumMeta = useCallback(async () => {
     try {
@@ -324,6 +345,11 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
     setActiveVocabId(passage.vocab[0]?.id || null)
     setSeenParagraphs(new Set([0]))
 
+    // Hydrate local 24h reader annotations for this passage (private to learner device)
+    setPassageAnnotations(readPassageAnnotations(learnerKey, passage.id))
+    setIsAnnotating(false)
+    setShowAnnotations(true)
+
     setVocabStrokes({})
     setPeekingVocabId(null)
     setVocabSubmittedSheet(null)
@@ -339,6 +365,47 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const handleAddAnnotationStroke = useCallback((paraId, stroke) => {
+    if (!activePassageId || !paraId || !stroke) return
+    setPassageAnnotations(prev => {
+      const existing = Array.isArray(prev.paragraphs?.[paraId]) ? prev.paragraphs[paraId] : []
+      const next = {
+        ...prev,
+        paragraphs: {
+          ...(prev.paragraphs || {}),
+          [paraId]: [...existing, stroke]
+        },
+        history: [...(prev.history || []), { paraId, strokeId: stroke.id }]
+      }
+      return savePassageAnnotations(learnerKey, activePassageId, next)
+    })
+  }, [activePassageId, learnerKey])
+
+  const handleUndoAnnotation = useCallback(() => {
+    if (!activePassageId) return
+    setPassageAnnotations(prev => {
+      const history = Array.isArray(prev.history) ? prev.history : []
+      if (history.length === 0) return prev
+      const last = history[history.length - 1]
+      const paraList = Array.isArray(prev.paragraphs?.[last.paraId]) ? prev.paragraphs[last.paraId] : []
+      const nextParaList = paraList.filter(s => s.id !== last.strokeId)
+      const next = {
+        ...prev,
+        paragraphs: {
+          ...(prev.paragraphs || {}),
+          [last.paraId]: nextParaList
+        },
+        history: history.slice(0, -1)
+      }
+      return savePassageAnnotations(learnerKey, activePassageId, next)
+    })
+  }, [activePassageId, learnerKey])
+
+  const handleClearPassageAnnotations = useCallback(() => {
+    if (!activePassageId) return
+    setPassageAnnotations(clearPassageAnnotations(learnerKey, activePassageId))
+  }, [activePassageId, learnerKey])
+
   const openRedoSubmission = (redoSub) => {
     const passage = STAGING_ENGLISH_PASSAGES.find(p => p.id === redoSub.reference_id)
     if (!passage) return
@@ -352,6 +419,7 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
     setActiveRedoSubmission(null)
     setStage('read')
     setStageLockNotice('')
+    setIsAnnotating(false)
     loadCurriculumMeta()
   }
 
@@ -1119,6 +1187,21 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
             </div>
           </header>
 
+          <PassageAnnotationToolbar
+            isAnnotating={isAnnotating}
+            onToggleAnnotating={setIsAnnotating}
+            toolId={annotationTool}
+            onSelectTool={setAnnotationTool}
+            penOnly={annotationPenOnly}
+            onTogglePenOnly={setAnnotationPenOnly}
+            showInk={showAnnotations}
+            onToggleShowInk={setShowAnnotations}
+            canUndo={(passageAnnotations.history || []).length > 0}
+            onUndo={handleUndoAnnotation}
+            strokeCount={countAnnotationStrokes(passageAnnotations)}
+            onClearAll={handleClearPassageAnnotations}
+          />
+
           <section className={`eng-illuminated-folio font-${fontScale}`} aria-label="Reading Passage with Margin Vocabulary">
             {activePassage.paragraphs.map((para, pIdx) => {
               const paraVocab = activePassage.vocab.filter(v => v.paragraphIndex === pIdx)
@@ -1127,6 +1210,8 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
               const segments = buildParagraphSegments(para.text, paraVocab)
               const isSpeakingPara = speakingTag === `para:${pIdx}`
               const isSeen = seenParagraphs.has(pIdx)
+              const paraStrokes = passageAnnotations.paragraphs?.[para.id] || []
+              const paraInkCount = paraStrokes.filter(s => !s.isEraser).length
 
               return (
                 <div
@@ -1139,39 +1224,57 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                     {leftVocab.map(renderMarginCard)}
                   </div>
 
-                  <article className={`eng-para-card ${isSeen ? 'is-seen' : ''} ${isSpeakingPara ? 'is-speaking' : ''}`}>
+                  <article className={`eng-para-card ${isSeen ? 'is-seen' : ''} ${isSpeakingPara ? 'is-speaking' : ''} ${isAnnotating ? 'is-annotate-active' : ''}`}>
                     <div className="eng-para-head">
                       <span className="eng-para-heading">{para.heading}</span>
-                      <button
-                        type="button"
-                        className={`eng-para-listen ${isSpeakingPara ? 'is-speaking' : ''}`}
-                        onClick={() => handleSpeakParagraph(pIdx, para.text)}
-                      >
-                        {isSpeakingPara ? '■ Stop' : '🔊 Listen'}
-                      </button>
+                      <div className="eng-para-head-actions">
+                        {paraInkCount > 0 && (
+                          <span className="eng-para-ink-badge">
+                            ✍️ {paraInkCount}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className={`eng-para-listen ${isSpeakingPara ? 'is-speaking' : ''}`}
+                          onClick={() => handleSpeakParagraph(pIdx, para.text)}
+                        >
+                          {isSpeakingPara ? '■ Stop' : '🔊 Listen'}
+                        </button>
+                      </div>
                     </div>
 
-                    <p className="eng-para-body">
-                      {segments.map((seg, sIdx) => {
-                        if (seg.type === 'text') return <span key={sIdx}>{seg.value}</span>
-                        const v = seg.vocab
-                        const numIdx = vocabNumberMap.get(v.id) ?? 0
-                        const isSpotlit = activeVocabId === v.id
-                        return (
-                          <button
-                            key={sIdx}
-                            type="button"
-                            className={`eng-inline-vocab side-${v.side} ${isSpotlit ? 'is-spotlit' : ''}`}
-                            onClick={() => handleInspectVocab(v)}
-                            onMouseEnter={() => setActiveVocabId(v.id)}
-                            title={`${v.word}: ${v.simpleDefinition}`}
-                          >
-                            <sup className="eng-inline-num">{CIRCLED_NUMS[numIdx]}</sup>
-                            {seg.value}
-                          </button>
-                        )
-                      })}
-                    </p>
+                    <div className={`eng-para-annotatable ${isAnnotating ? 'is-annotate-mode' : ''}`}>
+                      <p className="eng-para-body">
+                        {segments.map((seg, sIdx) => {
+                          if (seg.type === 'text') return <span key={sIdx}>{seg.value}</span>
+                          const v = seg.vocab
+                          const numIdx = vocabNumberMap.get(v.id) ?? 0
+                          const isSpotlit = activeVocabId === v.id
+                          return (
+                            <button
+                              key={sIdx}
+                              type="button"
+                              className={`eng-inline-vocab side-${v.side} ${isSpotlit ? 'is-spotlit' : ''}`}
+                              onClick={() => handleInspectVocab(v)}
+                              onMouseEnter={() => setActiveVocabId(v.id)}
+                              title={`${v.word}: ${v.simpleDefinition}`}
+                            >
+                              <sup className="eng-inline-num">{CIRCLED_NUMS[numIdx]}</sup>
+                              {seg.value}
+                            </button>
+                          )
+                        })}
+                      </p>
+
+                      <PassageAnnotationCanvas
+                        strokes={paraStrokes}
+                        active={isAnnotating}
+                        visible={showAnnotations}
+                        toolId={annotationTool}
+                        penOnly={annotationPenOnly}
+                        onStrokeComplete={(stroke) => handleAddAnnotationStroke(para.id, stroke)}
+                      />
+                    </div>
 
                     {paraVocab.length > 0 && (
                       <div className="eng-mobile-vocab-stack">
@@ -1522,16 +1625,29 @@ function StagingEnglishStudioPage({ mode = 'staging' }) {
                   </div>
                 </div>
                 <div className="stg-comp-passage-scroll">
-                  {activePassage.paragraphs.map((para, idx) => (
-                    <div
-                      key={para.id}
-                      ref={(el) => { compParaRefs.current[idx] = el }}
-                      className="stg-comp-para"
-                    >
-                      <h4>{para.heading}</h4>
-                      <p>{para.text}</p>
-                    </div>
-                  ))}
+                  {activePassage.paragraphs.map((para, idx) => {
+                    const refStrokes = passageAnnotations.paragraphs?.[para.id] || []
+                    return (
+                      <div
+                        key={para.id}
+                        ref={(el) => { compParaRefs.current[idx] = el }}
+                        className="stg-comp-para"
+                      >
+                        <h4>{para.heading}</h4>
+                        <div className="stg-comp-para-body-wrap">
+                          <p>{para.text}</p>
+                          {refStrokes.length > 0 && (
+                            <PassageAnnotationCanvas
+                              strokes={refStrokes}
+                              active={false}
+                              readOnly
+                              visible={showAnnotations}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </aside>
             )}

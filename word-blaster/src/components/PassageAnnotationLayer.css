@@ -1,0 +1,262 @@
+/* =========================================================================
+   Learner English Passage Stylus Annotation Toolbar & Overlay Canvas
+   ========================================================================= */
+
+.pal-toolbar-wrap {
+  position: sticky;
+  top: 112px;
+  z-index: 25;
+  margin-bottom: 1.15rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid #dbe6f3;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pal-toolbar-wrap.is-annotating {
+  border-color: #1c88f5;
+  box-shadow: 0 8px 24px rgba(28, 136, 245, 0.16);
+}
+
+.pal-toolbar-inner {
+  padding: 0.55rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.pal-mode-switch {
+  display: inline-flex;
+  background: #eef4fb;
+  padding: 3px;
+  border-radius: 11px;
+  gap: 3px;
+}
+
+.pal-mode-btn {
+  padding: 0.38rem 0.78rem;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 130ms ease;
+  white-space: nowrap;
+}
+
+.pal-mode-btn.is-active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.pal-mode-btn.is-annotate.is-active {
+  background: #1c88f5;
+  color: #ffffff;
+}
+
+.pal-tools-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.pal-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.34rem 0.62rem;
+  border-radius: 999px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.pal-tool-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.pal-tool-btn.is-selected {
+  border-color: #1c88f5;
+  background: #eff6ff;
+  color: #0f172a;
+  box-shadow: 0 0 0 2px rgba(28, 136, 245, 0.18);
+}
+
+.pal-tool-btn.is-highlighter.is-selected {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+}
+
+.pal-color-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.18);
+}
+
+.pal-tool-icon {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.pal-utils-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.pal-util-btn {
+  padding: 0.34rem 0.62rem;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 120ms ease;
+  white-space: nowrap;
+}
+
+.pal-util-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.pal-util-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pal-util-btn.is-on {
+  background: #eef2ff;
+  border-color: #6366f1;
+  color: #3730a3;
+}
+
+.pal-util-btn.is-muted {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.pal-util-btn.is-danger:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.pal-save-pill {
+  padding: 0.26rem 0.56rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Paragraph Annotation Stage Container */
+.eng-para-annotatable {
+  position: relative;
+  border-radius: 12px;
+  padding: 0.35rem 0.45rem;
+  margin: -0.35rem -0.45rem;
+  transition: box-shadow 150ms ease, background 150ms ease;
+}
+
+.eng-para-annotatable.is-annotate-mode {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.eng-para-card.is-annotate-active {
+  border-color: #93c5fd;
+  box-shadow: 0 4px 16px rgba(28, 136, 245, 0.08);
+}
+
+.eng-para-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.eng-para-ink-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+/* Transparent Overlay Canvas */
+.pal-overlay-host {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.pal-overlay-host.is-hidden {
+  opacity: 0;
+}
+
+.pal-overlay-host.is-drawing-active {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.pal-overlay-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.pal-overlay-canvas.is-eraser-cursor {
+  cursor: cell;
+}
+
+/* Stage 2 Read-Only Reference Passage Overlay */
+.stg-comp-para-body-wrap {
+  position: relative;
+  padding: 0.25rem 0.35rem;
+  margin: -0.25rem -0.35rem;
+  border-radius: 8px;
+}
+
+@media (max-width: 900px) {
+  .pal-toolbar-wrap {
+    top: 64px;
+  }
+
+  .pal-tool-label {
+    display: none;
+  }
+
+  .pal-tool-btn {
+    padding: 0.38rem 0.5rem;
+  }
+}

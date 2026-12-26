@@ -62,11 +62,11 @@ function LatinStudioAdminCard({ onLaunchRoute }) {
     <section className="adm-card adm-prototype-hero">
       <div className="adm-card-head">
         <div>
-          <span className="adm-prototype-pill">Personal Admin Studio &middot; Restored Classical Latin</span>
-          <h2>Galore Park Latin Prep Studio — Chapters 1–6 &amp; Voice Audition</h2>
+          <span className="adm-prototype-pill">Admin &amp; Staging Studio &middot; Mobile-Responsive &middot; Restored Classical</span>
+          <h2>Galore Park Latin Prep Studio — Words + Sentences &amp; Conjugations</h2>
           <p className="adm-muted">
-            Standalone personal Latin studio separate from the learner&apos;s 3 compulsory daily subjects (Maths, English, French).
-            Includes the <strong>5-word + 2-sentence Restored Classical neural MP3 audition</strong> (Marcus &amp; Livia voices) plus all <strong>191 vocabulary, grammar, and sentence items</strong> across Chapters 1–6 of <em>Latin for Common Entrance One</em>.
+            Standalone mobile-ready Latin studio (separate from the learner&apos;s 3 compulsory daily subjects: Maths, English &amp; French).
+            Split into <strong>Section 1: All Vocabulary Words</strong> (ready for your ~200-word list + paste/import) and <strong>Section 2: Sentences &amp; Conjugations</strong> (1st–4th conjugations, <em>sum</em>, imperfect tense &amp; Ch. 1–6 sentences), plus the 5-word + 2-sentence Restored Classical neural voice audition.
           </p>
         </div>
         <button
@@ -80,20 +80,20 @@ function LatinStudioAdminCard({ onLaunchRoute }) {
 
       <div className="adm-prototype-highlights">
         <div className="adm-proto-chip">
-          <strong>Restored Classical Voice Audition</strong>
-          <span>5 benchmark words (rēgīna, puellae, videō, dīcere, magnus) + 2 textbook sentences in Male &amp; Female neural MP3s</span>
+          <strong>Section 1 · Vocabulary Words Trainer</strong>
+          <span>Practice all Galore Park words + paste/import your ~200-word list with POS/chapter filters &amp; SM-2 review</span>
         </div>
         <div className="adm-proto-chip">
-          <strong>Galore Park Chapters 1–6 (191 Items)</strong>
-          <span>1st–4th conjugations, 1st &amp; 2nd declensions, sum, imperfect tense, adjectives, prepositions &amp; questions</span>
+          <strong>Section 2 · Sentences &amp; Conjugations</strong>
+          <span>Drill 1st–4th conjugations (amō, moneō, regō, audiō) &amp; sum alongside Ch. 1–6 textbook sentences</span>
         </div>
         <div className="adm-proto-chip">
-          <strong>French-Style 3-Phase Mastery</strong>
-          <span>Copy &amp; Pronounce (with Macron bar) &rarr; EN→LA Translation &rarr; Classical Audio Dictation + SM-2 spaced review</span>
+          <strong>Android &amp; Mobile-First UI</strong>
+          <span>Thumb-friendly 2-section tabs, 42px Macron keypad, non-zooming inputs, and zero horizontal overflow</span>
         </div>
         <div className="adm-proto-chip">
-          <strong>Zero Learner Clutter</strong>
-          <span>Admin-only route (/staging/latin-studio) — never appears in learner daily missions or KSh rewards</span>
+          <strong>Restored Classical Neural Audio</strong>
+          <span>Marcus &amp; Livia voices with 5-word + 2-sentence studio MP3 audition and 0.75× slow playback</span>
         </div>
       </div>
     </section>
@@ -612,8 +612,15 @@ function AdminPage() {
             <p>{activeMeta.desc}</p>
           </div>
           <div className="adm-topbar-actions">
-            <button type="button" className="adm-btn-primary" onClick={() => handleLaunchStaging('/')}>
-              Staging Mode (All 3) &rarr;
+            <button
+              type="button"
+              className="adm-btn-primary"
+              onClick={() => handleLaunchStaging('/staging/latin-studio')}
+            >
+              Latin Studio &rarr;
+            </button>
+            <button type="button" className="adm-btn-secondary" onClick={() => handleLaunchStaging('/')}>
+              Staging (All 3) &rarr;
             </button>
             <button type="button" className="adm-btn-danger-outline" onClick={handleLogout}>
               Logout

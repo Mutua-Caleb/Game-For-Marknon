@@ -2056,20 +2056,44 @@
 }
 
 @media (max-width: 960px) {
+  .adm-shell {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
   .adm-sidebar {
     display: none;
   }
+  .adm-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+  }
+  .adm-topbar h1 {
+    font-size: 1.2rem;
+  }
+  .adm-topbar p {
+    font-size: 0.8rem;
+  }
   .adm-topbar-actions {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .adm-topbar-actions button {
+    padding: 0.48rem 0.78rem;
+    font-size: 0.82rem;
+    min-height: 38px;
   }
   .adm-mobile-tabs {
     display: flex;
+    -webkit-overflow-scrolling: touch;
   }
-  .adm-topbar {
-    padding: 0.9rem 1.15rem;
+  .adm-mobile-tab {
+    flex-shrink: 0;
   }
   .adm-content {
-    padding: 1.1rem 1rem 2.5rem;
+    padding: 1rem 0.9rem 2.5rem;
   }
   .adm-session-row {
     grid-template-columns: 1fr;
@@ -2099,6 +2123,9 @@
   }
   .adm-student-stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .adm-staging-grid {
+    grid-template-columns: 1fr;
   }
 }
 

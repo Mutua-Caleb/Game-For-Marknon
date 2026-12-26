@@ -1,15 +1,18 @@
 /**
  * Guided Restored Classical Latin Curriculum Engine
- * Galore Park — Latin for Common Entrance One (Chapters 1–6 · 191 Items)
+ * Galore Park — Latin for Common Entrance One (Chapters 1–6)
  *
- * Mirrors the French Atelier architecture (frenchEngine.js):
- * 1. Sequential Chapter Lock-Out (80% mastery auto-locks completed chapter & unlocks next;
- *    Admin toggle allows inspecting any chapter freely).
+ * Organized into TWO clear studio sections:
+ *   Section 1 · Vocabulary Words Trainer (All textbook words + custom imported list)
+ *   Section 2 · Sentences & Conjugations Studio (1st–4th conj., sum, imperfect & Ch. 1–6 sentences)
+ *
+ * Powers:
+ * 1. Sequential 80% Chapter Mastery tracking & lock-out (with personal free-access toggle).
  * 2. Mixed 3-Phase 9-Question Rounds:
- *      - Phase 1: Typing (Copy & Learn with Restored Classical audio + Latin text visible)
+ *      - Phase 1: Typing (Copy & Pronounce with Restored Classical audio)
  *      - Phase 2: Translation (English prompt -> recall & type Latin from memory)
  *      - Phase 3: Dictation (Listen in Restored Classical Latin -> type what you hear)
- * 3. SM-2 Spaced Repetition (1d -> 3d -> 7d -> 14d -> 30d) so mastered words resurface.
+ * 3. SM-2 Spaced Repetition (1d -> 3d -> 7d -> 14d -> 30d).
  * 4. Smart Macron Grading (optional macrons by default with coaching; strict mode toggle).
  */
 
@@ -20,27 +23,125 @@ export const LATIN_META = CURRICULUM_DATA.meta || {}
 export const LATIN_AUDITION_SAMPLES = CURRICULUM_DATA.voiceAuditionSamples || []
 export const LATIN_GRAMMAR_GUIDES = CURRICULUM_DATA.grammarGuides || []
 
-export const LATIN_MACRON_CHARS = [
-  'ā', 'ē', 'ī', 'ō', 'ū', 'Ā', 'Ē', 'Ī', 'Ō', 'Ū'
-]
+export const LATIN_MACRON_LOWER = ['ā', 'ē', 'ī', 'ō', 'ū']
+export const LATIN_MACRON_UPPER = ['Ā', 'Ē', 'Ī', 'Ō', 'Ū']
+export const LATIN_MACRON_CHARS = [...LATIN_MACRON_LOWER, ...LATIN_MACRON_UPPER]
 
 export const LATIN_DEFAULT_MASTERY_PCT = 80
-export const LATIN_ROUND_SIZE = 9 // 3 Typing + 3 Translation + 3 Dictation
+export const LATIN_ROUND_SIZE = 9
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30]
+const CUSTOM_WORDS_STORAGE_KEY = 'wb-latin-custom-words-v1'
+
+// Dedicated Conjugation Drills covering all 5 verb families from Galore Park Ch. 1–6
+export const LATIN_CONJUGATION_FAMILIES = [
+  { id: 'conj1', label: '1st Conj. (amō)', chapter: 1, accent: '#b45309' },
+  { id: 'sum', label: 'sum (to be)', chapter: 2, accent: '#0ea5a4' },
+  { id: 'conj2', label: '2nd Conj. (moneō)', chapter: 4, accent: '#7c3aed' },
+  { id: 'conj3', label: '3rd Conj. (regō)', chapter: 6, accent: '#dc2626' },
+  { id: 'conj4', label: '4th Conj. (audiō)', chapter: 6, accent: '#1c88f5' }
+]
+
+export const EXTRA_CONJUGATION_ITEMS = [
+  // 2nd Conjugation (moneō) — Present & Imperfect
+  { id: 'cj_mones', en: 'you (sing.) warn', la: 'monēs', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. (2nd sg.)', hint: '2nd conjugation present keeps -ē-: moneō, monēs, monet.' },
+  { id: 'cj_monet', en: 'he / she warns', la: 'monet', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. (3rd sg.)', hint: '3rd person singular ending -et.' },
+  { id: 'cj_monemus', en: 'we warn', la: 'monēmus', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. (1st pl.)', hint: '1st person plural: monēmus (stress on -nē-).' },
+  { id: 'cj_monetis', en: 'you (pl.) warn', la: 'monētis', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. (2nd pl.)', hint: '2nd person plural: monētis.' },
+  { id: 'cj_monent', en: 'they warn', la: 'monent', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. (3rd pl.)', hint: '2nd conjugation 3rd plural ends in -ent.' },
+  { id: 'cj_monebam', en: 'I was warning', la: 'monēbam', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. imperfect', hint: '2nd conjugation imperfect: stem monē- + -bam.' },
+  { id: 'cj_videbant', en: 'they were seeing', la: 'vidēbant', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. imperfect', hint: 'Classical v = w: wi-DĒ-bant.' },
+  { id: 'cj_habemus', en: 'we have', la: 'habēmus', type: 'form', conjFamily: 'conj2', chapterId: 'ch4', chapterNumber: 4, chapterTitle: '2nd Conjugation & 2nd Declension Nouns', lessonId: 'ch4-conj', lessonNumber: '4.C', lessonTitle: '2nd Conjugation Forms', tag: '2nd conj. (1st pl.)', hint: 'habeō, habēre → habēmus.' },
+
+  // 3rd Conjugation (regō) — Present & Imperfect
+  { id: 'cj_regis', en: 'you (sing.) rule', la: 'regis', type: 'form', conjFamily: 'conj3', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '3rd conj. (2nd sg.)', hint: 'Hard g (/reɡis/)! 3rd conj. stem vowel weakens to -i-.' },
+  { id: 'cj_regit', en: 'he / she rules', la: 'regit', type: 'form', conjFamily: 'conj3', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '3rd conj. (3rd sg.)', hint: 'Hard g (/reɡit/). 3rd person singular ends in -it.' },
+  { id: 'cj_regimus', en: 'we rule', la: 'regimus', type: 'form', conjFamily: 'conj3', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '3rd conj. (1st pl.)', hint: 'Short i → antepenultimate stress: RE-gi-mus.' },
+  { id: 'cj_regitis', en: 'you (pl.) rule', la: 'regitis', type: 'form', conjFamily: 'conj3', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '3rd conj. (2nd pl.)', hint: 'Short i → RE-gi-tis.' },
+  { id: 'cj_regebat', en: 'he / she was ruling', la: 'regēbat', type: 'form', conjFamily: 'conj3', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '3rd conj. imperfect', hint: '3rd conjugation imperfect uses -ēba-: regēbat.' },
+  { id: 'cj_mittunt', en: 'they send', la: 'mittunt', type: 'form', conjFamily: 'conj3', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '3rd conj. (3rd pl.)', hint: '3rd conjugation 3rd plural ends in -unt (no i!).' },
+  { id: 'cj_ducebant', en: 'they were leading', la: 'dūcēbant', type: 'form', conjFamily: 'conj3', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '3rd conj. imperfect', hint: 'Hard c (/duːkeːbant/).' },
+
+  // 4th Conjugation (audiō) — Present & Imperfect
+  { id: 'cj_audis', en: 'you (sing.) hear', la: 'audīs', type: 'form', conjFamily: 'conj4', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '4th conj. (2nd sg.)', hint: '4th conjugation keeps long ī: audīs.' },
+  { id: 'cj_audit', en: 'he / she hears', la: 'audit', type: 'form', conjFamily: 'conj4', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '4th conj. (3rd sg.)', hint: 'audiō, audīre → audit.' },
+  { id: 'cj_audimus', en: 'we hear', la: 'audīmus', type: 'form', conjFamily: 'conj4', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '4th conj. (1st pl.)', hint: 'Long ī puts stress on -dī-: au-DĪ-mus.' },
+  { id: 'cj_auditis', en: 'you (pl.) hear', la: 'audītis', type: 'form', conjFamily: 'conj4', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '4th conj. (2nd pl.)', hint: 'Long ī: au-DĪ-tis.' },
+  { id: 'cj_veniebant', en: 'they were coming', la: 'veniēbant', type: 'form', conjFamily: 'conj4', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '4th conj. imperfect', hint: '4th conjugation imperfect keeps i → -iēbant (we-ni-Ē-bant).' },
+  { id: 'cj_dormiunt', en: 'they sleep', la: 'dormiunt', type: 'form', conjFamily: 'conj4', chapterId: 'ch6', chapterNumber: 6, chapterTitle: '3rd & 4th Conjugations; Questions & Adverbs', lessonId: 'ch6-conj', lessonNumber: '6.C', lessonTitle: '3rd & 4th Conjugation Forms', tag: '4th conj. (3rd pl.)', hint: '4th conjugation 3rd plural keeps i → -iunt.' },
+
+  // sum Imperfect forms
+  { id: 'cj_eras', en: 'you (sing.) were', la: 'erās', type: 'form', conjFamily: 'sum', chapterId: 'ch3', chapterNumber: 3, chapterTitle: 'Imperfect Tense; All Six Cases & Prepositions', lessonId: 'ch3-conj', lessonNumber: '3.C', lessonTitle: 'Imperfect of sum', tag: 'Imperfect of sum', hint: 'eram, erās, erat, erāmus, erātis, erant.' },
+  { id: 'cj_erat', en: 'he / she / it was', la: 'erat', type: 'form', conjFamily: 'sum', chapterId: 'ch3', chapterNumber: 3, chapterTitle: 'Imperfect Tense; All Six Cases & Prepositions', lessonId: 'ch3-conj', lessonNumber: '3.C', lessonTitle: 'Imperfect of sum', tag: 'Imperfect of sum', hint: '3rd person singular imperfect of sum.' },
+  { id: 'cj_eratis', en: 'you (pl.) were', la: 'erātis', type: 'form', conjFamily: 'sum', chapterId: 'ch3', chapterNumber: 3, chapterTitle: 'Imperfect Tense; All Six Cases & Prepositions', lessonId: 'ch3-conj', lessonNumber: '3.C', lessonTitle: 'Imperfect of sum', tag: 'Imperfect of sum', hint: 'Stress on long ā: e-RĀ-tis.' },
+  { id: 'cj_erant', en: 'they were', la: 'erant', type: 'form', conjFamily: 'sum', chapterId: 'ch3', chapterNumber: 3, chapterTitle: 'Imperfect Tense; All Six Cases & Prepositions', lessonId: 'ch3-conj', lessonNumber: '3.C', lessonTitle: 'Imperfect of sum', tag: 'Imperfect of sum', hint: '3rd person plural imperfect of sum.' }
+]
+
+function inferConjugationFamily(item) {
+  if (item.conjFamily) return item.conjFamily
+  const tag = String(item.tag || '').toLowerCase()
+  const id = String(item.id || '').toLowerCase()
+  if (tag.includes('sum')) return 'sum'
+  if (tag.includes('1st conj') || tag.includes('present (') || id.startsWith('l1_ama') || id.startsWith('l3_amabam') || id.startsWith('l3_clam') || id.startsWith('l3_labor')) return 'conj1'
+  if (tag.includes('2nd conj')) return 'conj2'
+  if (tag.includes('3rd conj')) return 'conj3'
+  if (tag.includes('4th conj')) return 'conj4'
+  return null
+}
+
+function classifyWordPos(item) {
+  const tag = String(item.tag || '').toLowerCase()
+  if (tag.includes('verb') || tag.includes('conj.') || tag.includes('inf.')) return 'verbs'
+  if (tag.includes('decl.') || tag.includes('noun')) return 'nouns'
+  if (tag.includes('adj')) return 'adjectives'
+  return 'other'
+}
+
+function isConjugatedOrInflectedForm(item, lessonFocus) {
+  if (item.type === 'form') return true
+  const tag = String(item.tag || '').toLowerCase()
+  if (
+    tag.includes('present (') ||
+    tag.includes('imperfect') ||
+    tag.includes('sum (') ||
+    tag.includes('accusative') ||
+    tag.includes('nominative') ||
+    tag.includes('(3rd pl.)') ||
+    tag.includes('(2nd sg.)') ||
+    tag.includes('(1st pl.)') ||
+    tag.includes('(2nd pl.)') ||
+    tag.includes('(3rd sg.)') ||
+    tag.includes('conj. inf')
+  ) {
+    return true
+  }
+  return lessonFocus === 'Forms' && (tag.includes('sum') || tag.includes('conj'))
+}
 
 export const LATIN_CHAPTERS = (CURRICULUM_DATA.chapters || []).map((chapter, idx) => {
   const lessons = (chapter.lessons || []).map((lesson, lIdx) => {
-    const items = (lesson.items || []).map(item => ({
-      ...item,
-      chapterId: chapter.id,
-      chapterNumber: chapter.number,
-      chapterTitle: chapter.title,
-      lessonId: lesson.id,
-      lessonNumber: lesson.number,
-      lessonTitle: lesson.title
-    }))
+    const items = (lesson.items || []).map(item => {
+      const formFlag = isConjugatedOrInflectedForm(item, lesson.focus)
+      const sectionKind = item.type === 'sentence' || item.type === 'phrase'
+        ? 'sentence'
+        : formFlag
+          ? 'conjugation'
+          : 'vocab'
+      return {
+        ...item,
+        chapterId: chapter.id,
+        chapterNumber: chapter.number,
+        chapterTitle: chapter.title,
+        lessonId: lesson.id,
+        lessonNumber: lesson.number,
+        lessonTitle: lesson.title,
+        lessonFocus: lesson.focus,
+        posCategory: classifyWordPos(item),
+        conjFamily: inferConjugationFamily(item),
+        sectionKind
+      }
+    })
     return {
       ...lesson,
       lessonIndex: lIdx,
@@ -60,9 +161,89 @@ export const LATIN_CHAPTERS = (CURRICULUM_DATA.chapters || []).map((chapter, idx
   }
 })
 
-export const ALL_LATIN_ITEMS = LATIN_CHAPTERS.flatMap(ch => ch.items)
+export const EXTRA_CONJUGATION_ENRICHED = EXTRA_CONJUGATION_ITEMS.map(item => ({
+  ...item,
+  posCategory: 'verbs',
+  sectionKind: 'conjugation'
+}))
+
+export const ALL_LATIN_ITEMS = [
+  ...LATIN_CHAPTERS.flatMap(ch => ch.items),
+  ...EXTRA_CONJUGATION_ENRICHED
+]
 export const TOTAL_LATIN_ITEMS = ALL_LATIN_ITEMS.length
 export const LATIN_ITEM_BY_ID = Object.fromEntries(ALL_LATIN_ITEMS.map(item => [item.id, item]))
+
+// Section 1: Pure Vocabulary Words Bank (headwords from Chapters 1–6)
+export const LATIN_VOCAB_WORDS = ALL_LATIN_ITEMS.filter(item => item.sectionKind === 'vocab')
+
+// Section 2: Sentences, Phrases & Verb Conjugations/Forms Bank
+export const LATIN_CONJUGATION_FORMS = ALL_LATIN_ITEMS.filter(item => item.sectionKind === 'conjugation')
+export const LATIN_SENTENCES = ALL_LATIN_ITEMS.filter(item => item.sectionKind === 'sentence')
+export const LATIN_SENTENCES_AND_CONJUGATIONS = [
+  ...LATIN_CONJUGATION_FORMS,
+  ...LATIN_SENTENCES
+]
+
+// Custom Word List helpers (for user's ~200-word list before/after image upload)
+export function readCustomLatinWords() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_WORDS_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+export function saveCustomLatinWords(words) {
+  const safe = Array.isArray(words) ? words : []
+  try {
+    localStorage.setItem(CUSTOM_WORDS_STORAGE_KEY, JSON.stringify(safe))
+  } catch {
+    // Ignore storage quota errors
+  }
+  return safe
+}
+
+export function parseCustomLatinWordLines(rawText = '') {
+  const lines = String(rawText || '').split(/\r?\n/)
+  const parsed = []
+  const seen = new Set()
+
+  lines.forEach((line, idx) => {
+    const clean = line.trim()
+    if (!clean || clean.startsWith('#')) return
+    // Accept "latin = english", "latin - english", "latin — english", "latin : english", or tab-separated
+    const m = clean.match(/^(.+?)(?:\s*[=—–:]\s*|\s+-\s+|\t+)(.+)$/)
+    if (!m) return
+    const la = m[1].trim()
+    const en = m[2].trim()
+    if (!la || !en) return
+    const slug = stripLatinMacrons(la).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+    const id = `custom_${slug || idx}`
+    if (seen.has(id)) return
+    seen.add(id)
+    parsed.push({
+      id,
+      la,
+      en,
+      type: 'word',
+      tag: 'My Word List',
+      hint: 'Imported into your personal Latin Vocabulary list.',
+      chapterId: 'custom',
+      chapterNumber: 0,
+      chapterTitle: 'My Custom Word List',
+      lessonId: 'custom-l1',
+      lessonNumber: 'Custom',
+      lessonTitle: 'My Custom Word List',
+      posCategory: 'other',
+      sectionKind: 'vocab',
+      isCustom: true
+    })
+  })
+  return parsed
+}
 
 export function normalizeLatinText(raw = '', { ignoreMacrons = false } = {}) {
   let s = String(raw || '')
@@ -208,6 +389,20 @@ export function applyLatinItemResult(prevStateRaw, itemId, mode, isCorrect, now 
   }
 }
 
+export function computePoolMastery(items = [], progressRaw) {
+  const progress = normalizeLatinProgressState(progressRaw)
+  let mastered = 0
+  for (const item of items) {
+    if (progress.items[item.id]?.mastered) mastered += 1
+  }
+  const total = items.length
+  return {
+    mastered,
+    total,
+    percent: total > 0 ? Math.round((mastered / total) * 100) : 0
+  }
+}
+
 export function computeLatinChapterSummaries(
   progressRaw,
   { masteryThreshold = LATIN_DEFAULT_MASTERY_PCT, adminOverrideLocks = false, now = Date.now() } = {}
@@ -218,6 +413,12 @@ export function computeLatinChapterSummaries(
 
   for (let i = 0; i < LATIN_CHAPTERS.length; i += 1) {
     const ch = LATIN_CHAPTERS[i]
+    const extraForCh = EXTRA_CONJUGATION_ENRICHED.filter(it => it.chapterId === ch.id)
+    const chSentencesAndForms = [
+      ...ch.items.filter(it => it.sectionKind !== 'vocab'),
+      ...extraForCh
+    ]
+
     let masteredCount = 0
     let seenCount = 0
     let dueReviewCount = 0
@@ -249,6 +450,7 @@ export function computeLatinChapterSummaries(
       }
     }
 
+    const sentenceMastery = computePoolMastery(chSentencesAndForms, progress)
     const pct = ch.totalItems > 0 ? Math.round((masteredCount / ch.totalItems) * 100) : 0
     const isMasteredClosed = pct >= masteryThreshold
 
@@ -270,30 +472,24 @@ export function computeLatinChapterSummaries(
       isMasteredClosed,
       status,
       canOpen,
-      lessonStats
+      lessonStats,
+      sentencesAndForms: chSentencesAndForms,
+      sentenceMastery
     })
   }
 
   return summaries
 }
 
-export function getOverallLatinMastery(progressRaw) {
-  const progress = normalizeLatinProgressState(progressRaw)
-  let mastered = 0
-  for (const item of ALL_LATIN_ITEMS) {
-    if (progress.items[item.id]?.mastered) mastered += 1
-  }
-  return {
-    mastered,
-    total: TOTAL_LATIN_ITEMS,
-    percent: TOTAL_LATIN_ITEMS > 0 ? Math.round((mastered / TOTAL_LATIN_ITEMS) * 100) : 0
-  }
+export function getOverallLatinMastery(progressRaw, extraCustomWords = []) {
+  const all = extraCustomWords.length ? [...ALL_LATIN_ITEMS, ...extraCustomWords] : ALL_LATIN_ITEMS
+  return computePoolMastery(all, progressRaw)
 }
 
-export function getDueLatinReviewItems(progressRaw, { excludeChapterId = null, now = Date.now() } = {}) {
+export function getDueLatinReviewItems(progressRaw, { pool = ALL_LATIN_ITEMS, excludeChapterId = null, now = Date.now() } = {}) {
   const progress = normalizeLatinProgressState(progressRaw)
   const due = []
-  for (const item of ALL_LATIN_ITEMS) {
+  for (const item of pool) {
     if (excludeChapterId && item.chapterId === excludeChapterId) continue
     const rec = progress.items[item.id]
     if (!rec?.mastered) continue
@@ -314,15 +510,22 @@ function shuffleArray(list) {
   return arr
 }
 
-export function buildMixedLatinRound(chapter, progressRaw, { now = Date.now() } = {}) {
-  if (!chapter?.items?.length) return []
+/**
+ * Generic prioritized round builder for any pool of Latin items
+ * (supports 3-phase 'mixed', pure 'recall' EN->LA, or pure 'dictation').
+ */
+export function buildLatinPoolRound(
+  items = [],
+  progressRaw,
+  { size = LATIN_ROUND_SIZE, drillMode = 'mixed', now = Date.now() } = {}
+) {
+  if (!items.length) return []
   const progress = normalizeLatinProgressState(progressRaw)
-  const items = chapter.items
 
   const unseen = []
-  const needsRecall = []
   const weak = []
-  const dueInChapter = []
+  const needsRecall = []
+  const dueNow = []
   const masteredRest = []
 
   for (const item of items) {
@@ -334,7 +537,7 @@ export function buildMixedLatinRound(chapter, progressRaw, { now = Date.now() } 
     } else if (!rec.mastered) {
       needsRecall.push(item)
     } else if (rec.nextReviewAt && rec.nextReviewAt <= now) {
-      dueInChapter.push(item)
+      dueNow.push(item)
     } else {
       masteredRest.push(item)
     }
@@ -355,65 +558,68 @@ export function buildMixedLatinRound(chapter, progressRaw, { now = Date.now() } 
     return picked
   }
 
-  // Phase 1: 3 Typing (Copy & Learn)
+  if (drillMode === 'recall' || drillMode === 'dictation') {
+    const mode = drillMode === 'dictation' ? 'dictation' : 'translation'
+    const picked = takeFrom(
+      [shuffleArray(weak), shuffleArray(dueNow), shuffleArray(needsRecall), unseen, shuffleArray(masteredRest)],
+      Math.min(size, items.length)
+    )
+    return picked.map(item => ({
+      item,
+      mode,
+      isSpacedReview: Boolean(progress.items[item.id]?.mastered)
+    }))
+  }
+
+  // Default: 3-phase mixed round (3 Typing + 3 Translation + 3 Dictation)
+  const targetPerPhase = Math.max(1, Math.floor(size / 3))
   const typingItems = takeFrom(
     [unseen, shuffleArray(weak), shuffleArray(needsRecall), shuffleArray(masteredRest)],
-    3
+    targetPerPhase
+  )
+  const transItems = takeFrom(
+    [shuffleArray(weak), shuffleArray(dueNow), shuffleArray(needsRecall), unseen, shuffleArray(masteredRest)],
+    targetPerPhase
+  )
+  const dictItems = takeFrom(
+    [shuffleArray(needsRecall), shuffleArray(weak), shuffleArray(dueNow), unseen, shuffleArray(masteredRest)],
+    targetPerPhase
   )
 
-  // Phase 2: 3 Translation (English -> Latin)
-  const crossChapterDue = getDueLatinReviewItems(progress, { excludeChapterId: chapter.id, now })
-  const transPicked = []
-  if (crossChapterDue.length > 0) {
-    const rev = crossChapterDue[0]
-    usedIds.add(rev.id)
-    transPicked.push({ item: rev, isSpacedReview: true })
-  }
-  const transNeed = 3 - transPicked.length
-  const transMore = takeFrom(
-    [shuffleArray(weak), shuffleArray(needsRecall), shuffleArray(dueInChapter), unseen, shuffleArray(masteredRest)],
-    transNeed
-  )
-  transMore.forEach(item => transPicked.push({ item, isSpacedReview: false }))
-
-  // Phase 3: 3 Dictation (Listen in Restored Classical Latin -> Type)
-  const dictPicked = []
-  if (crossChapterDue.length > 1) {
-    const rev = crossChapterDue[1]
-    if (!usedIds.has(rev.id)) {
-      usedIds.add(rev.id)
-      dictPicked.push({ item: rev, isSpacedReview: true })
-    }
-  }
-  const dictNeed = 3 - dictPicked.length
-  const dictMore = takeFrom(
-    [shuffleArray(needsRecall), shuffleArray(weak), shuffleArray(dueInChapter), unseen, shuffleArray(masteredRest)],
-    dictNeed
-  )
-  dictMore.forEach(item => dictPicked.push({ item, isSpacedReview: false }))
-
-  // Top up if chapter is small
   const fallbackPool = shuffleArray(items)
-  while (typingItems.length < 3 && fallbackPool.length) typingItems.push(fallbackPool[typingItems.length % fallbackPool.length])
-  while (transPicked.length < 3 && fallbackPool.length) transPicked.push({ item: fallbackPool[(transPicked.length + 3) % fallbackPool.length], isSpacedReview: false })
-  while (dictPicked.length < 3 && fallbackPool.length) dictPicked.push({ item: fallbackPool[(dictPicked.length + 6) % fallbackPool.length], isSpacedReview: false })
+  while (typingItems.length < targetPerPhase && fallbackPool.length) {
+    typingItems.push(fallbackPool[typingItems.length % fallbackPool.length])
+  }
+  while (transItems.length < targetPerPhase && fallbackPool.length) {
+    transItems.push(fallbackPool[(transItems.length + targetPerPhase) % fallbackPool.length])
+  }
+  while (dictItems.length < targetPerPhase && fallbackPool.length) {
+    dictItems.push(fallbackPool[(dictItems.length + targetPerPhase * 2) % fallbackPool.length])
+  }
 
   return [
     ...typingItems.map(item => ({ item, mode: 'typing', isSpacedReview: false })),
-    ...transPicked.map(entry => ({ item: entry.item, mode: 'translation', isSpacedReview: entry.isSpacedReview })),
-    ...dictPicked.map(entry => ({ item: entry.item, mode: 'dictation', isSpacedReview: entry.isSpacedReview }))
+    ...transItems.map(item => ({ item, mode: 'translation', isSpacedReview: Boolean(progress.items[item.id]?.mastered) })),
+    ...dictItems.map(item => ({ item, mode: 'dictation', isSpacedReview: Boolean(progress.items[item.id]?.mastered) }))
   ]
 }
 
-export function buildSpacedLatinReviewRound(progressRaw, { now = Date.now(), size = LATIN_ROUND_SIZE } = {}) {
+export function buildMixedLatinRound(chapter, progressRaw, { now = Date.now(), itemsOverride = null } = {}) {
+  const pool = Array.isArray(itemsOverride) && itemsOverride.length > 0
+    ? itemsOverride
+    : (chapter?.items || [])
+  return buildLatinPoolRound(pool, progressRaw, { size: LATIN_ROUND_SIZE, drillMode: 'mixed', now })
+}
+
+export function buildSpacedLatinReviewRound(progressRaw, { pool = ALL_LATIN_ITEMS, now = Date.now(), size = LATIN_ROUND_SIZE } = {}) {
   const progress = normalizeLatinProgressState(progressRaw)
-  const due = getDueLatinReviewItems(progress, { now })
-  const masteredAny = ALL_LATIN_ITEMS.filter(item => progress.items[item.id]?.mastered)
-  const pool = due.length >= size
+  const due = getDueLatinReviewItems(progress, { pool, now })
+  const masteredAny = pool.filter(item => progress.items[item.id]?.mastered)
+  const selected = due.length >= size
     ? due.slice(0, size)
     : [...due, ...shuffleArray(masteredAny.filter(i => !due.some(d => d.id === i.id)))].slice(0, size)
 
-  return pool.map((item, idx) => ({
+  return selected.map((item, idx) => ({
     item,
     mode: idx % 2 === 0 ? 'translation' : 'dictation',
     isSpacedReview: true

@@ -1434,4 +1434,275 @@
   .la-summary-badge {
     display: none;
   }
+
+  .la-vch-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .la-vch-card {
+    padding: 15px 14px;
+  }
 }
+
+/* ==========================================================================
+   15 Vocabulary Chapters Grid & See-and-Type -> Vanish -> Memory Styling
+   ========================================================================== */
+.la-vch-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.la-vch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.la-vch-card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 4px solid var(--ch-accent, #1c88f5);
+}
+
+.la-vch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.la-vch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.la-vch-mastery {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.la-vch-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.la-vch-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.la-vch-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.la-vch-pill {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.la-vch-pill.is-more {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.la-vch-actions {
+  margin-top: auto;
+  padding-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.la-vch-start-btn {
+  flex: 1;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+
+.la-vch-word-list {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.la-vch-word-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+}
+
+.la-vch-word-row:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.la-vch-word-row.is-mastered {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.la-vch-word-row.is-playing {
+  border-color: #1c88f5;
+  background: #dbeafe;
+}
+
+.la-vch-word-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.la-vch-word-main strong {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.la-vch-word-dict {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.la-vch-word-en {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 48%;
+}
+
+/* Vanishing animation in Step 1 (See & Type) */
+@keyframes laVanishAway {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0.08;
+    filter: blur(8px);
+    transform: translateY(-6px) scale(0.95);
+  }
+}
+
+.la-ghost-line.is-vanished {
+  animation: laVanishAway 0.55s ease forwards;
+  user-select: none;
+}
+
+.la-vanished-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.la-dict-chip {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.la-memory-mask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+  border: 1.5px dashed #a5b4fc;
+}
+
+.la-memory-dots {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #4f46e5;
+}
+
+.la-memory-caption {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #4338ca;
+}
+
+.la-progress-pip.is-memory-phase:not(.is-current):not(.is-ok):not(.is-miss) {
+  background: #ddd6fe;
+}
+
+.la-feedback-retry {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #9a3412;
+}
+
+.la-summary-dict {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+@media (max-width: 780px) {
+  .la-vch-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

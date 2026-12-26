@@ -5,7 +5,6 @@ import { latinAudio } from '../utils/latinAudio'
 import { latinToItalianPhonetic } from '../utils/latinPhonetics'
 import {
   LATIN_AUDITION_SAMPLES,
-  LATIN_CHAPTERS,
   LATIN_CONJUGATION_FAMILIES,
   LATIN_CONJUGATION_FORMS,
   LATIN_DEFAULT_MASTERY_PCT,
@@ -14,6 +13,8 @@ import {
   LATIN_MACRON_UPPER,
   LATIN_SENTENCES,
   LATIN_SENTENCES_AND_CONJUGATIONS,
+  LATIN_VOCAB_CHAPTERS,
+  LATIN_VOCAB_GROUPS,
   LATIN_VOCAB_WORDS,
   applyLatinItemResult,
   buildLatinPoolRound,
@@ -51,7 +52,30 @@ function saveLocalLatinProgress(state) {
   return normalized
 }
 
-function modeMeta(mode) {
+function modeMeta(question) {
+  const mode = typeof question === 'string' ? question : question?.mode
+  const vanishFlow = typeof question === 'object' ? question?.vanishFlow : null
+
+  if (vanishFlow === 'copy') {
+    return {
+      key: 'typing',
+      stepNum: 1,
+      shortLabel: 'See & Type',
+      badge: `Step 1 · See & Type (${question.batchIndex}/${question.batchTotal})`,
+      instruction: 'Type the Latin word shown on screen — once correct, it disappears for Step 2.'
+    }
+  }
+  if (vanishFlow === 'memory') {
+    return {
+      key: 'translation',
+      stepNum: 2,
+      shortLabel: 'From Memory',
+      badge: question.isRetry
+        ? 'Step 2 · Memory Retry'
+        : `Step 2 · From Memory (${question.batchIndex}/${question.batchTotal})`,
+      instruction: 'The Latin word has vanished — recall and type it from memory!'
+    }
+  }
   if (mode === 'translation') {
     return {
       key: 'translation',
@@ -116,10 +140,10 @@ function LatinStudioPage() {
   const [audioState, setAudioState] = useState({ isPlaying: false, tag: null, source: null })
   const [isPlayingAllSamples, setIsPlayingAllSamples] = useState(false)
 
-  // Section 1 (Words Trainer) filters & custom import drawer
-  const [wordPosFilter, setWordPosFilter] = useState('all') // 'all' | 'verbs' | 'nouns' | 'adjectives' | 'other' | 'custom'
-  const [wordChapterFilter, setWordChapterFilter] = useState('all') // 'all' | 1..6
-  const [wordDrillMode, setWordDrillMode] = useState('mixed') // 'mixed' | 'recall' | 'dictation'
+  // Section 1 (15-Chapter Words Trainer) filters & custom import drawer
+  const [vocabGroupFilter, setVocabGroupFilter] = useState('all') // 'all' | 'exam' | 'calendar' | 'numbers' | 'custom'
+  const [wordDrillMode, setWordDrillMode] = useState('copy_then_memory') // 'copy_then_memory' | 'recall' | 'dictation' | 'mixed'
+  const [openVocabChapterId, setOpenVocabChapterId] = useState(null)
   const [wordSearch, setWordSearch] = useState('')
   const [showWordBrowser, setShowWordBrowser] = useState(false)
   const [showCustomImport, setShowCustomImport] = useState(false)
@@ -156,22 +180,43 @@ function LatinStudioPage() {
     }
   }, [voice])
 
-  // Combined vocabulary bank (Galore Park Ch. 1–6 headwords + any custom words added)
+  // Combined vocabulary bank (15-chapter Master Exam List + Days/Months/1-100 + Custom Words)
   const allVocabWords = useMemo(
     () => [...LATIN_VOCAB_WORDS, ...customWords],
     [customWords]
   )
 
+  const vocabChapterSummaries = useMemo(
+    () => LATIN_VOCAB_CHAPTERS.map(ch => ({
+      ...ch,
+      mastery: computePoolMastery(ch.items, latinProgress)
+    })),
+    [latinProgress]
+  )
+
+  const visibleVocabChapters = useMemo(() => {
+    if (vocabGroupFilter === 'custom') return []
+    if (vocabGroupFilter === 'all') return vocabChapterSummaries
+    return vocabChapterSummaries.filter(ch => ch.group === vocabGroupFilter)
+  }, [vocabChapterSummaries, vocabGroupFilter])
+
+  const allNumbers1To100 = useMemo(
+    () => LATIN_VOCAB_CHAPTERS
+      .filter(ch => ch.id === 'vch_nums_1_20' || ch.id === 'vch_nums_21_60' || ch.id === 'vch_nums_61_100')
+      .flatMap(ch => ch.items)
+      .filter(it => it.id.startsWith('mv_num_')),
+    []
+  )
+
   const filteredVocabWords = useMemo(() => {
     const q = wordSearch.trim().toLowerCase()
     return allVocabWords.filter((item) => {
-      if (wordPosFilter === 'custom' && !item.isCustom) return false
-      if (wordPosFilter !== 'all' && wordPosFilter !== 'custom' && item.posCategory !== wordPosFilter) return false
-      if (wordChapterFilter !== 'all' && item.chapterNumber !== Number(wordChapterFilter)) return false
-      if (q && !item.la.toLowerCase().includes(q) && !item.en.toLowerCase().includes(q)) return false
+      if (vocabGroupFilter === 'custom' && !item.isCustom) return false
+      if (vocabGroupFilter !== 'all' && vocabGroupFilter !== 'custom' && item.vocabGroup !== vocabGroupFilter) return false
+      if (q && !item.la.toLowerCase().includes(q) && !item.en.toLowerCase().includes(q) && !(item.dictForm || '').toLowerCase().includes(q)) return false
       return true
     })
-  }, [allVocabWords, wordPosFilter, wordChapterFilter, wordSearch])
+  }, [allVocabWords, vocabGroupFilter, wordSearch])
 
   // Section 2 filtered sentences & conjugations pool
   const filteredSentenceConjPool = useMemo(() => {
@@ -280,8 +325,9 @@ function LatinStudioPage() {
     }
   }, [isPlayingAllSamples, voice])
 
-  const launchRound = useCallback(({ title, section, chapterId = null, chapterNumber = null, pool, drillMode = 'mixed', replayMeta = null }) => {
-    const questions = buildLatinPoolRound(pool, latinProgress, { size: 9, drillMode })
+  const launchRound = useCallback(({ title, section, chapterId = null, chapterNumber = null, pool, drillMode = 'mixed', size = null, replayMeta = null }) => {
+    const resolvedSize = size || (drillMode === 'copy_then_memory' ? 6 : 9)
+    const questions = buildLatinPoolRound(pool, latinProgress, { size: resolvedSize, drillMode })
     if (!questions.length) return
     cancelSequenceRef.current = true
     setIsPlayingAllSamples(false)
@@ -293,8 +339,9 @@ function LatinStudioPage() {
       chapterId,
       chapterNumber,
       title,
+      drillMode,
       questions,
-      replayMeta: replayMeta || { title, section, chapterId, chapterNumber, pool, drillMode }
+      replayMeta: replayMeta || { title, section, chapterId, chapterNumber, pool, drillMode, size: resolvedSize }
     })
     setQIndex(0)
     setTypedInput('')
@@ -309,17 +356,41 @@ function LatinStudioPage() {
 
   const startWordBankRound = useCallback(() => {
     const pool = filteredVocabWords.length > 0 ? filteredVocabWords : allVocabWords
-    const labelParts = []
-    if (wordChapterFilter !== 'all') labelParts.push(`Ch. ${wordChapterFilter}`)
-    if (wordPosFilter !== 'all') labelParts.push(wordPosFilter)
-    const suffix = labelParts.length ? ` (${labelParts.join(' · ')})` : ' (All Words)'
+    const groupLabel = vocabGroupFilter === 'custom'
+      ? 'My Custom Words'
+      : (LATIN_VOCAB_GROUPS.find(g => g.id === vocabGroupFilter)?.label || 'All Words')
     launchRound({
-      title: `Vocabulary Trainer${suffix}`,
+      title: `Vocabulary · ${groupLabel}`,
       section: 'words',
       pool,
-      drillMode: wordDrillMode
+      drillMode: wordDrillMode,
+      size: wordDrillMode === 'copy_then_memory' ? 6 : 9
     })
-  }, [filteredVocabWords, allVocabWords, wordChapterFilter, wordPosFilter, wordDrillMode, launchRound])
+  }, [filteredVocabWords, allVocabWords, vocabGroupFilter, wordDrillMode, launchRound])
+
+  const startVocabChapterRound = useCallback((ch) => {
+    if (!ch || !ch.items?.length) return
+    launchRound({
+      title: `Ch. ${ch.number} · ${ch.title}`,
+      section: 'words',
+      chapterId: ch.id,
+      chapterNumber: ch.number,
+      pool: ch.items,
+      drillMode: wordDrillMode,
+      size: wordDrillMode === 'copy_then_memory' ? (ch.items.length <= 7 ? ch.items.length : 6) : 9
+    })
+  }, [wordDrillMode, launchRound])
+
+  const startRandomNumbersRound = useCallback(() => {
+    const shuffled = [...allNumbers1To100].sort(() => Math.random() - 0.5)
+    launchRound({
+      title: 'Random Numbers (1–100)',
+      section: 'words',
+      pool: shuffled,
+      drillMode: wordDrillMode,
+      size: wordDrillMode === 'copy_then_memory' ? 6 : 9
+    })
+  }, [allNumbers1To100, wordDrillMode, launchRound])
 
   const startSentenceConjRound = useCallback(() => {
     const pool = filteredSentenceConjPool.length > 0 ? filteredSentenceConjPool : LATIN_SENTENCES_AND_CONJUGATIONS
@@ -396,10 +467,10 @@ function LatinStudioPage() {
   }
 
   const handleClearCustomWords = () => {
-    if (!window.confirm('Remove all custom pasted words? (Galore Park Chapters 1–6 words stay intact.)')) return
+    if (!window.confirm('Remove all custom pasted words? (All 15 built-in Latin chapters stay intact.)')) return
     setCustomWords(saveCustomLatinWords([]))
     setCustomImportNote('')
-    if (wordPosFilter === 'custom') setWordPosFilter('all')
+    if (vocabGroupFilter === 'custom') setVocabGroupFilter('all')
   }
 
   const handleInsertMacron = useCallback((char) => {
@@ -422,7 +493,10 @@ function LatinStudioPage() {
     e?.preventDefault()
     if (!currentQuestion || currentFeedback) return
 
-    const grade = gradeLatinAnswer(typedInput, currentQuestion.item.la, { strictMacrons })
+    const grade = gradeLatinAnswer(typedInput, currentQuestion.item.la, {
+      strictMacrons,
+      accepts: currentQuestion.item.accepts
+    })
     playSound?.(grade.isCorrect ? 'correct' : 'wrong')
 
     const updatedProgress = saveLocalLatinProgress(
@@ -430,10 +504,28 @@ function LatinStudioPage() {
     )
     setLatinProgress(updatedProgress)
 
+    // In Step 2 (From Memory), automatically re-queue a missed word once at the end so it locks in
+    let queuedRetry = false
+    if (currentQuestion.vanishFlow === 'memory' && !grade.isCorrect && !currentQuestion.isRetry) {
+      queuedRetry = true
+      setActiveSession(prev => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          questions: [
+            ...prev.questions,
+            { ...currentQuestion, isRetry: true }
+          ]
+        }
+      })
+    }
+
     const resultRow = {
       item: currentQuestion.item,
       mode: currentQuestion.mode,
+      vanishFlow: currentQuestion.vanishFlow || null,
       isSpacedReview: currentQuestion.isSpacedReview,
+      queuedRetry,
       given: typedInput.trim(),
       ...grade
     }
@@ -723,41 +815,37 @@ function LatinStudioPage() {
           )}
 
           {/* ============================================================= */}
-          {/* SECTION 1: ALL VOCABULARY WORDS TRAINER (~200-WORD READY)     */}
+          {/* SECTION 1: 15-CHAPTER VOCABULARY WORDS TRAINER                */}
           {/* ============================================================= */}
           {activeSection === 'words' && (
             <>
               <section className="tp-card la-hero-card">
                 <div className="la-hero-copy">
                   <div className="la-badges">
-                    <span className="tp-pill is-blue">Section 1 · Vocabulary Deck</span>
-                    <span className="tp-pill is-green">{allVocabWords.length} Words Loaded</span>
+                    <span className="tp-pill is-blue">Section 1 · 15 Vocab Chapters</span>
+                    <span className="tp-pill is-green">{allVocabWords.length} Words Ready</span>
                     {customWords.length > 0 && (
                       <span className="tp-pill is-amber">+{customWords.length} Custom</span>
                     )}
                   </div>
-                  <h1>Master All Latin Vocabulary Words</h1>
+                  <h1>See &amp; Type &rarr; Vanish &rarr; Type From Memory</h1>
                   <p className="la-hero-lead">
-                    Drill every vocabulary word across Galore Park Chapters 1–6 (and your own ~200-word list when uploaded or pasted below). Words use SM-2 spaced repetition so tough words repeat until locked in memory.
+                    Your complete Galore Park English–Latin vocabulary list (Ch. 1–8) plus Days of the Week, Months of the Year, Numbers 1–100, Ordinals &amp; Time. Type each word while visible, watch it disappear, then recall it from pure memory.
                   </p>
 
-                  {/* Filter Chips: Part of Speech */}
+                  {/* Category Group Filter */}
                   <div className="la-filter-block">
-                    <span className="la-filter-label">Word Type:</span>
+                    <span className="la-filter-label">Chapter Group:</span>
                     <div className="la-chip-row">
                       {[
-                        { id: 'all', label: `All (${allVocabWords.length})` },
-                        { id: 'verbs', label: 'Verbs' },
-                        { id: 'nouns', label: 'Nouns' },
-                        { id: 'adjectives', label: 'Adjectives' },
-                        { id: 'other', label: 'Prep & Adv' },
-                        ...(customWords.length > 0 ? [{ id: 'custom', label: `My List (${customWords.length})` }] : [])
+                        ...LATIN_VOCAB_GROUPS,
+                        ...(customWords.length > 0 ? [{ id: 'custom', label: `My Custom (${customWords.length})` }] : [])
                       ].map(opt => (
                         <button
                           key={opt.id}
                           type="button"
-                          className={`la-filter-chip ${wordPosFilter === opt.id ? 'is-active' : ''}`}
-                          onClick={() => setWordPosFilter(opt.id)}
+                          className={`la-filter-chip ${vocabGroupFilter === opt.id ? 'is-active' : ''}`}
+                          onClick={() => setVocabGroupFilter(opt.id)}
                         >
                           {opt.label}
                         </button>
@@ -765,38 +853,15 @@ function LatinStudioPage() {
                     </div>
                   </div>
 
-                  {/* Filter Chips: Chapter */}
-                  <div className="la-filter-block">
-                    <span className="la-filter-label">Chapter:</span>
-                    <div className="la-chip-row">
-                      <button
-                        type="button"
-                        className={`la-filter-chip ${wordChapterFilter === 'all' ? 'is-active' : ''}`}
-                        onClick={() => setWordChapterFilter('all')}
-                      >
-                        All Ch. 1–6
-                      </button>
-                      {LATIN_CHAPTERS.map(ch => (
-                        <button
-                          key={ch.id}
-                          type="button"
-                          className={`la-filter-chip ${wordChapterFilter === String(ch.number) ? 'is-active' : ''}`}
-                          onClick={() => setWordChapterFilter(String(ch.number))}
-                        >
-                          Ch. {ch.number}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Drill Mode Chips */}
+                  {/* Drill Mode Selector */}
                   <div className="la-filter-block">
                     <span className="la-filter-label">Drill Style:</span>
                     <div className="la-chip-row">
                       {[
-                        { id: 'mixed', label: '3-Phase Mix (Type → Recall → Audio)' },
-                        { id: 'recall', label: 'EN → LA Recall Only' },
-                        { id: 'dictation', label: 'Classical Audio Dictation' }
+                        { id: 'copy_then_memory', label: '✨ See & Type → Vanish → Memory' },
+                        { id: 'recall', label: 'Memory Only (EN → LA)' },
+                        { id: 'dictation', label: 'Classical Audio Dictation' },
+                        { id: 'mixed', label: '3-Phase Mix' }
                       ].map(opt => (
                         <button
                           key={opt.id}
@@ -817,8 +882,20 @@ function LatinStudioPage() {
                       disabled={filteredVocabWords.length === 0}
                       onClick={startWordBankRound}
                     >
-                      <span>Start 9-Word Practice ({filteredVocabWords.length} in pool)</span>
+                      <span>
+                        {wordDrillMode === 'copy_then_memory'
+                          ? `Start Copy → Memory (${filteredVocabWords.length} words)`
+                          : `Start 9-Word Practice (${filteredVocabWords.length} words)`}
+                      </span>
                       <ObservatoryIcon name="arrow-right" size={16} />
+                    </button>
+
+                    <button
+                      type="button"
+                      className="tp-btn-secondary la-full-mobile-btn"
+                      onClick={startRandomNumbersRound}
+                    >
+                      🎲 Random Numbers 1–100
                     </button>
 
                     {dueWordReviews.length > 0 && (
@@ -836,14 +913,14 @@ function LatinStudioPage() {
                       className="la-grammar-btn la-full-mobile-btn"
                       onClick={() => setShowCustomImport(v => !v)}
                     >
-                      {showCustomImport ? 'Close Custom Import' : '+ Paste / Add My Words'}
+                      {showCustomImport ? 'Close Custom Import' : '+ Add Extra Words'}
                     </button>
                   </div>
                 </div>
 
                 <aside className="la-stats-panel">
                   <div className="la-stats-row">
-                    <span>Word Bank Mastery</span>
+                    <span>Vocabulary Mastery</span>
                     <strong className="mono-num">{wordsMastery.percent}%</strong>
                   </div>
                   <div className="tp-progress-track" style={{ height: '11px' }}>
@@ -854,7 +931,7 @@ function LatinStudioPage() {
                   </div>
                   <div className="la-stats-meta">
                     <span>Mastered words: <strong>{wordsMastery.mastered} / {wordsMastery.total}</strong></span>
-                    <span>Filtered pool: <strong>{filteredVocabWords.length} words</strong></span>
+                    <span>Chapters ready: <strong>{LATIN_VOCAB_CHAPTERS.length}</strong></span>
                     <span>Spaced reviews due: <strong>{dueWordReviews.length}</strong></span>
                     <span>Rounds completed: <strong>{latinProgress.roundsCompleted || 0}</strong></span>
                   </div>
@@ -868,14 +945,14 @@ function LatinStudioPage() {
                 </aside>
               </section>
 
-              {/* Optional Custom Word List Import Drawer (ready for user's ~200 words) */}
+              {/* Optional Custom Word List Import Drawer */}
               {showCustomImport && (
                 <section className="tp-card la-custom-import-card">
                   <div className="la-import-head">
                     <div>
-                      <h3>Add Your Custom Latin Word List</h3>
+                      <h3>Add Extra Latin Words</h3>
                       <p className="la-muted">
-                        Paste words one per line as <code>latin = english</code> (or send me your image/PDF in chat and I&apos;ll load all ~200 words directly into this Vocabulary Trainer with Restored Classical audio!).
+                        Paste any extra words one per line as <code>latin = english</code>.
                       </p>
                     </div>
                     {customWords.length > 0 && (
@@ -902,12 +979,113 @@ function LatinStudioPage() {
                 </section>
               )}
 
+              {/* 15 Organized Vocabulary Chapters */}
+              {visibleVocabChapters.length > 0 && (
+                <section className="la-vch-section" aria-label="Latin Vocabulary Chapters">
+                  <div className="la-section-heading">
+                    <div>
+                      <h2>Vocabulary Chapters ({visibleVocabChapters.length})</h2>
+                      <p className="la-muted">
+                        Pick any chapter below — nouns, verbs, adjectives, days, months, or numbers 1–100.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="la-vch-grid">
+                    {visibleVocabChapters.map((ch) => {
+                      const isOpen = openVocabChapterId === ch.id
+                      const previewItems = ch.items.slice(0, 4)
+                      return (
+                        <article
+                          key={ch.id}
+                          className="tp-card la-vch-card"
+                          style={{ '--ch-accent': ch.accent }}
+                        >
+                          <div className="la-vch-top">
+                            <span className="la-vch-badge">
+                              <span aria-hidden="true">{ch.icon}</span> Ch. {ch.number}
+                            </span>
+                            <span className="la-vch-mastery mono-num">
+                              {ch.mastery.mastered}/{ch.mastery.total} mastered
+                            </span>
+                          </div>
+
+                          <h3 className="la-vch-title">{ch.title}</h3>
+                          <p className="la-vch-sub">{ch.subtitle}</p>
+
+                          <div className="tp-progress-track" style={{ height: '7px' }}>
+                            <div
+                              className="tp-progress-fill"
+                              style={{ width: `${ch.mastery.percent}%`, background: ch.accent }}
+                            />
+                          </div>
+
+                          <div className="la-vch-previews">
+                            {previewItems.map(w => (
+                              <span key={w.id} className="la-vch-pill">{w.la}</span>
+                            ))}
+                            {ch.totalItems > previewItems.length && (
+                              <span className="la-vch-pill is-more">+{ch.totalItems - previewItems.length}</span>
+                            )}
+                          </div>
+
+                          <div className="la-vch-actions">
+                            <button
+                              type="button"
+                              className="tp-btn-primary la-vch-start-btn"
+                              onClick={() => startVocabChapterRound(ch)}
+                            >
+                              <span>Practice Chapter</span>
+                              <ObservatoryIcon name="arrow-right" size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="la-grammar-btn"
+                              onClick={() => setOpenVocabChapterId(isOpen ? null : ch.id)}
+                            >
+                              {isOpen ? 'Hide' : `Words (${ch.totalItems})`}
+                            </button>
+                          </div>
+
+                          {isOpen && (
+                            <div className="la-vch-word-list">
+                              {ch.items.map((w) => {
+                                const mastered = Boolean(latinProgress.items[w.id]?.mastered)
+                                const isPlaying = audioState.isPlaying && audioState.tag === `ch:${w.id}`
+                                return (
+                                  <button
+                                    key={w.id}
+                                    type="button"
+                                    className={`la-vch-word-row ${mastered ? 'is-mastered' : ''} ${isPlaying ? 'is-playing' : ''}`}
+                                    onClick={() => latinAudio.play(w, { voice, slow: false, tag: `ch:${w.id}` })}
+                                  >
+                                    <div className="la-vch-word-main">
+                                      <strong>{w.la}</strong>
+                                      {w.dictForm && w.dictForm !== w.la && (
+                                        <span className="la-vch-word-dict">{w.dictForm}</span>
+                                      )}
+                                    </div>
+                                    <span className="la-vch-word-en">
+                                      {mastered ? '✓ ' : ''}{w.en}
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          )}
+                        </article>
+                      )
+                    })}
+                  </div>
+                </section>
+              )}
+
               {/* Searchable Tap-to-Hear Word Bank Browser */}
               <section className="tp-card la-wordbank-card">
                 <div className="la-wordbank-head">
                   <div>
                     <h2>Word Bank Explorer ({filteredVocabWords.length})</h2>
-                    <p className="la-muted">Tap any word to hear Restored Classical pronunciation.</p>
+                    <p className="la-muted">Search across all chapters &amp; tap any word to hear Restored Classical Latin.</p>
                   </div>
                   <button
                     type="button"
@@ -925,7 +1103,7 @@ function LatinStudioPage() {
                       className="la-search-input"
                       value={wordSearch}
                       onChange={(e) => setWordSearch(e.target.value)}
-                      placeholder="Search Latin or English word…"
+                      placeholder="Search Latin, English, or number…"
                     />
                     <div className="la-wordbank-grid">
                       {filteredVocabWords.map((item) => {
@@ -945,7 +1123,7 @@ function LatinStudioPage() {
                               </span>
                             </div>
                             <span className="la-word-en">{item.en}</span>
-                            <span className="la-word-tag">{item.tag}</span>
+                            <span className="la-word-tag">{item.dictForm || item.tag}</span>
                           </button>
                         )
                       })}
@@ -1242,10 +1420,13 @@ function LatinStudioPage() {
             <div className="la-summary-list">
               {roundResults.map((row, idx) => (
                 <div key={`${row.item.id}-${idx}`} className={`la-summary-row ${row.isCorrect ? 'is-ok' : 'is-miss'}`}>
-                  <span className="la-summary-badge">{modeMeta(row.mode).shortLabel}</span>
+                  <span className="la-summary-badge">{modeMeta(row).shortLabel}</span>
                   <div className="la-summary-main">
                     <strong>{row.item.la}</strong>
                     <span>{row.item.en}</span>
+                    {row.item.dictForm && row.item.dictForm !== row.item.la && (
+                      <small className="la-summary-dict">{row.item.dictForm}</small>
+                    )}
                     {!row.isCorrect && (
                       <small className="la-summary-given">Typed: {row.given || '(blank)'}</small>
                     )}
@@ -1291,10 +1472,12 @@ function LatinStudioPage() {
   // =========================================================================
   // VIEW 3: ACTIVE MOBILE-FIRST ROUND PLAYER
   // =========================================================================
-  const meta = modeMeta(currentQuestion.mode)
+  const meta = modeMeta(currentQuestion)
   const item = currentQuestion.item
   const phoneticPreview = latinToItalianPhonetic(item.la)
   const totalQs = activeSession.questions.length
+  const isVanishedNow = Boolean(currentQuestion.vanishFlow === 'copy' && currentFeedback?.isCorrect)
+  const isMemoryHidden = Boolean(currentQuestion.vanishFlow === 'memory' && !currentFeedback)
 
   return (
     <div className="la-page">
@@ -1313,7 +1496,13 @@ function LatinStudioPage() {
             </button>
             <div className="la-brand-block">
               <span className="la-brand-title">{activeSession.title}</span>
-              <span className="la-brand-sub">Question {qIndex + 1} of {totalQs}</span>
+              <span className="la-brand-sub">
+                {currentQuestion.vanishFlow === 'copy'
+                  ? `Step 1 (See & Type) · ${currentQuestion.batchIndex}/${currentQuestion.batchTotal}`
+                  : currentQuestion.vanishFlow === 'memory'
+                    ? `Step 2 (From Memory) · ${qIndex + 1}/${totalQs}`
+                    : `Question ${qIndex + 1} of ${totalQs}`}
+              </span>
             </div>
           </div>
 
@@ -1343,12 +1532,13 @@ function LatinStudioPage() {
         <div className="la-progress-strip" style={{ gridTemplateColumns: `repeat(${totalQs}, 1fr)` }}>
           {activeSession.questions.map((q, idx) => {
             const done = roundResults[idx]
+            const phaseCls = q.vanishFlow === 'memory' ? 'is-memory-phase' : ''
             const cls = idx === qIndex
               ? 'is-current'
               : done
                 ? (done.isCorrect ? 'is-ok' : 'is-miss')
                 : ''
-            return <span key={idx} className={`la-progress-pip ${cls}`} />
+            return <span key={idx} className={`la-progress-pip ${phaseCls} ${cls}`} />
           })}
         </div>
 
@@ -1368,9 +1558,20 @@ function LatinStudioPage() {
           <div className="la-prompt-box">
             {currentQuestion.mode === 'typing' && (
               <>
-                <div className="la-ghost-line" aria-live="polite">
+                <div
+                  className={`la-ghost-line ${isVanishedNow ? 'is-vanished' : ''}`}
+                  aria-live="polite"
+                >
                   {renderTypingGhostText(item.la, typedInput)}
                 </div>
+                {isVanishedNow && (
+                  <div className="la-vanished-pill">
+                    ✨ Disappeared! Get ready to recall it from memory in Step 2.
+                  </div>
+                )}
+                {item.dictForm && item.dictForm !== item.la && (
+                  <div className="la-dict-chip">{item.dictForm}</div>
+                )}
                 <div className="la-prompt-sub">
                   <strong>Meaning:</strong> {item.en} &nbsp;&middot;&nbsp;
                   <span className="la-phonetic-cue"><code>{phoneticPreview}</code></span>
@@ -1381,8 +1582,18 @@ function LatinStudioPage() {
             {currentQuestion.mode === 'translation' && (
               <>
                 <div className="la-prompt-english">{item.en}</div>
+                {isMemoryHidden && (
+                  <div className="la-memory-mask" aria-label="Latin word hidden from screen">
+                    <span className="la-memory-dots">
+                      {Array.from(item.la).map((ch) => (ch === ' ' ? '  ' : '•')).join(' ')}
+                    </span>
+                    <span className="la-memory-caption">Word hidden · Type from memory</span>
+                  </div>
+                )}
                 <div className="la-prompt-sub">
-                  {item.chapterNumber > 0 ? `Ch. ${item.chapterNumber} · ${item.lessonTitle}` : item.lessonTitle}
+                  {item.vocabChapterTitle
+                    ? `Ch. ${item.vocabChapterNumber} · ${item.vocabChapterTitle}`
+                    : (item.chapterNumber > 0 ? `Ch. ${item.chapterNumber} · ${item.lessonTitle}` : item.lessonTitle)}
                 </div>
               </>
             )}
@@ -1426,15 +1637,17 @@ function LatinStudioPage() {
                   className="la-play-btn"
                   onClick={() => latinAudio.play(item, { voice, slow: false, tag: `inline:${qIndex}` })}
                 >
-                  🔊 Hear (1.0×)
+                  {isMemoryHidden ? '🔊 Audio Hint' : '🔊 Hear (1.0×)'}
                 </button>
-                <button
-                  type="button"
-                  className="la-play-btn is-slow"
-                  onClick={() => latinAudio.play(item, { voice, slow: true, tag: `inline-slow:${qIndex}` })}
-                >
-                  🐢 0.75×
-                </button>
+                {!isMemoryHidden && (
+                  <button
+                    type="button"
+                    className="la-play-btn is-slow"
+                    onClick={() => latinAudio.play(item, { voice, slow: true, tag: `inline-slow:${qIndex}` })}
+                  >
+                    🐢 0.75×
+                  </button>
+                )}
                 {item.hint && (
                   <button
                     type="button"
@@ -1452,7 +1665,17 @@ function LatinStudioPage() {
             )}
           </div>
 
-          <form onSubmit={handleSubmitAnswer} className="la-answer-form">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (currentFeedback) {
+                handleNextQuestion()
+              } else {
+                handleSubmitAnswer(e)
+              }
+            }}
+            className="la-answer-form"
+          >
             <input
               ref={inputRef}
               type="text"
@@ -1463,7 +1686,7 @@ function LatinStudioPage() {
               placeholder={
                 currentQuestion.mode === 'typing'
                   ? `Type: ${item.la}`
-                  : 'Type your Latin answer…'
+                  : 'Type Latin from memory…'
               }
               autoComplete="off"
               autoCorrect="off"
@@ -1509,11 +1732,22 @@ function LatinStudioPage() {
                   <strong>{currentFeedback.feedback}</strong>
                   <div className="la-feedback-answer">
                     <span>Latin: <strong>{item.la}</strong></span>
+                    {item.dictForm && item.dictForm !== item.la && (
+                      <>
+                        <span>&middot;</span>
+                        <span><strong>{item.dictForm}</strong></span>
+                      </>
+                    )}
                     <span>&middot;</span>
                     <span>English: <strong>{item.en}</strong></span>
                     <span>&middot;</span>
                     <span><code>{phoneticPreview}</code></span>
                   </div>
+                  {currentFeedback.queuedRetry && (
+                    <p className="la-feedback-retry">
+                      🔁 We&apos;ll ask this word once more from memory before the round ends!
+                    </p>
+                  )}
                   {item.hint && <p className="la-feedback-hint">{item.hint}</p>}
                 </div>
                 <button
@@ -1521,7 +1755,13 @@ function LatinStudioPage() {
                   className="tp-btn-primary la-full-mobile-btn"
                   onClick={handleNextQuestion}
                 >
-                  <span>{qIndex + 1 >= totalQs ? 'Finish Round' : 'Next Question'}</span>
+                  <span>
+                    {qIndex + 1 >= totalQs
+                      ? 'Finish Round'
+                      : (currentQuestion.vanishFlow === 'copy' && activeSession.questions[qIndex + 1]?.vanishFlow === 'memory'
+                        ? 'Start Step 2: From Memory'
+                        : 'Next Question')}
+                  </span>
                   <ObservatoryIcon name="arrow-right" size={16} />
                 </button>
               </div>

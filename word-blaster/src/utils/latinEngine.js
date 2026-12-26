@@ -17,8 +17,14 @@
  */
 
 import CURRICULUM_DATA from '../data/latinCurriculum.json'
+import {
+  LATIN_MASTER_VOCAB_ITEMS,
+  LATIN_VOCAB_CHAPTERS,
+  LATIN_VOCAB_GROUPS
+} from '../data/latinMasterVocab'
 import { stripLatinMacrons } from './latinPhonetics'
 
+export { LATIN_VOCAB_CHAPTERS, LATIN_VOCAB_GROUPS }
 export const LATIN_META = CURRICULUM_DATA.meta || {}
 export const LATIN_AUDITION_SAMPLES = CURRICULUM_DATA.voiceAuditionSamples || []
 export const LATIN_GRAMMAR_GUIDES = CURRICULUM_DATA.grammarGuides || []
@@ -169,13 +175,15 @@ export const EXTRA_CONJUGATION_ENRICHED = EXTRA_CONJUGATION_ITEMS.map(item => ({
 
 export const ALL_LATIN_ITEMS = [
   ...LATIN_CHAPTERS.flatMap(ch => ch.items),
-  ...EXTRA_CONJUGATION_ENRICHED
+  ...EXTRA_CONJUGATION_ENRICHED,
+  ...LATIN_MASTER_VOCAB_ITEMS
 ]
 export const TOTAL_LATIN_ITEMS = ALL_LATIN_ITEMS.length
 export const LATIN_ITEM_BY_ID = Object.fromEntries(ALL_LATIN_ITEMS.map(item => [item.id, item]))
 
-// Section 1: Pure Vocabulary Words Bank (headwords from Chapters 1–6)
-export const LATIN_VOCAB_WORDS = ALL_LATIN_ITEMS.filter(item => item.sectionKind === 'vocab')
+// Section 1: Complete 15-Chapter Master Vocabulary Words Bank
+// (All uploaded Galore Park pp. 130-132 exam words + Days, Months, Numbers 1-100 & Seasons/Time)
+export const LATIN_VOCAB_WORDS = LATIN_MASTER_VOCAB_ITEMS
 
 // Section 2: Sentences, Phrases & Verb Conjugations/Forms Bank
 export const LATIN_CONJUGATION_FORMS = ALL_LATIN_ITEMS.filter(item => item.sectionKind === 'conjugation')
@@ -263,9 +271,8 @@ export function normalizeLatinText(raw = '', { ignoreMacrons = false } = {}) {
   return s
 }
 
-export function gradeLatinAnswer(given, expected, { strictMacrons = false } = {}) {
+export function gradeLatinAnswer(given, expected, { strictMacrons = false, accepts = null } = {}) {
   const cleanGivenExact = normalizeLatinText(given, { ignoreMacrons: false })
-  const cleanExpectedExact = normalizeLatinText(expected, { ignoreMacrons: false })
 
   if (!cleanGivenExact) {
     return {
@@ -276,32 +283,38 @@ export function gradeLatinAnswer(given, expected, { strictMacrons = false } = {}
     }
   }
 
-  if (cleanGivenExact === cleanExpectedExact) {
-    return {
-      isCorrect: true,
-      macronPerfect: true,
-      macronCoaching: false,
-      feedback: 'Optime! Exact Classical Latin spelling and macrons.'
+  const candidates = Array.isArray(accepts) && accepts.length > 0
+    ? Array.from(new Set([expected, ...accepts].filter(Boolean)))
+    : [expected]
+
+  for (const cand of candidates) {
+    if (cleanGivenExact === normalizeLatinText(cand, { ignoreMacrons: false })) {
+      return {
+        isCorrect: true,
+        macronPerfect: true,
+        macronCoaching: false,
+        feedback: 'Optime! Exact Classical Latin spelling and macrons.'
+      }
     }
   }
 
   const cleanGivenPlain = normalizeLatinText(given, { ignoreMacrons: true })
-  const cleanExpectedPlain = normalizeLatinText(expected, { ignoreMacrons: true })
-
-  if (cleanGivenPlain === cleanExpectedPlain) {
-    if (strictMacrons) {
+  for (const cand of candidates) {
+    if (cleanGivenPlain === normalizeLatinText(cand, { ignoreMacrons: true })) {
+      if (strictMacrons) {
+        return {
+          isCorrect: false,
+          macronPerfect: false,
+          macronCoaching: true,
+          feedback: `Almost! Check the long vowel macron(s): "${cand}"`
+        }
+      }
       return {
-        isCorrect: false,
+        isCorrect: true,
         macronPerfect: false,
         macronCoaching: true,
-        feedback: `Almost! Check the long vowel macron(s): "${expected}"`
+        feedback: `Bene! Notice the long vowel macron(s): "${cand}"`
       }
-    }
-    return {
-      isCorrect: true,
-      macronPerfect: false,
-      macronCoaching: true,
-      feedback: `Bene! Notice the long vowel macron(s): "${expected}"`
     }
   }
 
@@ -556,6 +569,33 @@ export function buildLatinPoolRound(
       if (picked.length >= count) break
     }
     return picked
+  }
+
+  if (drillMode === 'copy_then_memory') {
+    const batchSize = items.length <= 7 ? items.length : Math.min(size || 6, items.length)
+    const batch = takeFrom(
+      [unseen, shuffleArray(weak), shuffleArray(needsRecall), shuffleArray(dueNow), shuffleArray(masteredRest)],
+      batchSize
+    )
+    const copyPhase = batch.map((item, idx) => ({
+      item,
+      mode: 'typing',
+      vanishFlow: 'copy',
+      phaseNum: 1,
+      batchIndex: idx + 1,
+      batchTotal: batch.length,
+      isSpacedReview: false
+    }))
+    const memoryPhase = shuffleArray(batch).map((item, idx) => ({
+      item,
+      mode: 'translation',
+      vanishFlow: 'memory',
+      phaseNum: 2,
+      batchIndex: idx + 1,
+      batchTotal: batch.length,
+      isSpacedReview: Boolean(progress.items[item.id]?.mastered)
+    }))
+    return [...copyPhase, ...memoryPhase]
   }
 
   if (drillMode === 'recall' || drillMode === 'dictation') {
